@@ -4,6 +4,7 @@ import { conciergeModelFromEnv } from '../_shared/providers/ai/live.ts';
 import { availabilityLookup, runConcierge } from '../_shared/concierge/pipeline.ts';
 import { platformSwitchEnabled } from '../_shared/platform-switch.ts';
 import { planFeatureEnabled } from '../_shared/plan-feature.ts';
+import { isWebChatActive } from '../_shared/concierge/web-chat-gate.ts';
 
 // Task 5.4: public web chat on the stylist's page. Off unless MOVA_CONCIERGE_WEB_CHAT_ENABLED=true and
 // the stylist has the concierge and the web chat channel on. The model comes from conciergeModelFromEnv:
@@ -28,6 +29,10 @@ Deno.serve(withSystemRequestLogging('concierge-web-chat', async (request) => {
   if (!await platformSwitchEnabled('concierge')) return respond({ code: 'CHAT_NOT_AVAILABLE' }, 503);
   const { data: profile } = await db.from('mova_artist_profiles').select('artist_business_id').eq('handle', handle).eq('is_published', true).maybeSingle();
   if (!profile) return respond({ code: 'ARTIST_NOT_AVAILABLE' }, 404);
+  const { data: settings, error: settingsError } = await db.from('mova_concierge_settings')
+    .select('enabled,globally_paused,web_chat_opted_in,daily_ai_turn_cap,channels')
+    .eq('artist_business_id', profile.artist_business_id).maybeSingle();
+  if (settingsError || !isWebChatActive(settings)) return respond({ code: 'CHAT_NOT_AVAILABLE' }, 503);
   if (!await planFeatureEnabled(profile.artist_business_id, 'concierge')) return respond({ code: 'CHAT_NOT_AVAILABLE' }, 503);
   const outcome = await runConcierge(db, model, availabilityLookup(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''), {
     businessId: profile.artist_business_id, threadId, message, locale, site: Deno.env.get('PUBLIC_SITE_URL') ?? 'https://mova-beauty.co',

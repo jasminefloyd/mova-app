@@ -35,7 +35,7 @@ export const conciergeEnabled = import.meta.env.VITE_AI_CONCIERGE_ENABLED === 't
 const conciergeReviewBusinessId = import.meta.env.VITE_CONCIERGE_REVIEW_BUSINESS_ID?.trim().toLowerCase();
 export const conciergeReviewConfigured = Boolean(conciergeReviewBusinessId);
 export function isConciergeReviewBusiness(businessId: string | null) {
-  return Boolean(businessId && businessId.toLowerCase() === conciergeReviewBusinessId);
+  return !conciergeEnabled && Boolean(businessId && businessId.toLowerCase() === conciergeReviewBusinessId);
 }
 export const seatFillerEnabled = import.meta.env.VITE_SEAT_FILLER_ENABLED === 'true';
 export const rebookingAutopilotEnabled = import.meta.env.VITE_REBOOKING_AUTOPILOT_ENABLED === 'true';

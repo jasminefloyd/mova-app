@@ -555,6 +555,7 @@
     "handoff": "Needs you",
     "disclosure": "The automated assistant is not active. Your message can be saved for the stylist to review.",
     "chatUnavailable": "Chat is not available yet. Contact the stylist using the options on this page.",
+    "chatSetupUnavailable": "Chat is temporarily unavailable. Try turning it on again later.",
     "send": "Send",
     "conversationStatus": {
       "handled": "Answered",

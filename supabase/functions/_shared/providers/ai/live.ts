@@ -44,7 +44,7 @@ export class ClaudeConciergeModel implements ConciergeModel {
     const response = await this.fetcher('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: this.model, max_tokens: 200, temperature: 0, messages: [{ role: 'user', content: classificationPrompt(input) }] }),
+      body: JSON.stringify({ model: this.model, max_tokens: 200, ...(this.model === 'claude-haiku-5-5' ? { thinking: { type: 'disabled' } } : { temperature: 0 }), messages: [{ role: 'user', content: classificationPrompt(input) }] }),
       signal: AbortSignal.timeout(8000),
     });
     const json = await response.json().catch(() => null);
@@ -63,7 +63,7 @@ export class OpenAiConciergeModel implements ConciergeModel {
     const response = await this.fetcher('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
-      body: JSON.stringify({ model: this.model, temperature: 0, max_tokens: 200, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: classificationPrompt(input) }] }),
+      body: JSON.stringify({ model: this.model, max_completion_tokens: 200, ...(this.model === 'gpt-6-luna' ? { reasoning_effort: 'none' } : { temperature: 0 }), response_format: { type: 'json_object' }, messages: [{ role: 'user', content: classificationPrompt(input) }] }),
       signal: AbortSignal.timeout(8000),
     });
     const json = await response.json().catch(() => null);

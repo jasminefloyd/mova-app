@@ -12,7 +12,7 @@ type ChannelKey = 'instagram' | 'sms' | 'missed_call' | 'web_chat';
 type PermissionKey = 'answer' | 'book_instant' | 'request_salon' | 'reschedule';
 
 // Only channels that are switched on for Mova are shown (portfolio chat at launch).
-const CHANNELS: ChannelKey[] = (['web_chat', 'sms', 'missed_call', 'instagram'] as ChannelKey[]).filter(conciergeChannelAvailable);
+const CHANNELS: ChannelKey[] = conciergeChannelAvailable('web_chat') ? ['web_chat'] : [];
 const PERMISSIONS: PermissionKey[] = ['answer', 'book_instant', 'request_salon', 'reschedule'];
 
 // Board 40: Concierge inbox. Metrics are computed from this artist's stored conversations, bookings and replies.
@@ -139,14 +139,16 @@ export function ConciergeSetupPage() {
   const languages = (data?.settings.languages ?? ['en-US', 'es-US']).map((language) => language === 'es-US' ? 'ES' : 'EN').join(' + ');
   const tone = data?.settings.tone === 'warm' ? t('screens.conciergeSetup.toneWarm') : data?.settings.tone ?? t('screens.conciergeSetup.toneWarm');
 
-  const saveSettings = async (patch: { channels?: Record<string, boolean>; permissions?: Record<string, boolean>; paused?: boolean }) => {
+  const saveSettings = async (patch: { webChat?: boolean; permissions?: Record<string, boolean> }) => {
     if (!client || !businessId || !data || reviewOnly) return;
     setBusy(true); setNotice('');
     try {
-      await invoke(client, businessId, { action: 'save-settings', channels: patch.channels ?? data.settings.channels, permissions: patch.permissions ?? data.settings.permissions, languages: data.settings.languages ?? ['en-US', 'es-US'] });
+      if (patch.webChat !== undefined) await invoke(client, businessId, { action: 'set-web-chat', enabled: patch.webChat });
+      else await invoke(client, businessId, { action: 'save-settings', permissions: patch.permissions ?? data.settings.permissions, languages: data.settings.languages ?? ['en-US', 'es-US'], tone: data.settings.tone });
       await load();
-    } catch {
-      setNotice(t('concierge.error'));
+    } catch (error) {
+      const unavailable = error instanceof Error && error.message === 'CONCIERGE_PROVIDER_NOT_CONFIGURED';
+      setNotice(t(unavailable ? 'concierge.chatSetupUnavailable' : 'concierge.error'));
     } finally {
       setBusy(false);
     }
@@ -185,7 +187,7 @@ export function ConciergeSetupPage() {
               const enabled = data?.settings.channels[channel] ?? false;
               const label = t(`screens.conciergeSetup.channel.${({ instagram: 'instagram', sms: 'sms', missed_call: 'missedCall', web_chat: 'webChat' } as Record<string, string>)[channel]}`);
               const value = channel === 'sms' ? data?.sms_number ?? t('screens.conciergeSetup.notAssigned') : channel === 'instagram' && enabled ? t('screens.conciergeSetup.connected') : enabled ? t('screens.conciergeSetup.on') : t('screens.conciergeSetup.off');
-              return <button key={channel} type="button" className="mova-concierge-board__fixed mova-concierge-board__channel" aria-pressed={enabled} disabled={busy || reviewOnly} onClick={() => void saveSettings({ channels: { ...data?.settings.channels, [channel]: !enabled } })}>
+              return <button key={channel} type="button" className="mova-concierge-board__fixed mova-concierge-board__channel" aria-pressed={enabled} disabled={busy || reviewOnly} onClick={() => void saveSettings({ webChat: !enabled })}>
                 <span>{label}</span><span>{value}</span>
               </button>;
             })}

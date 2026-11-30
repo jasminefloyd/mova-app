@@ -555,6 +555,7 @@
     "handoff": "Necesita tu atención",
     "disclosure": "El asistente automático no está activo. Puedes guardar tu mensaje para que la estilista lo revise.",
     "chatUnavailable": "El chat aún no está disponible. Contacta a la estilista con las opciones de esta página.",
+    "chatSetupUnavailable": "El chat no está disponible temporalmente. Intenta activarlo más tarde.",
     "send": "Enviar",
     "conversationStatus": {
       "handled": "Respondida",

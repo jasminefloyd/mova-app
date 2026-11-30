@@ -1,6 +1,7 @@
 import { withSystemRequestLogging } from '../_shared/system-log.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.0';
 import { corsHeaders } from '../_shared/cors.ts';
+import { publicWebChatAvailable } from '../_shared/concierge/web-chat-gate.ts';
 
 const publicCorsHeaders = { ...corsHeaders, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 
@@ -152,6 +153,7 @@ Deno.serve(withSystemRequestLogging('public-artist', async (request) => {
     },
     tab,
     locale,
+    web_chat_available: await publicWebChatAvailable(businessId).catch(() => false),
     services: publicServices,
     locations: (locations ?? []).map(({ id, name, booking_mode, time_zone, address }) => ({ id, name, booking_mode, time_zone, address: address ?? {} })),
     looks: publishedPortfolio.filter((item): item is NonNullable<typeof item> => item !== null),

@@ -36,7 +36,7 @@ export function WebChat({ artistHandle, stylistName }: { artistHandle: string; s
     setLines((old) => [...old, { from: 'client', text }]);
     try {
       const response = await fetch(`${publicEnv.VITE_SUPABASE_URL}/functions/v1/concierge-web-chat`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: publicEnv.VITE_SUPABASE_ANON_KEY ?? '' },
         body: JSON.stringify({ artist_handle: artistHandle, thread_id: threadId(artistHandle), message: text, locale: i18n.resolvedLanguage === 'es-US' ? 'es-US' : 'en-US' }),
       });
       const json = await response.json().catch(() => null);

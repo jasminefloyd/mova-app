@@ -620,3 +620,21 @@ The local build, type checks, lint, 494 unit and component cases, and four stati
 ## 2026-11-24 production email sender
 
 Set the Mova Edge Function sender to `hello@mova-beauty.co` and verified Supabase accepted the update. Resend accepted the SMTP credential and sender envelope without a message being sent. After the owner approved the project-wide change, configured and verified Resend custom SMTP for the shared production Supabase Auth project. Auth uses Mova <hello@mova-beauty.co> via smtp.resend.com on port 465. The six-digit email code, expiry setting, and confirmation settings were preserved. No verification email was sent. The global Mova live-email flag was absent at verification.
+
+## 2026-11-24 Connections production rollout
+
+Applied and recorded `20261125010000_mova_0128_connections_switches` and `20261125020000_mova_0129_meta_connection` in order. Verified payment-switch defaults, the review outbox trigger and scheduled sync reader, Meta row-level security, private token columns, and Messenger channel constraints. Redeployed the 12 approved existing functions and deployed `meta-connect` v1. All 13 are active with `verify_jwt=false` as configured.
+
+Vercel redeployed GitHub commit `7180d7f` as `dpl_4ZyuLrKJnUdqLqR7kvWubJNSCcEo`. Verified the production Connections route, its JavaScript and logo assets, and the Meta endpoint preflight. Local lint, type checks, build, 13 Chromium cases, 23 Deno cases, and 1,498 pgTAP assertions passed. Meta production credentials remain absent and the connection remains off. App creation and App Review need authenticated access to the Meta developer dashboard. Official provider logos remain a wider-launch task.
+
+## 2026-11-29 portfolio chat flags and deployment
+
+Set Vercel production `VITE_CONCIERGE_WEB_CHAT_ENABLED=true`, `VITE_SMS_ENABLED=false`, and `VITE_META_CONCIERGE_ENABLED=false`. Set the Supabase Edge secret `MOVA_CONCIERGE_WEB_CHAT_ENABLED=true`. Redeployed `concierge-web-chat` v24 and `concierge-artist` v29 with their existing JWT settings. Vercel redeployed commit `b90e199` as `dpl_GMQDPBR9hvhcXNkW8rTE6XEakctv`. Verified the live Rooted Beauty chat launcher and both function preflights without sending a message.
+
+Three channel-gate unit tests passed. The Deno check reported 22 passing cases and one failure in the existing Concierge review test because Deno 2.8.1 makes `Deno.serve` read-only. The separate production Concierge platform switch remains false, and `VITE_AI_CONCIERGE_ENABLED` and `MOVA_CONCIERGE_MODEL` are unset. General stylist setup and live replies remain gated. No individual stylist settings changed.
+
+## 2026-11-29 live booking-page Concierge
+
+The owner approved enabling Concierge for booking-page chat. Migration 0130 adds explicit stylist opt-in and defaults existing accounts to off. The setup screen enables this channel after checking provider access. Pausing the channel removes public availability. The rollout uses a daily cap of 30 AI turns per stylist and the existing monthly spend guard. SMS, missed calls and Meta remain off.
+
+Local type checking, lint and production build passed. All 504 Vitest cases, four static checks, 23 Deno cases, 10 targeted browser cases and 1,501 database assertions passed. Applied and recorded migration 0130 in production and verified zero opted-in accounts before launch. Supabase deployed concierge-web-chat v25, concierge-artist v30 and public-artist v35. Set live model mode and the model IDs, and configured the Vercel production Concierge flag.

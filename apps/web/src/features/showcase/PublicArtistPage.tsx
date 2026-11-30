@@ -15,7 +15,7 @@ type Look = { id: string; image_url: string; alt_text: string; service_ids: stri
 type PublicLocation = { id: string; name: string; booking_mode: 'instant' | 'request'; time_zone: string; address?: Record<string, string | undefined> };
 export type PublicArtist = {
   profile: { display_name: string; handle: string; specialties: string[]; bio: string; preferred_locale: string; search_index_enabled: boolean; photo_urls: Record<string, Record<string, string>>; rating_average?: number | null; rating_count?: number; cover_source?: 'upload' | 'unsplash'; cover_image_url?: string | null; cover_credit_name?: string | null; cover_credit_url?: string | null; cover_unsplash_url?: string | null; contact_phone?: string | null; contact_email?: string | null; website_url?: string | null; social_links?: Partial<Record<'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'youtube', string>> | null };
-  services: Service[]; looks: Look[]; locations: PublicLocation[]; bookable: boolean;
+  services: Service[]; looks: Look[]; locations: PublicLocation[]; bookable: boolean; web_chat_available?: boolean;
 };
 
 export function PublicArtistPage({ initialArtist = null, preview = false, handleOverride }: { initialArtist?: PublicArtist | null; preview?: boolean; handleOverride?: string }) {
@@ -189,7 +189,7 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
         </li>;
       })}</ul> : <EmptyState title={t('showcase.noServices')} />}
     </section>
-    {!preview&&webChatEnabled&&<WebChat artistHandle={handle} stylistName={artist.profile.display_name}/>}
+    {!preview&&webChatEnabled&&artist.web_chat_available===true&&<WebChat artistHandle={handle} stylistName={artist.profile.display_name}/>}
     {!preview && artist.services.length > 0 && <div className="mova-public-artist__book">
       <Button disabled={bookableServiceIds.size === 0} {...(bookableServiceIds.size === 0 ? { leadingIcon: 'lock' as const } : {})}
         aria-label={bookingLabel(t('showcase.bookAppointment'), bookableServiceIds.size === 0)} onClick={() => navigate(bookingUrl)}>
