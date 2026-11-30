@@ -680,3 +680,21 @@ Local verification covered requirements D-09 and T10. Type checks, lint, locale 
 Removed the calculator hero eyebrow and put the tracked signup button above the inputs and in a footer callout. The first breakdown click opens a shared dialog with signup and a text action to reveal the results. Continuing moves focus to the breakdown. Direct breakdown links still work, and existing analytics receive the same signup event without calculator inputs. The CTA follows the website trial flag and shows Start free when trials are disabled.
 
 Verified the flow locally for F14-V1-01 and F14-V1-07. Type checks, lint, both trial-flag builds and all 516 Vitest cases and four static checks passed. Three targeted Chromium cases passed with each flag value, covering CTA placement, keyboard dismissal, full results, direct links and signup attribution.
+
+## 2026-11-30 Booking request time suggestions
+
+Screen 10 now mounts the shared time picker used by confirmed-appointment rescheduling. It lists available times by date for the request's location and services, offers a retry after a search failure, and displays the saved proposal while waiting for the client. Migration 0135 corrects the duration calculation in the existing suggestion RPC. The proposal preserves the original time and status until the client accepts from the appointment page.
+
+Verified F04-AC01 and the confirmed reschedule regression locally. The production build, type checks, lint, 516 Vitest cases, four static checks, 23 Deno tests, 1,568 pgTAP assertions and six targeted Chromium cases passed. Browser tests used availability and transition fixtures. The SQL regression exercised the real suggestion and acceptance routines, including exact duration, event queuing, and idempotent retry. Applied and recorded migration 0135 in production. Verified the new duration calculation and service-role permissions through a read-only query. The existing Edge Functions support the updated web flow.
+
+## 2026-11-30 Payments after appointment completion
+
+A completed appointment with a positive balance now offers Record pay and opens the existing Get paid screen. The action disappears when the full balance is collected, and a partial payment leaves it available. The appointment stays completed. The existing payment routine and ledger already support this path.
+
+The build, type checks, lint, 516 Vitest cases, four static checks and nine targeted Chromium cases passed. The new mobile browser test completes an $80 visit, records $30 cash, then records the remaining $50. The same amounts were verified separately against the existing payment routine and ledger in the local test database, using a rolled-back fixture. This payment UI change needs a web release.
+
+## 2026-11-30 Appointment footer layout
+
+Screen 09 now places Mark complete above equal-width Record payment and Reschedule buttons with card and calendar icons. Cancel appointment lives in More and uses the existing confirmation. Completed appointments show a single primary payment action while a balance remains.
+
+The production build, type checks, lint, 516 Vitest cases, four static checks and five local Chromium cases passed. Verified equal button dimensions and matching outer edges at 320 px, cancellation confirmation and dismissal, payment after completing a visit, and the existing time picker.

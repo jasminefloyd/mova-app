@@ -1,14 +1,15 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ChangeEvent, type InputHTMLAttributes, type PropsWithChildren, type ReactNode } from 'react';
 import './components.css';
 
-export type IconName = 'home' | 'calendar' | 'clients' | 'growth' | 'reviews' | 'reports' | 'back' | 'close' | 'check' | 'clock' | 'plus' | 'chevron' | 'info' | 'sparkle' | 'message' | 'lock' | 'refresh' | 'location' | 'send' | 'user' | 'preview' | 'more' | 'photo' | 'search' | 'globe' | 'qr';
-const iconIds: Record<Exclude<IconName, 'qr' | 'reviews'>, string> = {
+export type IconName = 'home' | 'calendar' | 'clients' | 'growth' | 'reviews' | 'reports' | 'back' | 'close' | 'check' | 'clock' | 'plus' | 'chevron' | 'info' | 'sparkle' | 'message' | 'lock' | 'refresh' | 'location' | 'send' | 'user' | 'preview' | 'more' | 'photo' | 'search' | 'globe' | 'qr' | 'card';
+const iconIds: Record<Exclude<IconName, 'qr' | 'reviews' | 'card'>, string> = {
   home: '13', calendar: '14', clients: '15', growth: '16', reports: '17', back: '01', close: '06',
   check: '03', clock: '07', plus: '12', chevron: '04', info: '11', sparkle: '16', message: '21',
   lock: '10', refresh: '23', location: '30', send: '05', user: '28', preview: '31', more: '02', photo: '19', search: '20', globe: '25',
 };
 
 export function Icon({ name, label, size = 22 }: { name: IconName; label?: string; size?: number }) {
+  if (name === 'card') return <svg className="mova-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg>;
   if (name === 'qr') return <svg className="mova-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM20 14v2M20 19v2M17 20h-3"/></svg>;
   if (name === 'reviews') return <svg className="mova-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}><path d="m12 2.8 2.75 5.58 6.16.9-4.46 4.35 1.05 6.14L12 16.87l-5.5 2.9 1.05-6.14L3.1 9.28l6.16-.9L12 2.8Z"/></svg>;
   return <img className="mova-icon" src={`/design-icons/icon-${iconIds[name]}.svg`} width={size} height={size} alt={label ?? ''} aria-hidden={label ? undefined : true} />;
@@ -192,6 +193,7 @@ export function ScreenHeader({ title, titleAsHeading = false, onBack, backLabel 
 }
 
 export function Sheet({ open, title, closeLabel = 'Close', onClose, children }: PropsWithChildren<{ open: boolean; title: string; closeLabel?: string; onClose: () => void }>) {
+  const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dragStart = useRef<number | null>(null);
   useEffect(() => {
@@ -201,8 +203,8 @@ export function Sheet({ open, title, closeLabel = 'Close', onClose, children }: 
     if (!open && dialog.open) dialog.close();
   }, [open]);
   const handleClose = () => { onClose(); };
-  return <dialog ref={dialogRef} className="mova-sheet" aria-modal="true" aria-labelledby="mova-sheet-title" onCancel={(event) => { event.preventDefault(); handleClose(); }} onPointerDown={(event) => { dragStart.current = event.clientY; }} onPointerUp={(event) => { if (dragStart.current != null && event.clientY - dragStart.current > 80) handleClose(); dragStart.current = null; }}>
-    <div className="mova-sheet__panel"><div className="mova-sheet__handle" aria-hidden="true"><span /></div><header><h2 id="mova-sheet-title">{title}</h2><IconButton label={closeLabel} onClick={handleClose} /></header><div className="mova-sheet__body">{children}</div></div>
+  return <dialog ref={dialogRef} className="mova-sheet" aria-modal="true" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); handleClose(); }} onPointerDown={(event) => { dragStart.current = event.clientY; }} onPointerUp={(event) => { if (dragStart.current != null && event.clientY - dragStart.current > 80) handleClose(); dragStart.current = null; }}>
+    <div className="mova-sheet__panel"><div className="mova-sheet__handle" aria-hidden="true"><span /></div><header><h2 id={titleId}>{title}</h2><IconButton label={closeLabel} onClick={handleClose} /></header><div className="mova-sheet__body">{children}</div></div>
   </dialog>;
 }
 

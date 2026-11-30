@@ -622,17 +622,15 @@ body {
 .mova-appointment-detail__note-copy p { margin: 0 0 5px; font-size: var(--fs-body-s); line-height: 1.45; }
 .mova-appointment-detail__note-links { display: flex; flex-wrap: wrap; gap: 16px; }
 .mova-appointment-detail__note-links a { min-height: 32px; display: inline-flex; align-items: center; color: var(--forest); font-size: var(--fs-caption); font-weight: 700; text-decoration: none; }
-.mova-appointment-detail__actions { position: fixed; z-index: 20; inset-inline: 0; bottom: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px max(20px, calc((100vw - 520px) / 2)) calc(26px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-subtle); background: var(--surface-page); }
-.mova-appointment-detail__actions > .mova-button { min-height: 54px; border-radius: var(--radius-pill); font-size: var(--fs-body); }
-.mova-appointment-detail__actions > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.mova-appointment-detail__actions > div .mova-button { min-width: 0; min-height: 46px; padding-inline: 6px; border-radius: var(--radius-pill); font-size: var(--fs-caption); white-space: nowrap; }
+.mova-appointment-detail__actions { position: fixed; z-index: 20; inset-inline: 0; bottom: 0; display: grid; gap: var(--space-3); padding: var(--space-3) max(20px, calc((100% - 560px) / 2)) calc(var(--space-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-subtle); background: var(--surface-page); }
+.mova-appointment-detail__actions > fieldset > .mova-button { min-height: var(--btn-primary-h); font-size: var(--fs-body); }
+.mova-appointment-detail__secondary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.mova-appointment-detail__secondary-actions .mova-button { min-width: 0; padding: var(--space-1) var(--space-2); text-align: center; line-height: 1.2; }
 .mova-appointment-detail__actions .mova-button:disabled { opacity: .58; }
-.mova-appointment-detail__actions small { color: var(--ink-secondary); font-size: var(--fs-micro); text-align: center; }
-.mova-appointment-detail__actions .mova-appointment-detail__cancel { color: var(--danger); }
 .mova-appointment-detail__error { margin: 0; color: var(--danger); }
 .mova-appointment-detail__secondary { display: grid; gap: 10px; padding-bottom: 6px; }
 .mova-appointment-detail__secondary h2 { margin: 0; font-size: var(--fs-body); }
-@media (max-width: 359px) { .mova-page.mova-appointment-detail { width: min(100% - 32px, 560px); } .mova-appointment-detail__summary .mova-definition-list > div { gap: 8px; } .mova-appointment-detail__summary .mova-definition-list dd { max-width: 68%; } .mova-appointment-detail__actions { padding-inline: 12px; } .mova-appointment-detail__actions > div { gap: 4px; } .mova-appointment-detail__actions > div .mova-button { padding-inline: 3px; font-size: var(--fs-micro); } }
+@media (max-width: 359px) { .mova-page.mova-appointment-detail { width: min(100% - 32px, 560px); } .mova-appointment-detail__summary .mova-definition-list > div { gap: 8px; } .mova-appointment-detail__summary .mova-definition-list dd { max-width: 68%; } .mova-appointment-detail__actions { padding-inline: var(--space-4); } .mova-appointment-detail__secondary-actions { gap: var(--space-2); } }
 .mova-page.mova-booking-request { width: min(100% - 40px, 560px); min-height: 100dvh; padding-top: 16px; padding-bottom: calc(178px + env(safe-area-inset-bottom)); }
 .mova-booking-request > .mova-screen-header { margin-bottom: 10px; }
 .mova-booking-request__content { display: flex; flex-direction: column; gap: 14px; }
@@ -658,8 +656,10 @@ body {
 .mova-booking-request__actions > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .mova-booking-request__actions > div .mova-button { min-height: 46px; border-radius: var(--radius-pill); font-size: var(--fs-body-s); }
 .mova-booking-request__actions .mova-booking-request__decline { color: var(--danger); }
-.mova-booking-request__suggestions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.mova-booking-request__suggestions > p, .mova-booking-request__suggestions > .mova-button { flex-basis: 100%; }
+.mova-booking-request__suggestions { display: grid; gap: var(--space-3); }
+.mova-booking-request__suggestions label { display: grid; gap: var(--space-1); }
+.mova-booking-request__suggestions select { min-height: var(--tap-min); width: 100%; padding-inline: var(--space-3); }
+.mova-booking-request__times { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (max-width: 359px) { .mova-page.mova-clients { width: min(100% - 32px, 680px); } .mova-page.mova-booking-request { width: min(100% - 32px, 560px); } .mova-booking-request__summary .mova-definition-list > div { gap: 8px; } .mova-booking-request__summary .mova-definition-list dd { max-width: 68%; } .mova-booking-request__actions { padding-inline: 12px; } .mova-booking-request__actions > div { gap: 4px; } .mova-booking-request__actions > div .mova-button { padding-inline: 4px; font-size: var(--fs-caption); } }
 .mova-page.mova-client-screen, .mova-page.mova-visit-notes { width: min(100% - 40px, 680px); min-height: 100dvh; padding-top: 16px; padding-bottom: calc(var(--tab-bar-h) + var(--space-8) + env(safe-area-inset-bottom)); }
 .mova-client-screen > .mova-screen-header { margin-bottom: var(--space-1); }
@@ -1479,6 +1479,7 @@ html[data-mova-offline-bar] .mova-offline-notice { display: none; }
 .mova-appointment-detail__hero > small { margin-top: -4px; color: var(--ink-muted); font-size: var(--fs-micro); font-weight: 600; letter-spacing: .2px; }
 .mova-appointment-detail__more { display: grid; gap: 8px; padding-bottom: var(--space-4); }
 .mova-appointment-detail__more > button { display: flex; align-items: center; gap: 14px; min-height: 64px; border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; background: var(--surface); color: var(--ink-primary); text-align: left; font: inherit; cursor: pointer; }
+.mova-appointment-detail__more > .mova-appointment-detail__cancel { color: var(--danger); }
 .mova-appointment-detail__more > button > span { display: grid; gap: 2px; }
 .mova-appointment-detail__more strong { font-size: var(--fs-body); }
 .mova-appointment-detail__more small { color: var(--ink-muted); font-size: var(--fs-caption); }
