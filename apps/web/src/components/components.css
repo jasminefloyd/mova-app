@@ -174,6 +174,9 @@
 @keyframes mova-pulse { 50% { opacity: .55; } }
 .mova-toast { position: fixed; z-index: 50; right: max(var(--space-4), env(safe-area-inset-right)); bottom: calc(var(--tab-bar-h) + var(--space-3) + env(safe-area-inset-bottom)); left: max(var(--space-4), env(safe-area-inset-left)); display: flex; max-width: 560px; min-height: 52px; align-items: center; justify-content: space-between; gap: var(--space-3); margin-inline: auto; border-radius: var(--radius-l); padding: var(--space-3) var(--space-4); background: var(--surface-inverse); color: var(--ink-inverse); box-shadow: var(--shadow-raised); }
 .mova-toast button { min-height: var(--tap-min); border: 0; background: transparent; color: var(--mint); font-weight: 700; }
+.mova-update-notice { bottom: calc(var(--update-notice-tab-height, 0px) + var(--space-3) + env(safe-area-inset-bottom)); }
+.mova-update-notice.is-above-tabs { --update-notice-tab-height: var(--tab-bar-h); }
+.mova-update-notice button { flex: none; text-decoration: underline; }
 .mova-location { display: inline-flex; align-items: center; gap: var(--space-2); }
 .mova-location > span { width: 8px; height: 8px; border-radius: 50%; background: var(--location-1); }
 .mova-location--2 > span { background: var(--location-2); }

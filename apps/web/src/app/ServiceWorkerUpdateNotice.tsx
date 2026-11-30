@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { logger } from '../lib/logger';
 
-export function ServiceWorkerUpdateNotice() {
+export function ServiceWorkerUpdateNotice({ hasTabBar = false }: { hasTabBar?: boolean }) {
   const { t } = useTranslation();
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [updateServiceWorker, setUpdateServiceWorker] = useState<((reloadPage?: boolean) => Promise<void>) | null>(null);
@@ -25,9 +25,9 @@ export function ServiceWorkerUpdateNotice() {
   if (!needsRefresh) return null;
 
   return (
-    <aside role="status" className="fixed inset-x-4 bottom-4 rounded-xl bg-brand-forest p-4 text-brand-ivory">
+    <aside role="status" className={hasTabBar ? 'mova-toast mova-update-notice is-above-tabs' : 'mova-toast mova-update-notice'}>
       <span>{t('update.ready')}</span>
-      <button type="button" className="ml-3 min-h-11 underline" onClick={() => void updateServiceWorker?.(true)}>
+      <button type="button" onClick={() => void updateServiceWorker?.(true)}>
         {t('update.apply')}
       </button>
     </aside>

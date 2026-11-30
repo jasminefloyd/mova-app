@@ -2,6 +2,11 @@ import { defineConfig } from 'vitest/config';
 import { resolve } from 'node:path';
 
 export default defineConfig({
+  plugins: [{
+    name: 'resolve-pwa-test-module',
+    resolveId(id) { return id === 'virtual:pwa-register' ? '\0virtual:pwa-register' : null; },
+    load(id) { return id === '\0virtual:pwa-register' ? 'export const registerSW = () => async () => {};' : null; },
+  }],
   resolve: {
     alias: [
       { find: /^react$/, replacement: resolve(import.meta.dirname, 'node_modules/react/index.js') },

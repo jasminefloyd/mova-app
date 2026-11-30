@@ -21,7 +21,7 @@ export function ArtistShell() {
   const tabs = [homePath,...['calendar','clients'].map((path) => operatorUrl(businessId,path)),reviewsPath,operatorUrl(businessId,'reports')];
   const isTabRoot = tabs.includes(location.pathname);
   const active = location.pathname === basePath || location.pathname === `${basePath}/` ? homePath : location.pathname;
-  return <ShellFrame queryClient={queryClient} localeStorageKey={ARTIST_LOCALE_KEY} showBrandHeader={false}><PlanProvider>
+  return <ShellFrame queryClient={queryClient} localeStorageKey={ARTIST_LOCALE_KEY} showBrandHeader={false} hasTabBar={isTabRoot}><PlanProvider>
     <TrialOffer businessId={businessId} />
     <div className={isTabRoot ? 'mova-artist-view has-tab-bar' : 'mova-artist-view'}>
       <Outlet />

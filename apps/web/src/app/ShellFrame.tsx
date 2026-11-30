@@ -15,9 +15,10 @@ type ShellFrameProps = PropsWithChildren<{
   showBrandHeader?: boolean;
   showLocaleSwitcher?: boolean;
   fixedLocale?: Locale;
+  hasTabBar?: boolean;
 }>;
 
-export function ShellFrame({ queryClient, localeStorageKey, showBrandHeader = true, showLocaleSwitcher = false, fixedLocale, children }: ShellFrameProps) {
+export function ShellFrame({ queryClient, localeStorageKey, showBrandHeader = true, showLocaleSwitcher = false, fixedLocale, hasTabBar = false, children }: ShellFrameProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider storageKey={localeStorageKey} {...(fixedLocale ? { fixedLocale } : {})}>
@@ -30,7 +31,7 @@ export function ShellFrame({ queryClient, localeStorageKey, showBrandHeader = tr
         </main>
         <OfflineNotice />
         <RouteTrail />
-        <ServiceWorkerUpdateNotice />
+        <ServiceWorkerUpdateNotice hasTabBar={hasTabBar} />
       </LocaleProvider>
     </QueryClientProvider>
   );
