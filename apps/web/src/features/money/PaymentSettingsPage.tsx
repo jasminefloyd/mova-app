@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorState, ScreenHeader, Toggle } from '../../components';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { operatorUrl } from '../../app/operator-url';
-import { publicEnv, stripeTestModeEnabled } from '../../lib/env';
+import { publicEnv } from '../../lib/env';
 
 type Methods = { cash_enabled: boolean; other_enabled: boolean };
 type Settings = Methods & { zelle_available: boolean; platform_fee_bps: number | null; salon_locations: string[] };
@@ -62,6 +62,8 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
   const { client, businessId, loading: identityLoading } = useArtistBusiness();
   const [settings, setSettings] = useState<Settings>(defaults);
   const [savedMethods, setSavedMethods] = useState<Methods>(defaults);
+  const [stripeAvailable, setStripeAvailable] = useState(false);
+  const [stripeSandbox, setStripeSandbox] = useState(false);
   const [connection, setConnection] = useState<StripeConnection>(null);
   const [payouts, setPayouts] = useState<Payouts>(null);
   const [dashboardUrl, setDashboardUrl] = useState<string | null>(null);
@@ -105,6 +107,8 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
       // While Stripe is switched off for this environment the card stays "Not set up" without an error.
       if (!response.ok && (body?.data?.code === 'STRIPE_TEST_MODE_DISABLED' || body?.data?.code === 'STRIPE_TEST_CONFIGURATION_MISSING')) return;
       if (!response.ok) throw new Error();
+      setStripeAvailable(body.data?.available === true);
+      setStripeSandbox(body.data?.test_mode === true);
       setConnection(body.data?.connected ?? null);
       setPayouts(body.data?.payouts ?? null);
       setDashboardUrl(typeof body.data?.dashboard_url === 'string' && body.data.dashboard_url.startsWith('https://') ? body.data.dashboard_url : null);
@@ -157,7 +161,7 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
     ? new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(settings.salon_locations)
     : '';
 
-  const stripeAction = (label: string) => stripeTestModeEnabled
+  const stripeAction = (label: string) => stripeAvailable
     ? <Button type="button" loading={stripeBusy} onClick={() => void connectStripe()}>{label}</Button>
     : <><Button type="button" disabled>{label}</Button><small>{t('money.stripeSetupUnavailable')}</small></>;
 
@@ -174,7 +178,7 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
             <h2 id="payment-online-heading">{t('money.onlinePayments')}</h2>
             <span className={`mova-payment-settings__pill is-${state}`} data-testid="stripe-state">{t(`money.stripeState.${state}`)}</span>
           </div>
-          {stripeTestModeEnabled && <p className="mova-payment-settings__test">{t('money.stripeTestModeLabel')}</p>}
+          {stripeSandbox && <p className="mova-payment-settings__test">{t('money.stripeTestModeLabel')}</p>}
 
           {state === 'not_connected' && <>
             <p>{t('money.stripeDescription')}</p>

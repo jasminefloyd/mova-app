@@ -9,7 +9,7 @@ import { QrCode } from '../identity/QrCode';
 type Slot = { starts_at: string; ends_at: string; local_date: string; local_time: string; utc_offset: string; booking_mode: string };
 type Booking = {
   id: string; status: string; starts_at: string; ends_at: string; service_id: string; service_ids?: string[]; service_name_snapshot: string; service_names?: string[];
-  deposit_due_minor: number; location_id: string; cancellation_window_minutes: number; client_name: string; artist_business_id: string;
+  deposit_due_minor: number; deposit_paid_minor?: number; balance_due_minor?: number; location_id: string; cancellation_window_minutes: number; client_name: string; artist_business_id: string;
   artist?: { display_name: string; handle: string };
   reschedule_requested_starts_at: string | null; artist_suggested_starts_at: string | null;
   door_code: string | null; client_details: Record<string, string> | null;
@@ -145,6 +145,8 @@ export function BookingManageRoute() {
     } catch { setError(true); }
   };
 
+  const currency = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'currency', currency: 'USD' });
+  const depositPaid = booking.deposit_paid_minor ?? 0;
   return <main className="mova-page mova-booking">
     <header className="mova-booking__brand"><span className="mova-wordmark">mova</span></header>
     <StatusChip status={booking.status === 'confirmed' ? 'confirmed' : ['cancelled', 'declined', 'expired'].includes(booking.status) ? 'cancelled' : 'pending'}>{t(`booking.status.${booking.status}`, { defaultValue: booking.status })}</StatusChip>
@@ -154,7 +156,10 @@ export function BookingManageRoute() {
       <p>{formattedStart}</p>
       <p>{booking.location?.name}</p>
       <p>{t(`booking.status.${booking.status}`)}</p>
-      <p>{t('booking.depositDue')}: {new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'currency', currency: 'USD' }).format(booking.deposit_due_minor / 100)}</p>
+      {booking.deposit_due_minor > 0
+        ? <p>{t('booking.depositDue')}: {currency.format(booking.deposit_due_minor / 100)}</p>
+        : depositPaid > 0 ? <p>{t('booking.depositPaid')}: {currency.format(depositPaid / 100)}</p> : null}
+      {booking.status === 'confirmed' && booking.balance_due_minor !== undefined && <p>{t('appointmentDetail.balanceDue')}: {currency.format(booking.balance_due_minor / 100)}</p>}
       {booking.status === 'confirmed' && <p>{t('booking.cancelAllowedBefore', { time: new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium', timeStyle: 'short', timeZone: booking.location?.time_zone }).format(cancelDeadline) })}</p>}
       {booking.status === 'pending_artist' && booking.artist_suggested_starts_at && <section>
         <h2>{t('booking.stylistSuggestedTime')}</h2>

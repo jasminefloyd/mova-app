@@ -1620,7 +1620,7 @@
       "other": "Actividad de pago"
     },
     "refundTitle": "Reembolsar un pago de Stripe",
-    "refundIntro": "Aquí solo se pueden reembolsar pagos procesados por Mova. Este flujo usa el modo de prueba de Stripe; los reembolsos reales aún no están activados. Stripe confirma el resultado antes de actualizar Dinero.",
+    "refundIntro": "Puedes reembolsar los pagos procesados por Mova. Los reembolsos se devuelven al método de pago original.",
     "startRefund": "Reembolsar",
     "refundToOriginal": "Reembolso al método de pago original",
     "refundReviewTitle": "Revisar reembolso",
@@ -1984,6 +1984,7 @@
     "loading": "Cargando la cita…",
     "manageError": "Este enlace de cita no está disponible. Revisa el enlace o inténtalo de nuevo.",
     "manageTitle": "Tu cita",
+    "depositPaid": "Depósito pagado",
     "depositDue": "Depósito pendiente",
     "addCalendar": "Agregar al calendario",
     "cancel": "Cancelar cita",

@@ -7,6 +7,7 @@ import { Card, ConfirmDialog, ErrorNote, Kpi, Loading, Pill } from './AdminPrimi
 import { AdminAccountClosure } from './AdminAccountClosure';
 import { AdminTrialCard } from './AdminTrialCard';
 import { AdminRootedDemoCard, rootedDemoBusinessId } from './AdminRootedDemoCard';
+import { AdminStripeSandboxCard } from './AdminStripeSandboxCard';
 
 const featureLabels: Record<string, { name: string; note: string }> = {
   booking_page: { name: 'Booking page', note: 'Public stylist page and booking entry point.' },
@@ -258,6 +259,7 @@ export default function AdminStylistDetailPage() {
             <Link className="btn sm wide" to={`/admin/fees?stylist=${businessId}`}>Change fee for {firstName}</Link>
           </Card>
           <AdminTrialCard businessId={businessId} />
+          <AdminStripeSandboxCard businessId={businessId} />
           {businessId === rootedDemoBusinessId && d.business.status === 'active' && <AdminRootedDemoCard businessId={businessId} />}
           <AdminAccountClosure businessId={businessId} displayName={displayName} />
           <Card title="Account actions">

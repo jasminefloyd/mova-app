@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState, ErrorState, Icon, IconButton, TextArea, TextField } from '../../components';
-import { clientProfilesEnabled, hcaptchaSiteKey, publicEnv, stripeTestModeEnabled, textsEnabled } from '../../lib/env';
+import { clientProfilesEnabled, hcaptchaSiteKey, publicEnv, textsEnabled } from '../../lib/env';
 import { MAX_PUBLIC_BOOKING_SERVICES, publicBookingLocations } from './public-booking-locations';
 import { HCaptcha } from '../../components/HCaptcha';
 import type { PublicArtist } from '../showcase/PublicArtistPage';
@@ -61,7 +61,7 @@ export function BookingRoute() {
   const selectedServices=useMemo(()=>serviceIds.map(id=>artist?.services.find(entry=>entry.id===id)).filter((entry):entry is NonNullable<typeof entry>=>Boolean(entry)),[artist,serviceIds]);
   const service=selectedServices[0];
   const selectedLook=useMemo(()=>artist?.looks.find((look)=>look.id===requestedPortfolioItemId&&look.service_ids.some(id=>serviceIds.includes(id)))??null,[artist,requestedPortfolioItemId,serviceIds]);
-  const eligibleLocations = useMemo(() => publicBookingLocations(artist?.locations ?? [], selectedServices, stripeTestModeEnabled), [artist, selectedServices]);
+  const eligibleLocations = useMemo(() => publicBookingLocations(artist?.locations ?? [], selectedServices, artist?.card_payments_available === true), [artist, selectedServices]);
   const locationTotals = eligibleLocations.map(location => selectedServices.reduce((total, service) => {
     const offer = service.location_deposits.find(item => item.location_id === location.id)!;
     return {
@@ -79,7 +79,7 @@ export function BookingRoute() {
   const durationLabel = formatDuration(displayedDuration);
   const totalPrice = !selectedPricing && new Set(prices).size > 1 ? t('booking.fromValue', { value: priceLabel }) : priceLabel;
   const totalDuration = !selectedPricing && new Set(durations).size > 1 ? t('booking.fromValue', { value: durationLabel }) : durationLabel;
-  const serviceDepositUnavailable = !stripeTestModeEnabled && eligibleLocations.length === 0
+  const serviceDepositUnavailable = !artist?.card_payments_available && eligibleLocations.length === 0
     && publicBookingLocations(artist?.locations ?? [], selectedServices, true).length > 0;
   const visibleDays=openDays.slice(dayPage*5,dayPage*5+5);const hasOpenDays=openDays.some((item)=>item.open_count>0);
   const pageCount=Math.max(1,Math.ceil(openDays.length/5));
@@ -93,7 +93,7 @@ export function BookingRoute() {
 
   useEffect(()=>{void (async()=>{try{const response=await fetch(api('public-artist'),{method:'POST',headers:{'Content-Type':'application/json',apikey:publicEnv.VITE_SUPABASE_ANON_KEY??''},body:JSON.stringify({handle,tab:'services',locale})});const body=await response.json();if(!response.ok||!body.data)throw new Error();const profile: PublicArtist = body.data;
     setArtist(profile);
-    const firstBookable = profile.services.find(item => publicBookingLocations(profile.locations, [item], stripeTestModeEnabled).length > 0);
+    const firstBookable = profile.services.find(item => publicBookingLocations(profile.locations, [item], profile.card_payments_available === true).length > 0);
     const defaultService = firstBookable ?? profile.services[0];
     setServiceIds(current => current.length || !defaultService ? current : [defaultService.id]);}catch{setError(true);}})();},[handle,locale]);
   useEffect(() => {
@@ -191,7 +191,7 @@ export function BookingRoute() {
           }catch{/* Booking succeeded; optional profile setup can be retried later. */}
         }
       }
-      if(Number(body.data.deposit_due_minor)>0&&stripeTestModeEnabled){
+      if(Number(body.data.deposit_due_minor)>0){
         const checkout=await fetch(api('payment-intent-create'),{method:'POST',headers:{'Content-Type':'application/json',apikey:publicEnv.VITE_SUPABASE_ANON_KEY??'','Idempotency-Key':`${requestIdentity.current.key}:checkout`},body:JSON.stringify({appointment_id:body.data.id,manage_token:requestIdentity.current.token})});
         const checkoutBody=await checkout.json();
         if(!checkout.ok||typeof checkoutBody.data?.checkout_url!=='string')throw new Error();

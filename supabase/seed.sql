@@ -46,6 +46,10 @@ begin
   values (business_id, 'Rooted Beauty', 'active')
   on conflict (id) do nothing;
 
+  insert into public.mova_stripe_sandbox_settings (artist_business_id, enabled)
+  values (business_id, true)
+  on conflict (artist_business_id) do nothing;
+
   insert into public.mova_artist_memberships (artist_business_id, user_id, role, status)
   values (business_id, demo_user_id, 'owner', 'active')
   on conflict (artist_business_id, user_id) do nothing;

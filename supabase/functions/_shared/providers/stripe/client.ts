@@ -16,9 +16,26 @@ export type StripeCheckoutInput = {
 
 type StripeResponse = Record<string, unknown>;
 
-export class StripeTestClient {
-  constructor(private readonly secretKey: string, private readonly fetcher: typeof fetch = fetch) {
-    if (!secretKey.startsWith('sk_test_')) throw new Error('STRIPE_TEST_KEY_REQUIRED');
+export type StripeConnectMode = 'test' | 'live';
+
+export async function retrieveStripePlatformAccountId(key: string, fetcher: typeof fetch) {
+  const response = await fetcher('https://api.stripe.com/v1/account', {
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || typeof result?.id !== 'string' || !/^acct_[A-Za-z0-9]+$/.test(result.id)) {
+    throw new Error('STRIPE_PLATFORM_READ_FAILED');
+  }
+  return result.id as string;
+}
+
+export class StripeConnectClient {
+  constructor(private readonly secretKey: string, private readonly fetcher: typeof fetch = fetch, private readonly mode: StripeConnectMode = 'test') {
+    if (!secretKey.startsWith(`sk_${mode}_`)) throw new Error(mode === 'test' ? 'STRIPE_TEST_KEY_REQUIRED' : 'STRIPE_LIVE_KEY_REQUIRED');
+  }
+
+  isSessionId(value: unknown): value is string {
+    return typeof value === 'string' && new RegExp(`^cs_${this.mode}_[A-Za-z0-9_]+$`).test(value);
   }
 
   private async post(path: string, form: URLSearchParams, accountId?: string, idempotencyKey?: string): Promise<StripeResponse> {
@@ -130,6 +147,7 @@ export class StripeTestClient {
     const details = Array.isArray(balance.fee_details) ? balance.fee_details as StripeResponse[] : [];
     const stripeFee = details.filter((item) => item.type === 'stripe_fee').reduce((sum, item) => sum + (Number.isSafeInteger(item.amount) ? Number(item.amount) : 0), 0);
     const balanceId = typeof balance.id === 'string' ? balance.id : null;
+    if (!details.length && this.mode === 'live') return null;
     return { feeMinor: details.length ? stripeFee : (Number.isSafeInteger(balance.fee) ? Number(balance.fee) : 0), balanceTransactionId: balanceId };
   }
 
@@ -163,12 +181,12 @@ export class StripeTestClient {
   }
 
   expireCheckoutSession(sessionId: string, accountId: string) {
-    if (!/^cs_test_[A-Za-z0-9_]+$/.test(sessionId)) throw new Error('STRIPE_SESSION_ID_INVALID');
+    if (!this.isSessionId(sessionId)) throw new Error('STRIPE_SESSION_ID_INVALID');
     return this.post(`/checkout/sessions/${encodeURIComponent(sessionId)}/expire`, new URLSearchParams(), accountId);
   }
 
   async retrieveCheckoutSession(sessionId: string, accountId: string) {
-    if (!/^cs_test_[A-Za-z0-9_]+$/.test(sessionId) || !/^acct_[A-Za-z0-9]+$/.test(accountId)) throw new Error('STRIPE_SESSION_ID_INVALID');
+    if (!this.isSessionId(sessionId) || !/^acct_[A-Za-z0-9]+$/.test(accountId)) throw new Error('STRIPE_SESSION_ID_INVALID');
     const response = await this.fetcher(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
       headers: { Authorization: `Bearer ${this.secretKey}`, 'Stripe-Account': accountId },
     });
@@ -184,6 +202,8 @@ export class StripeTestClient {
     return this.post('/refunds', form, input.accountId, input.idempotencyKey);
   }
 }
+
+export class StripeTestClient extends StripeConnectClient {}
 
 const hex = (bytes: Uint8Array) => [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
 const equal = (left: string, right: string) => {

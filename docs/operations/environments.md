@@ -105,3 +105,21 @@ Meta stays off until the owner switches it on after Meta approves the app (owner
 | `MOVA_META_GRAPH_VERSION` | optional, defaults to `v23.0` |
 
 Webhook callback URL in the Meta app: `https://<project>.supabase.co/functions/v1/instagram-webhook`, subscribed to `messages` for both Instagram and Page. Concierge replies also need `MOVA_INSTAGRAM_CONCIERGE_ENABLED=true` and the Concierge switched on.
+
+### Stylist Stripe Connect
+
+The **Stripe sandbox** control on the Rooted Beauty stylist record in Admin is on after migration 0133. Only this business can accept sandbox payments. Turning it off pauses new card payments for Rooted Beauty. All other businesses use the live route when activated. Subscription settings and the subscription webhook are independent.
+
+Set these values in the Supabase Edge Function secrets for the environment being tested. Keep the corresponding variables in the local `.env` for local testing.
+
+| Setting | Sandbox | Live |
+| --- | --- | --- |
+| Stripe platform secret key | `STRIPE_CONNECT_TEST_SECRET_KEY` from the sandbox | `STRIPE_CONNECT_LIVE_SECRET_KEY` from Jasmine Floyd |
+| Standard OAuth Connect client ID | `STRIPE_CONNECT_TEST_CLIENT_ID` | `STRIPE_CONNECT_LIVE_CLIENT_ID` |
+| Registered OAuth redirect URL | `STRIPE_CONNECT_TEST_REDIRECT_URI` | `STRIPE_CONNECT_LIVE_REDIRECT_URI` |
+| Signing secret for Connect events | `STRIPE_CONNECT_TEST_WEBHOOK_SECRET` | `STRIPE_CONNECT_LIVE_WEBHOOK_SECRET` |
+| Expected platform account ID | | `STRIPE_CONNECT_LIVE_PLATFORM_ACCOUNT_ID` for Jasmine Floyd |
+
+Register the full HTTPS Edge Function URL ending in `/functions/v1/stripe-connect-onboard` in the corresponding Stripe Connect settings. Configure the Stripe endpoint to listen to **Events on connected accounts** at `/functions/v1/stripe-webhook?mode=test` or `/functions/v1/stripe-webhook?mode=live` on the corresponding Supabase host. Subscribe to `checkout.session.completed`, `checkout.session.expired`, `refund.created` and `refund.updated`. The subscription endpoint continues using its separate billing webhook secret.
+
+Leave `MOVA_STRIPE_CONNECT_LIVE_ENABLED=false` during setup. Set `MOVA_STRIPE_CONNECT_LIVE_PILOT_BUSINESS_ID` to the approved pilot stylist’s business UUID before enabling live Connect. Confirm both platform keys resolve to the Jasmine Floyd account. Have the pilot stylist complete Stripe-hosted setup, then verify the payment, refund, Stripe processing fee and Mova application fee before removing the pilot restriction. Stripe charges both fees to the connected stylist and transfers Mova’s application fee to the platform balance.

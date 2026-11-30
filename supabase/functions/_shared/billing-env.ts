@@ -1,7 +1,7 @@
 import { StripeBillingClient } from './providers/stripe/billing.ts';
 
 /** Plan billing has its own explicit mode/key so turning on live subscriptions cannot switch
- * appointment deposits, pay links or Stripe Connect away from their separate test-mode gate. */
+ * the mode of stylist deposits, pay links, or Stripe Connect. */
 export function billingClientFromEnv(env: (name: string) => string | undefined, fetcher?: typeof fetch): StripeBillingClient | null {
   const mode = env('MOVA_STRIPE_BILLING_MODE');
   if (mode === 'live') {

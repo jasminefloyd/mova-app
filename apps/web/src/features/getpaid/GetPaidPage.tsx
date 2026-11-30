@@ -1,3 +1,4 @@
+import { loadStripeStatus } from '../connections/connections-api';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +17,8 @@ const endpoint = (name: string) => `${import.meta.env.VITE_SUPABASE_URL}/functio
 const FREE_FEE_BPS = 150;
 const linkErrors: Record<string, string> = {
   STRIPE_ACCOUNT_NOT_READY: 'money.stripeNotConnected',
+  STRIPE_CONNECT_UNAVAILABLE: 'money.cardNotLive',
+  STRIPE_CONNECT_CONFIGURATION_MISSING: 'money.cardNotLive',
   STRIPE_TEST_MODE_DISABLED: 'money.cardNotLive',
   STRIPE_TEST_CONFIGURATION_MISSING: 'money.cardNotLive',
   ONLINE_PAYMENT_UNAVAILABLE: 'money.salonCollectsCard',
@@ -58,9 +61,9 @@ export function GetPaidPage() {
         .select('id,appointment_number,status,starts_at,service_name_snapshot,service_price_minor,balance_due_minor,client_name,client_phone,client_locale,location_id,artist_business_id')
         .eq('appointment_number', appointmentNumber).eq('artist_business_id', businessId).maybeSingle();
       if (aError || !a) throw new Error();
-      const [{ data: paymentLocation }, { data: stripe }, { data: methods }, { data: services }] = await Promise.all([
+      const [{ data: paymentLocation }, stripe, { data: methods }, { data: services }] = await Promise.all([
         client.from('mova_locations').select('name,payment_collector,time_zone').eq('id', a.location_id).eq('artist_business_id', businessId).maybeSingle(),
-        client.from('mova_stripe_connections').select('status,charges_enabled,account_type').eq('artist_business_id', businessId).maybeSingle(),
+        loadStripeStatus(client, businessId).catch(() => null),
         client.from('mova_payment_method_settings').select('cash_enabled,other_enabled,pay_links_enabled').eq('artist_business_id', businessId).maybeSingle(),
         client.from('mova_appointment_services').select('position,service_name_snapshot').eq('appointment_id', a.id).eq('artist_business_id', businessId).order('position'),
       ]);
@@ -68,7 +71,7 @@ export function GetPaidPage() {
       setServiceNames(services?.length ? services.map((item) => item.service_name_snapshot) : [a.service_name_snapshot]);
       setCollector(paymentLocation?.payment_collector === 'salon' ? 'salon' : 'artist');
       setAmount(((a.balance_due_minor ?? 0) / 100).toFixed(2));
-      setStripeReady(Boolean(stripe?.status === 'active' && stripe.charges_enabled));
+      setStripeReady(stripe?.card_payments_available === true);
       if (methods) { setSettings({ cash_enabled: methods.cash_enabled, other_enabled: methods.other_enabled }); setPayLinksOn(methods.pay_links_enabled !== false); }
     } catch {
       setError(true);

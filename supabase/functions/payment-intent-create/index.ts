@@ -1,22 +1,22 @@
 import { withSystemRequestLogging, loggedProviderFetch } from '../_shared/system-log.ts';
 import { corsHeaders, respond, serviceClient, tokenHash } from '../_shared/booking.ts';
-import { StripeTestClient } from '../_shared/providers/stripe/client.ts';
+import { liveConnectAllowed, stripeConnectClient } from '../_shared/stripe-connect-routing.ts';
 
 Deno.serve(withSystemRequestLogging('payment-intent-create', async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return respond({ code: 'METHOD_NOT_ALLOWED' }, 405);
-  if (Deno.env.get('MOVA_STRIPE_TEST_MODE') !== 'true') return respond({ code: 'STRIPE_TEST_MODE_DISABLED' }, 503);
-  const key = Deno.env.get('STRIPE_SECRET_KEY');
-  if (!key?.startsWith('sk_test_')) return respond({ code: 'STRIPE_TEST_CONFIGURATION_MISSING' }, 503);
   const body = await request.json().catch(() => ({}));
   const idempotencyKey = request.headers.get('Idempotency-Key') ?? body.idempotency_key;
   if (typeof body.appointment_id !== 'string' || typeof body.manage_token !== 'string' || body.manage_token.length < 40
     || typeof idempotencyKey !== 'string' || idempotencyKey.length < 8 || idempotencyKey.length > 200) return respond({ code: 'INVALID_REQUEST' }, 422);
   const db = serviceClient();
-  const { data: checkout, error } = await db.rpc('mova_stripe_checkout_prepare', {
+  const { data: checkout, error } = await db.rpc('mova_stripe_checkout_routed_prepare', {
     p_appointment_id: body.appointment_id, p_manage_token_hash: await tokenHash(body.manage_token), p_idempotency_key: idempotencyKey,
   });
   if (error || !checkout) return respond({ code: error?.message ?? 'CHECKOUT_PREPARE_FAILED' }, error?.message === 'PAYMENT_HOLD_EXPIRED' ? 410 : 422);
+
+  const mode = checkout.livemode === true ? 'live' : 'test';
+  if (mode === 'live' && !liveConnectAllowed(checkout.artist_business_id)) return respond({ code: 'STRIPE_CONNECT_UNAVAILABLE' }, 503);
 
   const { data: payment, error: paymentError } = await db.from('mova_payments').select('checkout_session_id,checkout_session_url')
     .eq('id', checkout.payment_id).maybeSingle();
@@ -27,7 +27,8 @@ Deno.serve(withSystemRequestLogging('payment-intent-create', async (request) => 
   const now = Math.floor(Date.now() / 1000);
   const sessionExpiry = Math.max(now + 1800, Math.min(now + 86400, Math.floor(Date.parse(checkout.hold_expires_at) / 1000) + 1800));
   try {
-    const session = await new StripeTestClient(key, loggedProviderFetch(request, 'stripe')).createCheckoutSession({
+    const stripe = await stripeConnectClient(mode, loggedProviderFetch(request, 'stripe'), true);
+    const session = await stripe.createCheckoutSession({
       accountId: checkout.stripe_account_id,
       amountMinor: Number(checkout.amount_minor), applicationFeeMinor: Number(checkout.fee_minor), currency: 'usd', expiresAt: sessionExpiry,
       successUrl: `${origin}/b/${encodeURIComponent(body.manage_token)}?checkout=return`,
@@ -38,7 +39,7 @@ Deno.serve(withSystemRequestLogging('payment-intent-create', async (request) => 
       ...(typeof checkout.client_email === 'string' && checkout.client_email ? { customerEmail: checkout.client_email } : {}),
       locale: checkout.client_locale === 'es-US' ? 'es' : 'en', idempotencyKey: `mova-checkout-${checkout.payment_id}`,
     });
-    if (typeof session.id !== 'string' || !session.id.startsWith('cs_test_') || typeof session.url !== 'string' || !session.url.startsWith('https://checkout.stripe.com/')) {
+    if (!stripe.isSessionId(session.id) || typeof session.url !== 'string' || !session.url.startsWith('https://checkout.stripe.com/')) {
       return respond({ code: 'STRIPE_CHECKOUT_RESPONSE_INVALID' }, 502);
     }
     const { data: attached, error: attachError } = await db.rpc('mova_stripe_checkout_attach', {
@@ -46,14 +47,14 @@ Deno.serve(withSystemRequestLogging('payment-intent-create', async (request) => 
     });
     if (attachError || attached !== true) {
       try {
-        const expired = await new StripeTestClient(key, loggedProviderFetch(request, 'stripe')).expireCheckoutSession(session.id, checkout.stripe_account_id);
+        const expired = await stripe.expireCheckoutSession(session.id, checkout.stripe_account_id);
         if (expired.status === 'expired') await db.rpc('mova_stripe_checkout_fail', { p_payment_id: checkout.payment_id });
       } catch { /* Do not release the hold unless Stripe confirms expiration; the signed webhook remains authoritative. */ }
       return respond({ code: 'CHECKOUT_ATTACH_FAILED' }, 503);
     }
     const { error: jobError } = await db.from('mova_background_jobs').upsert({
       job_type: 'stripe_checkout_expire', artist_business_id: checkout.artist_business_id,
-      payload: { payment_id: checkout.payment_id, session_id: session.id, account_id: checkout.stripe_account_id },
+      payload: { payment_id: checkout.payment_id, session_id: session.id, account_id: checkout.stripe_account_id, livemode: checkout.livemode },
       run_at: checkout.hold_expires_at, idempotency_key: `stripe-checkout-expire:${checkout.payment_id}`,
     }, { onConflict: 'idempotency_key', ignoreDuplicates: true });
     if (jobError) return respond({ code: 'CHECKOUT_EXPIRY_SCHEDULE_FAILED' }, 503);

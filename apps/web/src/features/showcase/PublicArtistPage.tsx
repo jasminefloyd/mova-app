@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState, ErrorState, Icon } from '../../components';
-import { publicEnv, publicReviewsEnabled, stripeTestModeEnabled, webChatEnabled } from '../../lib/env';
+import { publicEnv, publicReviewsEnabled, webChatEnabled } from '../../lib/env';
 import { ErrorFallback } from '../../app/ErrorFallback';
 import { PUBLIC_PROFILE_LOCALE as locale } from '../../app/locale';
 import { WebChat } from '../concierge/WebChat';
@@ -15,7 +15,7 @@ type Look = { id: string; image_url: string; alt_text: string; service_ids: stri
 type PublicLocation = { id: string; name: string; booking_mode: 'instant' | 'request'; time_zone: string; address?: Record<string, string | undefined> };
 export type PublicArtist = {
   profile: { display_name: string; handle: string; specialties: string[]; bio: string; preferred_locale: string; search_index_enabled: boolean; photo_urls: Record<string, Record<string, string>>; rating_average?: number | null; rating_count?: number; cover_source?: 'upload' | 'unsplash'; cover_image_url?: string | null; cover_credit_name?: string | null; cover_credit_url?: string | null; cover_unsplash_url?: string | null; contact_phone?: string | null; contact_email?: string | null; website_url?: string | null; social_links?: Partial<Record<'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'youtube', string>> | null };
-  services: Service[]; looks: Look[]; locations: PublicLocation[]; bookable: boolean; web_chat_available?: boolean;
+  services: Service[]; looks: Look[]; locations: PublicLocation[]; bookable: boolean; web_chat_available?: boolean; card_payments_available?: boolean;
 };
 
 export function PublicArtistPage({ initialArtist = null, preview = false, handleOverride }: { initialArtist?: PublicArtist | null; preview?: boolean; handleOverride?: string }) {
@@ -89,7 +89,7 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
   const servicesById = new Map(artist.services.map((service) => [service.id, service]));
   const locationsById = new Map(artist.locations.map(location => [location.id, location.name]));
   const bookableServiceIds = new Set(artist.bookable
-    ? artist.services.filter(service => publicBookingLocations(artist.locations, [service], stripeTestModeEnabled).length > 0).map(service => service.id)
+    ? artist.services.filter(service => publicBookingLocations(artist.locations, [service], artist.card_payments_available === true).length > 0).map(service => service.id)
     : []);
   function bookServices(serviceIds: string[], lookId?: string) {
     const query = new URLSearchParams({ locale });
@@ -141,7 +141,7 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
         const services = serviceIds.map(id => servicesById.get(id)).filter((service): service is Service => Boolean(service));
         const locked = !artist.bookable || services.length !== serviceIds.length
           || serviceIds.length > MAX_PUBLIC_BOOKING_SERVICES
-          || publicBookingLocations(artist.locations, services, stripeTestModeEnabled).length === 0;
+          || publicBookingLocations(artist.locations, services, artist.card_payments_available === true).length === 0;
         const label = t('showcase.bookThisLook');
         const caption = look.alt_text || services.map(service => service.name).join(' · ');
         return <Card key={look.id} className="mova-look-card">

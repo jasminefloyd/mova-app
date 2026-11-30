@@ -1,3 +1,4 @@
+import { stripeBookingMode } from '../_shared/stripe-connect-routing.ts';
 import { withSystemRequestLogging } from '../_shared/system-log.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.0';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -153,6 +154,7 @@ Deno.serve(withSystemRequestLogging('public-artist', async (request) => {
     },
     tab,
     locale,
+    card_payments_available: !!await stripeBookingMode(supabase, businessId).catch(() => null),
     web_chat_available: await publicWebChatAvailable(businessId).catch(() => false),
     services: publicServices,
     locations: (locations ?? []).map(({ id, name, booking_mode, time_zone, address }) => ({ id, name, booking_mode, time_zone, address: address ?? {} })),

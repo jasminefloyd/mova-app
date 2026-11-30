@@ -10,7 +10,6 @@ const appointment = { id: 'ap-1', appointment_number: 1, status: 'confirmed', st
 const tables: Record<string, unknown> = {
   mova_appointments: appointment,
   mova_locations: { name: 'Studio 9 Suites', payment_collector: 'artist', time_zone: 'America/New_York' },
-  mova_stripe_connections: { status: 'active', charges_enabled: true, account_type: 'express' },
   mova_payment_method_settings: { cash_enabled: true, other_enabled: true },
   mova_appointment_services: [{ position: 0, service_name_snapshot: 'Silk press' }, { position: 1, service_name_snapshot: 'Trim' }],
 };
@@ -22,6 +21,9 @@ const client = { from: query, auth: { getSession: async () => ({ data: { session
 const identity = { client, businessId: 'biz-1', loading: false };
 vi.mock('../settings/useArtistBusiness', () => ({ useArtistBusiness: () => identity }));
 let feeBps = 75;
+vi.mock('../connections/connections-api', () => ({
+  loadStripeStatus: async () => ({ available: true, card_payments_available: true }),
+}));
 vi.mock('../billing/PlanProvider', () => ({ usePlan: () => ({ summary: { current_plan: { plan_key: 'ai_growth', mova_fee_basis_points: feeBps } } }) }));
 vi.mock('../identity/QrCode', () => ({ QrCode: ({ value }: { value: string }) => <img data-testid="qr" alt="" data-value={value} /> }));
 
@@ -74,7 +76,7 @@ describe('Get paid', () => {
   });
 
   it('explains when card payments are not switched on', async () => {
-    response = { status: 503, body: { data: { code: 'STRIPE_TEST_MODE_DISABLED' }, error: { code: 'STRIPE_TEST_MODE_DISABLED' } } };
+    response = { status: 503, body: { data: { code: 'STRIPE_CONNECT_UNAVAILABLE' }, error: { code: 'STRIPE_CONNECT_UNAVAILABLE' } } };
     const host = mount(); await flush();
     await act(async () => { button(host, 'Send $70.00 pay link').click(); }); await flush();
     expect(host.querySelector('[role="alert"]')?.textContent).toBe('Card payments aren’t switched on for Mova yet. Record cash or other for now.');

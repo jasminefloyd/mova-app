@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('e2500000-0000-4000-8000-000000000010', 'rooted-test-owner@example.invalid', now()),
@@ -50,8 +50,11 @@ select throws_ok($$select public.mova_admin_rooted_demo_refresh('e2500000-0000-4
 select is((public.mova_admin_rooted_demo_refresh('e2500000-0000-4000-8000-000000000001')->>'status'), 'never_refreshed', 'admin can see refresh status');
 reset role;
 
+insert into public.mova_stripe_connections (artist_business_id, stripe_account_id, livemode)
+values ('e2500000-0000-4000-8000-000000000001', 'acct_rootedSandboxFixture', false);
+
 set local role service_role;
-select is((public.mova_refresh_rooted_demo(false)->>'status'), 'refreshed', 'cron role seeds demo successfully');
+select is((public.mova_refresh_rooted_demo(false)->>'status'), 'refreshed', 'cron seeds the demo with a sandbox connection');
 select is((public.mova_refresh_rooted_demo(false)->>'status'), 'already_refreshed', 'scheduled retries skip an already refreshed day');
 reset role;
 select is((select count(*)::int from public.mova_appointments where artist_business_id = 'e2500000-0000-4000-8000-000000000009'), 0, 'other tenants are untouched');
@@ -91,5 +94,10 @@ select ok(exists(select 1 from public.mova_forecasts where method_version = 'roo
   and booked_minor > 0 and likely_minor >= booked_minor), 'Revenue Center estimate uses seeded visits');
 select is(public.mova_dispatch_outbox_events(), 0, 'the dispatcher does not lease generated messages, reviews or reminders');
 
+select is((select stripe_account_id from public.mova_stripe_connections where artist_business_id='e2500000-0000-4000-8000-000000000001'),
+  'acct_rootedSandboxFixture', 'the refresh keeps the sandbox connection');
+update public.mova_stripe_connections set livemode=true where artist_business_id='e2500000-0000-4000-8000-000000000001';
+select throws_ok($$select public.mova_refresh_rooted_demo(true)$$,
+  '55000','DEMO_REFRESH_BILLING_CONNECTED','the refresh continues to refuse a live connection');
 select * from finish();
 rollback;

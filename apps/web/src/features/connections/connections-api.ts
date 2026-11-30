@@ -16,6 +16,8 @@ export type StripeStatus = {
   dashboard_url: string | null;
   /** False when card payments are switched off for this environment. */
   available: boolean;
+  test_mode?: boolean;
+  card_payments_available?: boolean;
 };
 
 export type MetaStatus = {
@@ -34,8 +36,8 @@ const STRIPE_OFF = ['STRIPE_TEST_MODE_DISABLED', 'STRIPE_TEST_CONFIGURATION_MISS
 
 export async function loadStripeStatus(client: SupabaseClient, businessId: string): Promise<StripeStatus> {
   try {
-    const data = await invokeGoogle<Omit<StripeStatus, 'available'>>(client, businessId, 'stripe-connect-onboard', { action: 'status' });
-    return { ...data, next_payout: data.next_payout ?? null, dashboard_url: typeof data.dashboard_url === 'string' && data.dashboard_url.startsWith('https://') ? data.dashboard_url : null, available: true };
+    const data = await invokeGoogle<StripeStatus>(client, businessId, 'stripe-connect-onboard', { action: 'status' });
+    return { ...data, next_payout: data.next_payout ?? null, dashboard_url: typeof data.dashboard_url === 'string' && data.dashboard_url.startsWith('https://') ? data.dashboard_url : null, available: data.available !== false };
   } catch (cause) {
     if (cause instanceof GoogleActionError && STRIPE_OFF.includes(cause.code)) return { connected: null, payouts: null, next_payout: null, dashboard_url: null, available: false };
     throw cause;

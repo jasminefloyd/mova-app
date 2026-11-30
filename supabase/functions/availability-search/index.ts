@@ -1,3 +1,4 @@
+import { stripeBookingMode } from '../_shared/stripe-connect-routing.ts';
 import { accountAvailable } from '../_shared/account-closure.ts';
 import { withSystemRequestLogging } from '../_shared/system-log.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.0';
@@ -28,15 +29,17 @@ Deno.serve(withSystemRequestLogging('availability-search', async(request)=>{
   const {data:locations,error:locationError}=await locationQuery.order('name');
   if(locationError)return respond({code:'AVAILABILITY_UNAVAILABLE'},503);
   if(!locations?.length)return respond({code:'LOCATION_NOT_BOOKABLE'},404);
-  // Deposit bookings stay closed until card checkout is enabled in the database (same switch mova_booking_create checks).
-  const {data:depositsEnabled,error:depositFlagError}=await db.rpc('mova_deposit_bookings_enabled');
+  const [mode, {data:depositsEnabled,error:depositFlagError}]=await Promise.all([
+    stripeBookingMode(db,artistBusinessId).catch(()=>null),
+    db.rpc('mova_deposits_enabled',{p_artist_business_id:artistBusinessId}),
+  ]);
   if(depositFlagError)return respond({code:'AVAILABILITY_UNAVAILABLE'},503);
   const endDate=plusDays(input.from_date,input.days-1);
   // Cover overnight hours, time zones, and buffered appointments around the local dates.
   const appointmentStart=plusDays(input.from_date,-3);
   const appointmentEnd=plusDays(endDate,5);
   const groups=await Promise.all((locations as Row[]).map(async(location)=>{
-    if(depositsEnabled!==true&&requiresCardDeposit(location.payment_collector,services as ServiceRule[]))return {location_id:location.id,location_name:location.name,booking_mode:location.booking_mode,unavailable_reason:'requires_card_deposit',slots:[] as Array<{local_date:string}>};
+    if(!mode&&depositsEnabled!==false&&requiresCardDeposit(location.payment_collector,services as ServiceRule[]))return {location_id:location.id,location_name:location.name,booking_mode:location.booking_mode,unavailable_reason:'requires_card_deposit',slots:[] as Array<{local_date:string}>};
     const [hours,policies,exceptions,appointments,holds,blocks,override]=await Promise.all([
       db.from('mova_location_hours').select('weekday,opens_at,closes_at').eq('location_id',location.id),
       db.from('mova_location_policies').select('*').eq('location_id',location.id).maybeSingle(),

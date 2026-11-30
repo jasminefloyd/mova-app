@@ -2,7 +2,7 @@ import { withSystemRequestLogging, loggedProviderFetch } from '../_shared/system
 import { corsHeaders, respond, serviceClient } from '../_shared/booking.ts';
 import { resolveInAppNotificationPreference } from '../_shared/notification-preferences.ts';
 import { eventNotificationPayload, notificationKeys, type OutboxEvent } from '../_shared/jobs.ts';
-import { StripeTestClient } from '../_shared/providers/stripe/client.ts';
+import { stripeConnectClient } from '../_shared/stripe-connect-routing.ts';
 import { sendAppointmentEmail } from '../_shared/appointment-emails.ts';
 import { consumeSlotOpened } from '../_shared/seat-filler.ts';
 import { smsProviderFromEnv } from '../_shared/providers/sms/index.ts';
@@ -193,10 +193,7 @@ Deno.serve(withSystemRequestLogging('job-worker', async (request) => {
         && typeof job.payload?.payment_id === 'string'
         && typeof job.payload?.session_id === 'string'
         && typeof job.payload?.account_id === 'string') {
-        if (Deno.env.get('MOVA_STRIPE_TEST_MODE') !== 'true') throw new Error('STRIPE_TEST_MODE_DISABLED');
-        const key = Deno.env.get('STRIPE_SECRET_KEY');
-        if (!key?.startsWith('sk_test_')) throw new Error('STRIPE_TEST_CONFIGURATION_MISSING');
-        const stripe = new StripeTestClient(key, loggedProviderFetch(request, 'stripe'));
+        const stripe = await stripeConnectClient(job.payload.livemode === true ? 'live' : 'test', loggedProviderFetch(request, 'stripe'));
         const session = await stripe.retrieveCheckoutSession(job.payload.session_id, job.payload.account_id);
         if (session.status === 'complete') throw new Error('CHECKOUT_COMPLETED_AWAITING_WEBHOOK');
         if (session.status === 'open') {
@@ -212,10 +209,7 @@ Deno.serve(withSystemRequestLogging('job-worker', async (request) => {
         && typeof job.payload?.payment_intent_id === 'string'
         && typeof job.payload?.account_id === 'string'
         && Number.isSafeInteger(job.payload?.amount_minor)) {
-        if (Deno.env.get('MOVA_STRIPE_TEST_MODE') !== 'true') throw new Error('STRIPE_TEST_MODE_DISABLED');
-        const key = Deno.env.get('STRIPE_SECRET_KEY');
-        if (!key?.startsWith('sk_test_')) throw new Error('STRIPE_TEST_CONFIGURATION_MISSING');
-        const result = await new StripeTestClient(key, loggedProviderFetch(request, 'stripe')).createRefund({
+        const result = await (await stripeConnectClient(job.payload.livemode === true ? 'live' : 'test', loggedProviderFetch(request, 'stripe'))).createRefund({
           paymentIntentId: job.payload.payment_intent_id,
           amountMinor: Number(job.payload.amount_minor),
           accountId: job.payload.account_id,
@@ -233,10 +227,7 @@ Deno.serve(withSystemRequestLogging('job-worker', async (request) => {
         && typeof job.payload?.payment_intent_id === 'string'
         && typeof job.payload?.account_id === 'string') {
         // Task 4.1: Stripe's processing fee, read from the charge and posted once to the ledger (0045).
-        if (Deno.env.get('MOVA_STRIPE_TEST_MODE') !== 'true') throw new Error('STRIPE_TEST_MODE_DISABLED');
-        const key = Deno.env.get('STRIPE_SECRET_KEY');
-        if (!key?.startsWith('sk_test_')) throw new Error('STRIPE_TEST_CONFIGURATION_MISSING');
-        const fee = await new StripeTestClient(key, loggedProviderFetch(request, 'stripe')).retrieveProcessorFee(job.payload.payment_intent_id, job.payload.account_id);
+        const fee = await (await stripeConnectClient(job.payload.livemode === true ? 'live' : 'test', loggedProviderFetch(request, 'stripe'))).retrieveProcessorFee(job.payload.payment_intent_id, job.payload.account_id);
         if (!fee) throw new Error('STRIPE_FEE_NOT_SETTLED');
         const { error: feeError } = await db.rpc('mova_stripe_record_processor_fee', { p_payment_id: job.payload.payment_id, p_fee_minor: fee.feeMinor });
         if (feeError) throw new Error('STRIPE_FEE_SAVE_FAILED');

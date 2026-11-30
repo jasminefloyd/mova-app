@@ -17,6 +17,8 @@
 
 ## Current audit work log
 
+- 2026-11-30 Stylist Stripe Connect: migration 0133 adds an audited Rooted Beauty sandbox switch and persists Stripe mode and connected account on each checkout. The live Connect client verifies that its platform account matches the Jasmine Floyd subscription account. The local sandbox deposit, reschedule, balance checkout, fee verification, and partial refund passed. The deposit label failed first and passed its Chromium retest after correction. Hosted OAuth and the live pilot are blocked by Connect settings and rollout approval. [QA evidence](../../qa-artifacts/stripe-connect-modes/report.md)
+
 - 2026-11-24 Public stylist profile: each look has one booking action that opens the booking flow with every linked service selected. Availability requires one location that can host the full appointment. Deposit-only options show a locked booking button. Booking still accepts a service at its no-deposit locations. Moved Unsplash credit below the cover, removed the cover label, styled the m mark as a watermark, and grouped service duration and deposits to avoid duplicate location labels. Verified the local profile and booking flow on phone widths. Included in the November 24 public booking release.
 
 - 2026-11-24 Connect with Google: production request 7776894a-cb1c-4615-ace7-e002fbc4392d returned 503 from calendar-google-connect. Production had Places API keys and no OAuth credentials, OAuth callback secret, live provider settings or token encryption key. There were no active Google connections or saved refresh tokens at verification. The deployed consent scope includes read-only calendar-list access for the picker. Live connection remains pending Google Cloud OAuth configuration and production secrets.

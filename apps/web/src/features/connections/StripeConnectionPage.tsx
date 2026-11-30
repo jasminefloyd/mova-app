@@ -93,6 +93,7 @@ export function StripeConnectionPage() {
     <ScreenHeader onBack={() => navigate(operatorUrl(businessId, 'settings/connections'))} backLabel={t('connections.back')} />
     <div className="mova-conn-detail">
       <h1>{t('connections.names.stripe')}</h1>
+      {stripe?.test_mode && <p className="mova-conn-small">{t('money.stripeTestModeLabel')}</p>}
       {identityLoading || loading ? <p role="status" aria-busy="true">{t('connections.loading')}</p>
         : loadError ? <div className="mova-conn-message is-error" role="alert"><p>{t('connections.loadError')}</p><Button variant="secondary" onClick={() => void load()}>{t('connections.retry')}</Button></div>
         : !stripe?.available ? <p className="mova-conn-message">{t('money.stripeSetupUnavailable')}</p>

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { handleStripeWebhook, type StripeWebhookDb } from './stripe-webhook.ts';
-import { StripeTestClient } from './providers/stripe/client.ts';
+import { StripeConnectClient, StripeTestClient } from './providers/stripe/client.ts';
 
 // Task 4.1: the sandbox journey driven by recorded-shape fixtures (see providers/stripe/fixtures/README.md).
 const fixture = (name: string) => readFileSync(join(__dirname, 'providers', 'stripe', 'fixtures', name), 'utf8');
@@ -85,5 +85,27 @@ describe('Stripe processing fee (task 4.1)', () => {
   it('returns null until the charge has settled', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: 'pi_x', latest_charge: { id: 'ch_x', balance_transaction: null } }));
     expect(await new StripeTestClient('sk_test_fixture', fetcher).retrieveProcessorFee('pi_x', 'acct_x1')).toBeNull();
+  });
+});
+
+describe('Stripe mode isolation', () => {
+  it('accepts a live connected-account event only on the live handler', async () => {
+    const event = JSON.parse(fixture('checkout.session.completed.deposit.json'));
+    event.livemode = true;
+    event.data.object.id = 'cs_live_deposit';
+    const raw = JSON.stringify(event);
+    const signature = await sign(raw);
+    const { calls, stub } = db({});
+    expect((await handleStripeWebhook(raw, signature, secret, stub, now)).status).toBe(400);
+    expect(calls).toHaveLength(0);
+    expect((await handleStripeWebhook(raw, signature, secret, stub, now, true)).status).toBe(200);
+    expect(calls[0]?.args).toMatchObject({ p_livemode: true, p_session_id: 'cs_live_deposit' });
+  });
+
+  it('blocks a sandbox session from being fetched with the live client', async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const stripe = new StripeConnectClient('sk_live_fixture', fetcher, 'live');
+    await expect(stripe.retrieveCheckoutSession('cs_test_fixture', 'acct_fixture')).rejects.toThrow('STRIPE_SESSION_ID_INVALID');
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });

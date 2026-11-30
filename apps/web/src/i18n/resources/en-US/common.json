@@ -1620,7 +1620,7 @@
       "other": "Payment activity"
     },
     "refundTitle": "Refund a Stripe payment",
-    "refundIntro": "Only payments processed through Mova can be refunded here. This flow currently uses Stripe test mode; live refunds are not enabled. Stripe confirms the result before Money is updated.",
+    "refundIntro": "You can refund payments processed through Mova. Refunds return to the original payment method.",
     "startRefund": "Refund",
     "refundToOriginal": "Refund to original payment method",
     "refundReviewTitle": "Review refund",
@@ -1984,6 +1984,7 @@
     "loading": "Loading appointment…",
     "manageError": "This booking link isn't available. Check the link or try again.",
     "manageTitle": "Your appointment",
+    "depositPaid": "Deposit paid",
     "depositDue": "Deposit due",
     "addCalendar": "Add to calendar",
     "cancel": "Cancel appointment",

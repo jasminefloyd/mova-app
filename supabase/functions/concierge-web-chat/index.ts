@@ -1,3 +1,4 @@
+import { stripeBookingMode } from '../_shared/stripe-connect-routing.ts';
 import { withSystemRequestLogging } from '../_shared/system-log.ts';
 import { corsHeaders, respond, serviceClient } from '../_shared/booking.ts';
 import { conciergeModelFromEnv } from '../_shared/providers/ai/live.ts';
@@ -51,7 +52,7 @@ Deno.serve(withSystemRequestLogging('concierge-web-chat', async (request) => {
   const selectedServiceId = typeof body?.service_id === 'string' && UUID.test(body.service_id) ? body.service_id : undefined;
   const outcome = await runConcierge(db, model, availabilityLookup(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', new Date(now.getTime() - 86_400_000), 31), {
     businessId: profile.artist_business_id, threadId, message, locale, site: Deno.env.get('PUBLIC_SITE_URL') ?? 'https://mova-beauty.co',
-    now, webBooking: { allowCardDeposits: Deno.env.get('MOVA_STRIPE_TEST_MODE') === 'true', selectedServiceId },
+    now, webBooking: { allowCardDeposits: !!await stripeBookingMode(db, profile.artist_business_id).catch(() => null), selectedServiceId },
     // The client reads the reply from this response, so delivery is immediate.
     channel: { name: 'web_chat', deliver: () => Promise.resolve({ persisted: false, status: 'delivered' }) },
   });

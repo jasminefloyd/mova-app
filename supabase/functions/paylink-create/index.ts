@@ -1,6 +1,6 @@
 import { withSystemRequestLogging, loggedProviderFetch } from '../_shared/system-log.ts';
 import { artistClient, corsHeaders, respond, serviceClient } from '../_shared/booking.ts';
-import { StripeTestClient } from '../_shared/providers/stripe/client.ts';
+import { stripeConnectMode, stripeConnectClient } from '../_shared/stripe-connect-routing.ts';
 
 const randomCode = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -10,9 +10,6 @@ const randomCode = () => {
 Deno.serve(withSystemRequestLogging('paylink-create', async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return respond({ code: 'METHOD_NOT_ALLOWED' }, 405);
-  if (Deno.env.get('MOVA_STRIPE_TEST_MODE') !== 'true') return respond({ code: 'STRIPE_TEST_MODE_DISABLED' }, 503);
-  const key = Deno.env.get('STRIPE_SECRET_KEY');
-  if (!key?.startsWith('sk_test_')) return respond({ code: 'STRIPE_TEST_CONFIGURATION_MISSING' }, 503);
   const actor = await artistClient(request);
   if (!actor) return respond({ code: 'UNAUTHENTICATED' }, 401);
   const body = await request.json().catch(() => ({}));
@@ -24,7 +21,12 @@ Deno.serve(withSystemRequestLogging('paylink-create', async (request) => {
   const { data: switches, error: switchesError } = await db.from('mova_payment_method_settings').select('pay_links_enabled').eq('artist_business_id', actor.businessId).maybeSingle();
   if (switchesError) return respond({ code: 'PAYMENT_SETTINGS_READ_FAILED' }, 503);
   if (switches && switches.pay_links_enabled === false) return respond({ code: 'PAY_LINKS_TURNED_OFF' }, 409);
-  const { data: link, error } = await db.rpc('mova_stripe_paylink_prepare', {
+  const mode = await stripeConnectMode(db, actor.businessId);
+  if (!mode) return respond({ code: 'STRIPE_CONNECT_UNAVAILABLE' }, 503);
+  const stripe = await stripeConnectClient(mode, loggedProviderFetch(request, 'stripe'), true).catch(() => null);
+  if (!stripe) return respond({ code: 'STRIPE_CONNECT_CONFIGURATION_MISSING' }, 503);
+  const { data: link, error } = await db.rpc('mova_stripe_paylink_routed_prepare', {
+    p_livemode: mode === 'live',
     p_artist_business_id: actor.businessId, p_appointment_id: body.appointment_id, p_channel: body.channel, p_short_code: randomCode(), p_idempotency_key: idempotencyKey,
   });
   if (error || !link) return respond({ code: error?.message ?? 'PAYLINK_PREPARE_FAILED' }, 422);
@@ -32,7 +34,7 @@ Deno.serve(withSystemRequestLogging('paylink-create', async (request) => {
   const payUrl = `${base}/pay/${encodeURIComponent(link.short_code)}`;
   if (link.checkout_url) return respond({ pay_url: payUrl, checkout_url: link.checkout_url, expires_at: link.expires_at, reused: true });
   try {
-    const session = await new StripeTestClient(key, loggedProviderFetch(request, 'stripe')).createCheckoutSession({
+    const session = await stripe.createCheckoutSession({
       accountId: link.stripe_account_id,
       amountMinor: Number(link.amount_minor), applicationFeeMinor: Number(link.fee_minor), currency: 'usd',
       expiresAt: Math.floor(Date.parse(link.expires_at) / 1000),
@@ -43,7 +45,7 @@ Deno.serve(withSystemRequestLogging('paylink-create', async (request) => {
       ...(typeof link.client_email === 'string' && link.client_email ? { customerEmail: link.client_email } : {}),
       locale: link.client_locale === 'es-US' ? 'es' : 'en', idempotencyKey: `mova-paylink-${link.link_id}`,
     });
-    if (typeof session.id !== 'string' || !session.id.startsWith('cs_test_') || typeof session.url !== 'string' || !session.url.startsWith('https://checkout.stripe.com/')) {
+    if (!stripe.isSessionId(session.id) || typeof session.url !== 'string' || !session.url.startsWith('https://checkout.stripe.com/')) {
       return respond({ code: 'STRIPE_CHECKOUT_RESPONSE_INVALID' }, 502);
     }
     const { data: attached, error: attachError } = await db.rpc('mova_stripe_paylink_attach', {
