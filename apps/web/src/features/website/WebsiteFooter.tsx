@@ -25,8 +25,8 @@ export function WebsiteFooter() {
           <nav aria-label={t('website.footer.account')} className="mova-site__footer-col">
             <h2>{t('website.footer.account')}</h2>
             <Link to="/login">{t('website.footer.signIn')}</Link>
-            <span className="mova-site__muted-text">{t('website.footer.privacy')}</span>
-            <span className="mova-site__muted-text">{t('website.footer.terms')}</span>
+            <Link to="/privacy">{t('website.footer.privacy')}</Link>
+            <Link to="/terms">{t('website.footer.terms')}</Link>
           </nav>
         </div>
       </div>

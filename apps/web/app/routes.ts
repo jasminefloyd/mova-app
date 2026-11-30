@@ -6,6 +6,8 @@ export default [
       index('../src/app/HomeEntryRoute.tsx'),
       route('features', '../src/features/website/FeaturesPage.tsx'),
       route('pricing', '../src/features/website/PricingPage.tsx'),
+      route('privacy', '../src/features/website/legal/PrivacyPolicyPage.tsx'),
+      route('terms', '../src/features/website/legal/TermsPage.tsx'),
       route('calculator', '../src/features/website/CalculatorPage.tsx'),
       route('guides', '../src/features/website/guides/GuidesPage.tsx', { id: 'guides-list' }),
       route('guides/:slug', '../src/features/website/guides/GuideArticlePage.tsx', { id: 'guide-article' }),
