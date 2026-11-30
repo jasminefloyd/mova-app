@@ -178,7 +178,7 @@ export function ConciergeSetupPage() {
     {loading ? <p role="status" aria-busy="true">{t('concierge.loading')}</p>
       : error ? <ErrorState title={t('concierge.error')} retryLabel={t('concierge.retry')} onRetry={() => void load()} />
       : <>
-        <section className="mova-concierge-board__section" aria-labelledby="setup-where">
+        {CHANNELS.length > 0 && <section className="mova-concierge-board__section" aria-labelledby="setup-where">
           <h2 id="setup-where" className="mova-overline">{t('screens.conciergeSetup.whereTitle')}</h2>
           <Card className="mova-concierge-board__rows">
             {CHANNELS.map((channel) => {
@@ -190,7 +190,7 @@ export function ConciergeSetupPage() {
               </button>;
             })}
           </Card>
-        </section>
+        </section>}
 
         <section className="mova-concierge-board__section" aria-labelledby="setup-alone">
           <h2 id="setup-alone" className="mova-overline">{t('screens.conciergeSetup.aloneTitle')}</h2>

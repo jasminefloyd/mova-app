@@ -202,10 +202,7 @@ export function ReputationPage() {
           </Card>
           {isSettings && <Card className="mova-google-guidance">
             <h2>{t('reviews.googlePresence')}</h2><p>{t('reviews.googleGuidance')}</p>
-            <TextField label={t('reviews.googleUrl')} type="url" value={googleUrl} onChange={(event) => setGoogleUrl(event.currentTarget.value)} maxLength={2048} placeholder="https://" />
-            <Button variant="secondary" loading={busy} onClick={() => void saveSettings({ google_review_url: googleUrl.trim() || null })}>{t('reviews.saveGoogleUrl')}</Button>
             <p>{t('reviews.googleImportOff')}</p>
-            {settings.google_review_url && <a href={settings.google_review_url} target="_blank" rel="noreferrer">{t('reviews.openGoogle')}</a>}
           </Card>}
           {isSettings && <Link className="mova-google-reputation-link" to={operatorUrl(businessId, 'settings/connections/google')}>
             <span>{googleConnection?.status === 'active' ? t('google.reply.connectedRow') : t('google.reply.notConnectedRow')}</span><span aria-hidden="true">›</span>
@@ -262,6 +259,10 @@ export function ReputationPage() {
             <h2>{t('reviews.requestSettings')}</h2>
             <Toggle label={t('reviews.askAfterVisit')} description={t('reviews.askDescription')} checked={settings.ask_after_visit} disabled={busy || !emailEnabled} onChange={(value) => void saveSettings({ ask_after_visit: value })} />
             {!emailEnabled && <p>{t('reviews.noEmailProvider')}</p>}
+            {/* The Google review link lives here since Settings › Reviews & Google profile became Connections (CN1). */}
+            <TextField label={t('reviews.googleUrl')} type="url" value={googleUrl} onChange={(event) => setGoogleUrl(event.currentTarget.value)} maxLength={2048} placeholder="https://" />
+            <Button variant="secondary" loading={busy} onClick={() => void saveSettings({ google_review_url: googleUrl.trim() || null })}>{t('reviews.saveGoogleUrl')}</Button>
+            {settings.google_review_url && <a href={settings.google_review_url} target="_blank" rel="noreferrer">{t('reviews.openGoogle')}</a>}
           </Card>
           {notice && <p role="status">{notice}</p>}
         </>}
