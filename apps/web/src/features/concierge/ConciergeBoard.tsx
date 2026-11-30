@@ -59,7 +59,7 @@ export function ConciergeInboxPage() {
       <h1>{t('concierge.title')}</h1>
       {!loading && !error && <button type="button" className={`mova-concierge-board__status${on ? ' is-on' : ' is-paused'}`} aria-label={on ? t('screens.concierge.pauseAssistant') : t('screens.concierge.statusPaused')} disabled={!on || pausing} onClick={() => void pauseAssistant()}>
         <span className={`mova-concierge-board__dot${on ? ' is-on' : ''}`} aria-hidden="true" />
-        {on ? t('screens.concierge.statusOn', { name: artistName ?? t('screens.concierge.yourAssistant') }) : t('screens.concierge.statusPaused')}
+        {on ? (artistName ? t('screens.concierge.statusOn', { name: artistName }) : t('screens.concierge.statusOnNoName')) : t('screens.concierge.statusPaused')}
       </button>}
     </div>
     {reviewOnly && <p>{t('concierge.reviewOnly')}</p>}

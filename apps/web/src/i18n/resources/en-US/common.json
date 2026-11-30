@@ -203,6 +203,7 @@
       "statusOn": "On · replying as {{name}}'s assistant",
       "statusPaused": "Paused · AI replies wait for approval",
       "yourAssistant": "your",
+      "statusOnNoName": "On · replying as your assistant",
       "handledToday": "Handled today",
       "handled24h": "Handled today",
       "bookedForYou": "Booked for you",

@@ -203,6 +203,7 @@
       "statusOn": "Activo · respondiendo como asistente de {{name}}",
       "statusPaused": "En pausa · las respuestas de IA esperan aprobación",
       "yourAssistant": "tu",
+      "statusOnNoName": "Activo · respondiendo como tu asistente",
       "handledToday": "Atendidas hoy",
       "handled24h": "Atendidas hoy",
       "bookedForYou": "Reservas para ti",
