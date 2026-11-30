@@ -122,6 +122,7 @@ export default [
   route('api/job-dispatch', '../src/routes/job-dispatch.ts'),
   route('api/calendar-sync', '../src/routes/calendar-sync.ts'),
   route('api/reports-refresh', '../src/routes/reports-refresh.ts'),
+  route('api/rooted-demo-refresh', '../src/routes/rooted-demo-refresh.ts'),
   route('api/calculator-event', '../src/routes/calculator-event.ts'),
   route('api/discovery-event', '../src/routes/discovery-event.ts'),
   route('feed/:token', '../src/routes/calendar-feed.ts'),

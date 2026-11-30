@@ -40,6 +40,7 @@ function extractCode(message: string | undefined): string {
 
 /** Plain-English text for database codes the screens can show. */
 const messages: Record<string, string> = {
+  DEMO_REFRESH_BILLING_CONNECTED: 'This demo has connected billing or an active trial. Refresh is paused to protect it.',
   PLATFORM_ADMIN_REQUIRED: 'This account does not have admin access.',
   NOT_TRIALING: 'This stylist is not in a free trial right now.',
   DAYS_INVALID: 'Extend by 1 to 30 days.',

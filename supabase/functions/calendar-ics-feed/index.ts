@@ -14,6 +14,9 @@ Deno.serve(withSystemRequestLogging('calendar-ics-feed', async(request)=>{
   await db.from('mova_calendar_feed_tokens').update({last_used_at:new Date().toISOString()}).eq('id',feed.id);
   const {data:settings}=await db.from('mova_calendar_sync_settings').select('location_ids').eq('artist_business_id',feed.artist_business_id).maybeSingle();
   let query=db.from('mova_appointments').select('id,service_name_snapshot,starts_at,ends_at,status,location_id,updated_at').eq('artist_business_id',feed.artist_business_id).in('status',['pending_artist','confirmed','completed','cancelled']).order('starts_at').limit(1000);
+  if (feed.artist_business_id === 'e2500000-0000-4000-8000-000000000001') {
+    query = query.not('idempotency_key', 'like', 'rooted-demo-refresh:%');
+  }
   if(settings?.location_ids?.length)query=query.in('location_id',settings.location_ids);
   const {data:appointments,error}=await query;if(error)return new Response('Calendar temporarily unavailable',{status:503});
   const {data:mappings}=await db.from('mova_external_calendar_events').select('appointment_id,event_sequence').eq('artist_business_id',feed.artist_business_id);

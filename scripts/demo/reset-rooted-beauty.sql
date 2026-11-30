@@ -75,5 +75,8 @@ begin
   alter table public.mova_payment_ledger enable trigger mova_payment_ledger_immutable_trigger;
   delete from public.mova_appointments where artist_business_id = target;
   delete from public.mova_clients where artist_business_id = target;
+  if to_regclass('public.mova_rooted_demo_refresh_state') is not null then
+    delete from public.mova_rooted_demo_refresh_state where artist_business_id = target;
+  end if;
 end
 $reset$;

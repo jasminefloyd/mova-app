@@ -26,6 +26,9 @@ Deno.serve(withSystemRequestLogging('calendar-sync-run', async (request) => {
       });
       const { data: settings } = await db.from('mova_calendar_sync_settings').select('location_ids').eq('artist_business_id', connection.artist_business_id).maybeSingle();
       let query = db.from('mova_appointments').select('id,service_name_snapshot,starts_at,ends_at,status,location_id,updated_at').eq('artist_business_id', connection.artist_business_id).in('status', ['pending_artist', 'confirmed', 'completed', 'cancelled']).gt('ends_at', new Date(Date.now() - 45 * 86400000).toISOString()).limit(500);
+      if (connection.artist_business_id === 'e2500000-0000-4000-8000-000000000001') {
+        query = query.not('idempotency_key', 'like', 'rooted-demo-refresh:%');
+      }
       if (settings?.location_ids?.length) query = query.in('location_id', settings.location_ids);
       const { data: appointments, error: appointmentError } = await query; if (appointmentError) throw new Error('APPOINTMENT_READ_FAILED');
       const { data: mappings } = await db.from('mova_external_calendar_events').select('appointment_id,provider_event_id,event_sequence').eq('artist_business_id', connection.artist_business_id);

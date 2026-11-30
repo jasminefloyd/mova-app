@@ -25,6 +25,10 @@
     {
       "path": "/api/reports-refresh",
       "schedule": "17 5 * * *"
+    },
+    {
+      "path": "/api/rooted-demo-refresh",
+      "schedule": "37 10 * * *"
     }
   ],
   "redirects": [
