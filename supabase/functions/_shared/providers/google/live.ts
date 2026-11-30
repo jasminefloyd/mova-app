@@ -3,7 +3,7 @@
 // Google yet; the Business Profile request shapes need checking against Google's current references and
 // approved API access before the switch is turned on (owner decision O-GBP, see the P6 report).
 import { normalizeGoogleReview } from './reviews.ts';
-import { GoogleProviderError, type GoogleAuthorizationInput, type GoogleCalendarEvent, type GoogleCalendarItem, type GoogleListingItem, type GoogleLocation, type GoogleProvider, type GoogleReview, type GoogleTokenResult } from './types.ts';
+import { GoogleProviderError, type GoogleAuthorizationInput, type GoogleCalendarEvent, type GoogleCalendarItem, type GoogleCodeExchange, type GoogleListingItem, type GoogleLocation, type GoogleProvider, type GoogleReview, type GoogleTokenResult } from './types.ts';
 
 export type LiveGoogleConfig = { clientId: string; clientSecret: string; fetcher?: typeof fetch };
 
@@ -30,24 +30,46 @@ export class LiveGoogleProvider implements GoogleProvider {
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     url.search = new URLSearchParams({
       client_id: this.config.clientId, redirect_uri: input.redirectUri, response_type: 'code', scope: input.scopes.join(' '),
-      access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state: input.state,
+      access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false', state: input.state,
       code_challenge: input.codeChallenge, code_challenge_method: 'S256',
     }).toString();
     return url.toString();
   }
 
-  async exchangeCode(input: { code: string; codeVerifier: string; redirectUri: string }): Promise<GoogleTokenResult> {
+  async exchangeCode(input: GoogleCodeExchange): Promise<GoogleTokenResult> {
     const token = await this.tokenRequest({ code: input.code, code_verifier: input.codeVerifier, redirect_uri: input.redirectUri, grant_type: 'authorization_code' });
     if (typeof token.refresh_token !== 'string') throw new GoogleProviderError('GOOGLE_TOKEN_EXCHANGE_FAILED');
-    const profile = await this.getJson(USERINFO_URL, typeof token.access_token === 'string' ? token.access_token : '').catch(() => ({} as Record<string, unknown>));
     const grantedScopes = typeof token.scope === 'string' ? token.scope.split(' ').filter(Boolean) : [];
-    return { refreshToken: token.refresh_token, email: typeof profile.email === 'string' ? profile.email : null, grantedScopes };
+    const profile = grantedScopes.some((scope) => scope === 'email' || scope === 'https://www.googleapis.com/auth/userinfo.email')
+      && typeof token.access_token === 'string'
+      ? await this.getJson(USERINFO_URL, token.access_token).catch(() => null)
+      : null;
+    return { refreshToken: token.refresh_token, email: typeof profile?.email === 'string' ? profile.email : null, grantedScopes };
   }
 
   async accessToken(refreshToken: string): Promise<string> {
     const token = await this.tokenRequest({ refresh_token: refreshToken, grant_type: 'refresh_token' }).catch(() => { throw new GoogleProviderError('GOOGLE_REFRESH_FAILED'); });
     if (typeof token.access_token !== 'string') throw new GoogleProviderError('GOOGLE_REFRESH_FAILED');
     return token.access_token;
+  }
+
+  async createCalendar(accessToken: string, summary: string): Promise<string> {
+    const response = await this.send('POST', `${CALENDAR_API}/calendars`, accessToken, { summary });
+    if (!response.ok) throw new GoogleProviderError('GOOGLE_CALENDAR_CREATE_FAILED');
+    const calendar = await response.json();
+    if (typeof calendar.id !== 'string' || !calendar.id) throw new GoogleProviderError('GOOGLE_CALENDAR_CREATE_FAILED');
+    return calendar.id;
+  }
+
+  async canAccessCalendar(accessToken: string, calendarId: string): Promise<boolean> {
+    const response = await this.send('GET', `${CALENDAR_API}/calendars/${encodeURIComponent(calendarId)}`, accessToken);
+    if (response.ok) return true;
+    if (response.status === 404 || response.status === 410) return false;
+    if (response.status === 403) {
+      const body = await response.json().catch(() => null);
+      if (body?.error?.errors?.some((error: { reason?: string }) => error.reason === 'forbidden')) return false;
+    }
+    throw new GoogleProviderError('GOOGLE_CALENDAR_READ_FAILED');
   }
 
   async listCalendars(accessToken: string): Promise<GoogleCalendarItem[]> {

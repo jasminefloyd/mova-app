@@ -16,7 +16,7 @@ const carriedOver = {
   providerConfigured: true,
 };
 
-async function mockConnection(page: Page) {
+async function mockConnection(page: Page, status = carriedOver) {
   const actions: Array<Record<string, unknown>> = [];
   await page.route('**/functions/v1/calendar-google-connect', async (route: Route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
@@ -24,7 +24,7 @@ async function mockConnection(page: Page) {
     actions.push(body);
     const data = body.action === 'calendars'
       ? { calendars: [{ id: 'work-calendar', summary: 'Work', primary: true }, { id: 'personal-calendar', summary: 'Personal', primary: false }] }
-      : body.action === 'set-toggles' ? { saved: true, ...body } : carriedOver;
+      : body.action === 'set-toggles' ? { saved: true, ...body } : status;
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ data, error: null }) });
   });
   await page.route('**/functions/v1/google-business-sync', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ data: { connected: true, business_profile_ready: false, provider_configured: true, auto_send: true, last_synced_at: null, last_sync_status: 'never', sections: { profile: 'up_to_date', hours: 'up_to_date', booking_link: 'up_to_date', services_waiting: 0 }, changes: [] }, error: null }) }));
@@ -42,20 +42,20 @@ test('TC-GOOGLE-CARRY-01 a carried-over calendar connection shows as connected w
   const detail = page.locator('.mova-conn-split__detail');
   await expect(detail.getByRole('heading', { name: 'Google', exact: true, level: 1 })).toBeVisible();
   await expect(detail.getByText('ari.monroe@gmail.com')).toBeVisible();
-  await expect(detail.getByText('Connected Oct 1 · one sign-in for everything')).toBeVisible();
+  await expect(detail.getByText('Connected Oct 1')).toBeVisible();
   await expect(detail.getByRole('link', { name: /Google Calendar/ })).toContainText('On');
   await expect(page.getByRole('switch', { name: 'Use Google Business Profile' })).not.toBeChecked();
-  await expect(page.getByText('Turning this on needs one more Google permission. Your calendar stays connected.')).toBeVisible();
+  await expect(page.getByText('Connect Business Profile to use your listing and reviews.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Connect Google', exact: true })).toHaveCount(0);
 });
 
-test('TC-GOOGLE-CARRY-02 calendar sync shows the shared Google account, the calendar choice and stop sync', async ({ page }) => {
+test('TC-GOOGLE-CARRY-02 legacy calendar sync shows the connected account, calendar choice and stop sync', async ({ page }) => {
   await openOperatorPage(page, '/');
   const actions = await mockConnection(page);
   await page.goto('/BID-1/settings/connections/google-calendar');
 
   await expect(page.getByText('ari.monroe@gmail.com')).toBeVisible();
-  await expect(page.getByText('Same Google connection as your reviews')).toBeVisible();
+  await expect(page.getByText('Connected to Google Calendar')).toBeVisible();
   const calendar = page.locator('select');
   await expect(calendar).toHaveValue('work-calendar');
   await expect(calendar.locator('option')).toHaveCount(2);
@@ -63,4 +63,22 @@ test('TC-GOOGLE-CARRY-02 calendar sync shows the shared Google account, the cale
   await expect(page.getByText('Calendar sync stopped.')).toBeVisible();
   await expect(page.getByText('Stopping calendar sync keeps your Google listing and reviews connected.', { exact: false })).toBeVisible();
   expect(actions).toContainEqual({ action: 'set-toggles', calendar_enabled: false });
+});
+
+test('dedicated Google Calendar shows Mova Appointments without loading a calendar picker', async ({ page }) => {
+  await openOperatorPage(page, '/');
+  const google = {
+    ...carriedOver.google,
+    calendar_dedicated: true,
+    calendar_id: 'mova-appointments',
+  };
+  const actions = await mockConnection(page, { ...carriedOver, google });
+
+  await page.goto('/BID-1/settings/connections/google-calendar?google=connected');
+  await expect(page.getByText('Mova Appointments', { exact: true })).toBeVisible();
+  await expect(page.getByText('Calendar sync is on.')).toBeVisible();
+  await expect(page.locator('select')).toHaveCount(0);
+  expect(actions).not.toContainEqual({ action: 'calendars' });
+  await page.getByRole('button', { name: 'Reconnect Google Calendar' }).click();
+  await expect(page).toHaveURL(/\/settings\/google\/connect$/);
 });

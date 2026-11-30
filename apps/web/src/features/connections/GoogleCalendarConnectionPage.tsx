@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, ScreenHeader, Toggle } from '../../components';
 import { operatorUrl } from '../../app/operator-url';
@@ -10,20 +10,18 @@ import { invokeFn } from './connections-api';
 import { AccountCard, UsesCard } from './ConnectionsUi';
 import { ConnectionShell } from './ConnectionsPage';
 
-// CN6: Google Calendar, under Calendar integrations. It uses the same Google sign-in as the listing and
-// reviews, so it never asks to connect again. Sync is one way: Mova → Google.
-
 export function GoogleCalendarConnectionPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { client, businessId, loading: identityLoading } = useArtistBusiness();
   const [state, setState] = useState<CalendarStatus | null>(null);
   const [calendars, setCalendars] = useState<GoogleCalendar[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [error, setError] = useState(() => params.get('google') === 'connect_error' ? t('google.account.connectError') : '');
+  const [notice, setNotice] = useState(() => params.get('google') === 'connected' ? t('google.calendar.started') : '');
 
   const load = useCallback(async () => {
     if (!client || !businessId) return;
@@ -31,7 +29,7 @@ export function GoogleCalendarConnectionPage() {
     try {
       const next = await invokeFn<CalendarStatus>(client, businessId, 'calendar-google-connect', { action: 'status' });
       setState(next);
-      if (next.google?.status === 'active') setCalendars(await invokeFn<{ calendars: GoogleCalendar[] }>(client, businessId, 'calendar-google-connect', { action: 'calendars' }).then((data) => data.calendars).catch(() => []));
+      if (next.google?.status === 'active' && next.google.has_calendar_scope && !next.google.calendar_dedicated) setCalendars(await invokeFn<{ calendars: GoogleCalendar[] }>(client, businessId, 'calendar-google-connect', { action: 'calendars' }).then((data) => data.calendars).catch(() => []));
     } catch { setLoadError(true); } finally { setLoading(false); }
   }, [client, businessId]);
   useEffect(() => { if (!identityLoading) void load(); }, [identityLoading, load]);
@@ -61,7 +59,7 @@ export function GoogleCalendarConnectionPage() {
   };
 
   const google = state?.google ?? null;
-  const connected = google?.status === 'active';
+  const connected = google?.status === 'active' && google.has_calendar_scope;
 
   return <ConnectionShell current="googleCalendar">
     <ScreenHeader onBack={() => navigate(operatorUrl(businessId, 'settings/connections'))} backLabel={t('connections.back')} />
@@ -74,18 +72,20 @@ export function GoogleCalendarConnectionPage() {
             <UsesCard title={t('connections.usesTitleFuture')} items={[t('connections.googleCalendar.useEvents'), t('connections.googleCalendar.useShared')]} />
             <Button className="mova-conn-full" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect'))}>{t('calendarSync.connectGoogle')}</Button>
           </> : <>
-            <AccountCard name="googleCalendar" label={t('connections.account')} title={google?.google_account_email ?? ''} detail={t('google.calendar.sharedAccount')}
+            <AccountCard name="googleCalendar" label={t('connections.account')} title={!google?.calendar_dedicated && google?.google_account_email ? google.google_account_email : t('connections.names.googleCalendar')} detail={google?.calendar_dedicated ? t('google.calendar.dedicatedHint') : t('google.calendar.sharedAccount')}
               pill={google?.calendar_enabled ? { tone: 'on', labelKey: 'connections.status.on' } : { tone: 'off', labelKey: 'connections.status.off' }} />
             <p className="mova-conn-note is-outlined">{t('calendarSync.oneWay')}</p>
             <section className="mova-conn-card" aria-labelledby="conn-gcal-settings">
               <h2 id="conn-gcal-settings">{t('connections.settingsTitle')}</h2>
               <Toggle label={t('connections.googleCalendar.sync')} description={t('connections.googleCalendar.syncHint')} checked={Boolean(google?.calendar_enabled)} disabled={busy} onChange={(value) => void toggleSync(value)} />
-              <label className="mova-conn-field">{t('google.calendar.calendarLabel')}
-                <select value={google?.calendar_id ?? ''} disabled={busy || calendars.length === 0} onChange={(event) => void chooseCalendar(event.currentTarget.value)}>
-                  {calendars.length === 0 && <option value={google?.calendar_id ?? ''}>{t('google.calendar.noCalendars')}</option>}
-                  {calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.summary}</option>)}
-                </select>
-              </label>
+              {google?.calendar_dedicated
+                ? <div className="mova-conn-field">{t('google.calendar.calendarLabel')}<strong>Mova Appointments</strong></div>
+                : <label className="mova-conn-field">{t('google.calendar.calendarLabel')}
+                    <select value={google?.calendar_id ?? ''} disabled={busy || calendars.length === 0} onChange={(event) => void chooseCalendar(event.currentTarget.value)}>
+                      {calendars.length === 0 && <option value={google?.calendar_id ?? ''}>{t('google.calendar.noCalendars')}</option>}
+                      {calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.summary}</option>)}
+                    </select>
+                  </label>}
               <div className="mova-conn-field">{t('connections.googleCalendar.eventDetails')}
                 {/* Client names never go to Google yet: only "Service only" can be chosen. */}
                 <div className="mova-conn-seg" role="radiogroup" aria-label={t('connections.googleCalendar.eventDetails')}>
@@ -98,6 +98,9 @@ export function GoogleCalendarConnectionPage() {
                 {state?.locations.map((location) => <Checkbox key={location.id} label={location.name} checked={state.settings.location_ids.includes(location.id)} disabled={busy} onChange={() => void toggleLocation(location.id)} />)}
               </fieldset>}
             </section>
+            <Button variant="secondary" className="mova-conn-full" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect'))}>
+              {t(google?.calendar_dedicated ? 'google.calendar.reconnect' : 'google.calendar.moveToDedicated')}
+            </Button>
             <p className="mova-conn-foot">{t('connections.googleCalendar.footnoteStart')} <Link to={operatorUrl(businessId, 'settings/connections/google')}>{t('connections.names.google')}</Link>.</p>
             {google?.calendar_enabled
               ? <Button variant="secondary" className="mova-conn-full" disabled={busy} onClick={() => void toggleSync(false)}>{t('google.calendar.stop')}</Button>

@@ -17,6 +17,7 @@ export type GoogleConnection = {
   business_location_id: string | null;
   has_business_scope: boolean;
   has_calendar_scope: boolean;
+  calendar_dedicated?: boolean;
 };
 
 export type CalendarStatus = {

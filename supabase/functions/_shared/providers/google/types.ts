@@ -2,6 +2,8 @@
 // interface covers both. Implementations: FakeGoogleProvider (sandbox and tests, never reaches Google)
 // and LiveGoogleProvider (written, OFF by default). Selected by googleProviderFromEnv in index.ts.
 
+export const GOOGLE_APP_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
+export const MOVA_APPOINTMENTS_CALENDAR = 'Mova Appointments';
 export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 export const GOOGLE_CALENDAR_LIST_SCOPE = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 export const GOOGLE_BUSINESS_SCOPE = 'https://www.googleapis.com/auth/business.manage';
@@ -29,6 +31,7 @@ export type GoogleListingItem = { key: string; kind: 'profile' | 'hours' | 'serv
 export type GoogleReview = { id: string; rating: number; body: string; displayName: string; createdAt: string | null; updatedAt: string | null };
 
 export type GoogleAuthorizationInput = { redirectUri: string; state: string; codeChallenge: string; scopes: readonly string[] };
+export type GoogleCodeExchange = { code: string; codeVerifier: string; redirectUri: string; scopes?: readonly string[] };
 export type GoogleTokenResult = { refreshToken: string; email: string | null; grantedScopes: string[] };
 
 export interface GoogleProvider {
@@ -37,8 +40,10 @@ export interface GoogleProvider {
   /** True only for a provider that reaches Google. The fake returns false. */
   readonly live: boolean;
   authorizationUrl(input: GoogleAuthorizationInput): string;
-  exchangeCode(input: { code: string; codeVerifier: string; redirectUri: string }): Promise<GoogleTokenResult>;
+  exchangeCode(input: GoogleCodeExchange): Promise<GoogleTokenResult>;
   accessToken(refreshToken: string): Promise<string>;
+  createCalendar(accessToken: string, summary: string): Promise<string>;
+  canAccessCalendar(accessToken: string, calendarId: string): Promise<boolean>;
   listCalendars(accessToken: string): Promise<GoogleCalendarItem[]>;
   saveCalendarEvent(accessToken: string, calendarId: string, event: GoogleCalendarEvent): Promise<void>;
   listLocations(accessToken: string): Promise<GoogleLocation[]>;

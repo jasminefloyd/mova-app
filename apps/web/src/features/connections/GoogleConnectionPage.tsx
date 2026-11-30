@@ -9,9 +9,6 @@ import { googleCalendarPill, invokeFn, type ConnectionPill } from './connections
 import { AccountCard, ConnectionLogo, DisconnectSheet, LinkRow, StatusPill, UsesCard } from './ConnectionsUi';
 import { ConnectionShell } from './ConnectionsPage';
 
-// CN4: Google, under Reputation & marketing. One Google sign-in for the Business Profile, Google reviews and
-// Google Calendar; each can be switched off on its own. Disconnecting stops all three.
-
 type GoogleReview = { id: string; rating: number; reply_body: string | null };
 type Reviews = { summary?: { google_count: number; google_average: number | null } | null; settings?: { google_import_enabled?: boolean; google_synced_at?: string | null }; google_reviews?: GoogleReview[]; google_import_enabled?: boolean };
 type Events = Record<string, { email: boolean; push: boolean }>;
@@ -86,10 +83,11 @@ export function GoogleConnectionPage() {
       {identityLoading || loading ? <p role="status" aria-busy="true">{t('connections.loading')}</p>
         : loadError ? <div className="mova-conn-message is-error" role="alert"><p>{t('connections.loadError')}</p><Button variant="secondary" onClick={() => void load()}>{t('connections.retry')}</Button></div>
         : !connected ? <>
-          <UsesCard title={t('connections.usesTitleFuture')} items={[t('connections.google.useProfile'), t('connections.google.useReviews'), t('connections.google.useCalendar')]} />
-          <Button className="mova-conn-full" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect'))}>{t('google.account.connect')}</Button>
+          <UsesCard title={t('connections.usesTitleFuture')} items={[t('connections.google.useProfile'), t('connections.google.useReviews')]} />
+          <Button className="mova-conn-full" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect?purpose=business'))}>{t('google.account.grantPermission')}</Button>
+          <LinkRow title={t('google.account.calendarTitle')} detail={t('google.account.calendarSettings')} to={operatorUrl(businessId, 'settings/connections/google-calendar')} />
         </> : <>
-          <AccountCard name="google" label={t('connections.account')} title={google?.google_account_email ?? ''} detail={t('connections.google.connectedOn', { date })} pill={{ tone: 'on', labelKey: 'connections.status.on' }} />
+          <AccountCard name="google" label={t('connections.account')} title={google?.google_account_email ?? t('connections.names.google')} detail={t('connections.google.connectedOn', { date })} pill={{ tone: 'on', labelKey: 'connections.status.on' }} />
           <UsesCard title={t('connections.usesTitle')} items={[t('connections.google.useProfile'), t('connections.google.useReviews'),
             <>{t('connections.google.useCalendarLinked')} <Link to={operatorUrl(businessId, 'settings/connections/google-calendar')}>{t('connections.sections.calendars')}</Link>)</>]} />
 
@@ -98,7 +96,7 @@ export function GoogleConnectionPage() {
               <span><h2 id="conn-google-profile">{t('google.account.businessTitle')}</h2><span>{t('connections.google.profileHint')}</span></span>
               <Toggle label={t('google.account.businessToggle')} checked={businessOn} disabled={busy} onChange={(value) => void run('calendar-google-connect', { action: 'set-toggles', business_profile_enabled: value })} />
             </div>
-            {!google?.has_business_scope && <div className="mova-conn-message"><p>{t('google.account.permissionNeeded')}</p><Button variant="secondary" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect'))}>{t('google.account.grantPermission')}</Button></div>}
+            {!google?.has_business_scope && <div className="mova-conn-message"><p>{t('google.account.permissionNeeded')}</p><Button variant="secondary" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect?purpose=business'))}>{t('google.account.grantPermission')}</Button></div>}
             {businessOn && <>
               <label className="mova-conn-field">{t('google.account.profileLabel')}
                 <select value={google?.business_location_id ?? ''} disabled={busy || locations.length === 0} onChange={(event) => void run('calendar-google-connect', { action: 'set-business-location', location_id: event.currentTarget.value })}>

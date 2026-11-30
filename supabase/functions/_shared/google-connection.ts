@@ -3,13 +3,15 @@
 import { serviceClient } from './booking.ts';
 import { decryptProviderSecret } from './provider-crypto.ts';
 import { loggedProviderFetch } from './system-log.ts';
-import { googleProviderFromEnv, GOOGLE_BUSINESS_SCOPE, GOOGLE_CALENDAR_SCOPE, type GoogleProvider } from './providers/google/index.ts';
+import { googleProviderFromEnv, GOOGLE_APP_CALENDAR_SCOPE, GOOGLE_BUSINESS_SCOPE, GOOGLE_CALENDAR_SCOPE, type GoogleProvider } from './providers/google/index.ts';
 
 export type GoogleConnectionRow = {
   artist_business_id: string;
   google_account_email: string | null;
   refresh_token_encrypted: string;
   granted_scopes: string[];
+  calendar_refresh_token_encrypted: string | null;
+  calendar_granted_scopes: string[];
   status: 'active' | 'revoked' | 'error';
   calendar_enabled: boolean;
   calendar_id: string;
@@ -18,14 +20,31 @@ export type GoogleConnectionRow = {
   connected_at: string;
 };
 
-export const CONNECTION_COLUMNS = 'artist_business_id,google_account_email,refresh_token_encrypted,granted_scopes,status,calendar_enabled,calendar_id,business_profile_enabled,business_location_id,connected_at';
+export const CONNECTION_COLUMNS = 'artist_business_id,google_account_email,refresh_token_encrypted,granted_scopes,calendar_refresh_token_encrypted,calendar_granted_scopes,status,calendar_enabled,calendar_id,business_profile_enabled,business_location_id,connected_at';
+
+export function usesDedicatedCalendar(row: GoogleConnectionRow): boolean {
+  return row.calendar_granted_scopes.includes(GOOGLE_APP_CALENDAR_SCOPE);
+}
+
+export function hasCalendarScope(row: GoogleConnectionRow): boolean {
+  if (row.calendar_refresh_token_encrypted) {
+    return usesDedicatedCalendar(row) || row.calendar_granted_scopes.includes(GOOGLE_CALENDAR_SCOPE);
+  }
+  return row.refresh_token_encrypted !== '\\x' && row.granted_scopes.includes(GOOGLE_CALENDAR_SCOPE);
+}
+
+export async function calendarAccessTokenFor(provider: GoogleProvider, row: GoogleConnectionRow): Promise<string> {
+  const refresh = await decryptProviderSecret(row.calendar_refresh_token_encrypted ?? row.refresh_token_encrypted);
+  return provider.accessToken(refresh);
+}
 
 /** Public fields only: never the refresh token ciphertext. */
 export const connectionSummary = (row: GoogleConnectionRow | null) => row && {
   google_account_email: row.google_account_email, status: row.status, connected_at: row.connected_at,
   calendar_enabled: row.calendar_enabled, calendar_id: row.calendar_id,
   business_profile_enabled: row.business_profile_enabled, business_location_id: row.business_location_id,
-  has_business_scope: row.granted_scopes.includes(GOOGLE_BUSINESS_SCOPE), has_calendar_scope: row.granted_scopes.includes(GOOGLE_CALENDAR_SCOPE),
+  has_business_scope: row.granted_scopes.includes(GOOGLE_BUSINESS_SCOPE), has_calendar_scope: hasCalendarScope(row),
+  calendar_dedicated: usesDedicatedCalendar(row),
 };
 
 export const googleProvider = (request?: Request, fetcher?: typeof fetch): GoogleProvider | null => googleProviderFromEnv(

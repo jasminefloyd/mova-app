@@ -1,11 +1,11 @@
 import { withSystemRequestLogging, loggedProviderFetch } from '../_shared/system-log.ts';
 import { artistClient, corsHeaders, respond, serviceClient } from '../_shared/booking.ts';
 import { decryptProviderSecret, encryptProviderSecret, sha256Hex } from '../_shared/provider-crypto.ts';
-import { accessTokenFor, connectionSummary, googleProvider, loadConnection, randomToken, s256Challenge } from '../_shared/google-connection.ts';
-import { GOOGLE_BUSINESS_SCOPE, GOOGLE_CALENDAR_SCOPE, GOOGLE_SCOPES } from '../_shared/providers/google/index.ts';
+import { accessTokenFor, calendarAccessTokenFor, connectionSummary, googleProvider, hasCalendarScope, loadConnection, randomToken, s256Challenge, usesDedicatedCalendar } from '../_shared/google-connection.ts';
+import { GOOGLE_APP_CALENDAR_SCOPE, GOOGLE_BUSINESS_SCOPE, MOVA_APPOINTMENTS_CALENDAR } from '../_shared/providers/google/index.ts';
 import { planFeatureEnabled } from '../_shared/plan-feature.ts';
 
-// One Google connection per stylist (P6). It powers Business Profile and Google Calendar. The function keeps
+// Google Calendar and Business Profile use separate grants. The function keeps
 // its original name so existing clients keep working. Actions: status, begin, disconnect, set-toggles,
 // calendars, set-calendar, locations, set-business-location, save-settings, rotate-feed.
 Deno.serve(withSystemRequestLogging('calendar-google-connect', async (request) => {
@@ -36,20 +36,25 @@ Deno.serve(withSystemRequestLogging('calendar-google-connect', async (request) =
   }
 
   if (body.action === 'begin') {
+    const purpose = body.purpose ?? 'calendar';
+    if (purpose !== 'calendar' && purpose !== 'business') return respond({ code: 'INVALID_REQUEST' }, 422);
+    if (purpose === 'calendar' && !await planFeatureEnabled(actor.businessId, 'google_calendar_sync')) return respond({ code: 'PLAN_FEATURE_NOT_INCLUDED', feature: 'google_calendar_sync' }, 403);
     const redirectUri = Deno.env.get('GOOGLE_OAUTH_REDIRECT_URI');
     if (!provider || !redirectUri || !Deno.env.get('MOVA_PROVIDER_TOKENS_KEK_HEX')) return respond({ code: 'GOOGLE_CALENDAR_NOT_CONFIGURED' }, 503);
     const state = randomToken(32); const verifier = randomToken(48);
-    const { error } = await db.from('mova_google_oauth_states').insert({ artist_business_id: actor.businessId, state_hash: await sha256Hex(state), verifier_encrypted: await encryptProviderSecret(verifier), expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
+    const { error } = await db.from('mova_google_oauth_states').insert({ artist_business_id: actor.businessId, purpose, state_hash: await sha256Hex(state), verifier_encrypted: await encryptProviderSecret(verifier), expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
     if (error) return respond({ code: 'GOOGLE_CONNECT_START_FAILED' }, 500);
-    // Request Calendar and Business Profile permissions in one sign-in. The callback completes the connection.
-    return respond({ authorizationUrl: provider.authorizationUrl({ redirectUri, state, codeChallenge: await s256Challenge(verifier), scopes: GOOGLE_SCOPES }) });
+    return respond({ authorizationUrl: provider.authorizationUrl({ redirectUri, state, codeChallenge: await s256Challenge(verifier), scopes: [purpose === 'business' ? GOOGLE_BUSINESS_SCOPE : GOOGLE_APP_CALENDAR_SCOPE] }) });
   }
 
   if (body.action === 'disconnect') {
-    const connection = await loadConnection(db, actor.businessId).catch(() => null);
-    if (connection?.refresh_token_encrypted && connection.refresh_token_encrypted !== '\\x') {
+    const connection = await loadConnection(db, actor.businessId).catch(() => undefined);
+    if (connection === undefined) return respond({ code: 'GOOGLE_CONNECTION_READ_FAILED' }, 503);
+    const tokens = new Set([connection?.refresh_token_encrypted, connection?.calendar_refresh_token_encrypted]);
+    for (const ciphertext of tokens) {
+      if (!ciphertext || ciphertext === '\\x' || provider?.name === 'fake') continue;
       try {
-        const refreshToken = await decryptProviderSecret(connection.refresh_token_encrypted);
+        const refreshToken = await decryptProviderSecret(ciphertext);
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
         let response: Response;
@@ -59,12 +64,15 @@ Deno.serve(withSystemRequestLogging('calendar-google-connect', async (request) =
             body: new URLSearchParams({ token: refreshToken }), signal: controller.signal,
           });
         } finally { clearTimeout(timeout); }
-        if (!response.ok) return respond({ code: 'GOOGLE_TOKEN_REVOKE_FAILED' }, 502);
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          if (response.status !== 400 || body?.error !== 'invalid_token') return respond({ code: 'GOOGLE_TOKEN_REVOKE_FAILED' }, 502);
+        }
       } catch {
         return respond({ code: 'GOOGLE_TOKEN_REVOKE_FAILED' }, 502);
       }
     }
-    const { error } = await db.from('mova_google_connections').update({ status: 'revoked', refresh_token_encrypted: '\\x', calendar_enabled: false, business_profile_enabled: false }).eq('artist_business_id', actor.businessId);
+    const { error } = await db.from('mova_google_connections').update({ status: 'revoked', refresh_token_encrypted: '\\x', granted_scopes: [], calendar_refresh_token_encrypted: null, calendar_enabled: false, business_profile_enabled: false }).eq('artist_business_id', actor.businessId);
     await db.from('mova_calendar_sync_settings').upsert({ artist_business_id: actor.businessId, google_enabled: false }, { onConflict: 'artist_business_id' });
     return error ? respond({ code: 'GOOGLE_DISCONNECT_FAILED' }, 500) : respond({ disconnected: true });
   }
@@ -77,7 +85,7 @@ Deno.serve(withSystemRequestLogging('calendar-google-connect', async (request) =
     if (body.business_profile_enabled !== undefined) { if (typeof body.business_profile_enabled !== 'boolean') return respond({ code: 'INVALID_REQUEST' }, 422); patch.business_profile_enabled = body.business_profile_enabled; }
     if (!Object.keys(patch).length) return respond({ code: 'INVALID_REQUEST' }, 422);
     if (patch.calendar_enabled && !await planFeatureEnabled(actor.businessId, 'google_calendar_sync')) return respond({ code: 'PLAN_FEATURE_NOT_INCLUDED', feature: 'google_calendar_sync' }, 403);
-    if (patch.calendar_enabled && !connection.granted_scopes.includes(GOOGLE_CALENDAR_SCOPE)) return respond({ code: 'GOOGLE_PERMISSION_MISSING', permission: 'calendar' }, 409);
+    if (patch.calendar_enabled && !hasCalendarScope(connection)) return respond({ code: 'GOOGLE_PERMISSION_MISSING', permission: 'calendar' }, 409);
     if (patch.business_profile_enabled && !connection.granted_scopes.includes(GOOGLE_BUSINESS_SCOPE)) return respond({ code: 'GOOGLE_PERMISSION_MISSING', permission: 'business_profile' }, 409);
     const { error } = await db.from('mova_google_connections').update(patch).eq('artist_business_id', actor.businessId);
     if (error) return respond({ code: 'GOOGLE_SETTINGS_SAVE_FAILED' }, 500);
@@ -88,7 +96,10 @@ Deno.serve(withSystemRequestLogging('calendar-google-connect', async (request) =
   if (body.action === 'calendars' || body.action === 'set-calendar') {
     const connection = await loadConnection(db, actor.businessId).catch(() => null);
     if (!provider || !connection || connection.status !== 'active') return respond({ code: provider ? 'GOOGLE_NOT_CONNECTED' : 'GOOGLE_NOT_CONFIGURED' }, provider ? 409 : 503);
-    const calendars = await (async () => { try { return await provider.listCalendars(await accessTokenFor(provider, connection)); } catch { return null; } })();
+    if (!hasCalendarScope(connection)) return respond({ code: 'GOOGLE_PERMISSION_MISSING', permission: 'calendar' }, 409);
+    const calendars = usesDedicatedCalendar(connection)
+      ? [{ id: connection.calendar_id, summary: MOVA_APPOINTMENTS_CALENDAR, primary: false }]
+      : await calendarAccessTokenFor(provider, connection).then((token) => provider.listCalendars(token)).catch(() => null);
     if (!calendars) return respond({ code: 'GOOGLE_CALENDARS_FAILED' }, 502);
     if (body.action === 'calendars') return respond({ calendars: calendars.map((calendar) => ({ id: calendar.id, summary: calendar.summary, primary: calendar.primary })) });
     if (typeof body.calendar_id !== 'string' || !calendars.some((calendar) => calendar.id === body.calendar_id)) return respond({ code: 'GOOGLE_CALENDAR_INVALID' }, 422);

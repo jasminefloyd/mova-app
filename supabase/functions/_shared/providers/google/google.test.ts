@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FAKE_CODE, FAKE_EMAIL, FAKE_LOCATION_ID, FakeGoogleProvider, GOOGLE_BUSINESS_SCOPE, GOOGLE_CALENDAR_SCOPE, GOOGLE_SCOPES, GoogleProviderError, LiveGoogleProvider, canonicalJson, desiredListing, googleProviderFromEnv, listingPatch, pendingListing, servicesMenu, usdMoney, type ServiceRow } from './index.ts';
+import { FAKE_CODE, FAKE_EMAIL, FAKE_LOCATION_ID, FakeGoogleProvider, GOOGLE_APP_CALENDAR_SCOPE, GOOGLE_BUSINESS_SCOPE, GOOGLE_CALENDAR_SCOPE, GOOGLE_SCOPES, GoogleProviderError, LiveGoogleProvider, canonicalJson, desiredListing, googleProviderFromEnv, listingPatch, pendingListing, servicesMenu, usdMoney, type ServiceRow } from './index.ts';
 
 const env = (values: Record<string, string>) => (name: string) => values[name];
 const services: ServiceRow[] = [
@@ -90,13 +90,29 @@ describe('Google provider selection and the live provider (off by default)', () 
     expect(live?.name).toBe('google');
     expect(live?.live).toBe(true);
   });
-  it('builds the consent URL with offline access, picker scope and PKCE', () => {
+  it('requests only the selected Google permission with offline access and PKCE', () => {
     const provider = new LiveGoogleProvider({ clientId: 'client-id', clientSecret: 'secret' });
-    const url = new URL(provider.authorizationUrl({ redirectUri: 'https://ops.example.test/cb', state: 's', codeChallenge: 'ch', scopes: GOOGLE_SCOPES }));
+    const url = new URL(provider.authorizationUrl({ redirectUri: 'https://ops.example.test/cb', state: 's', codeChallenge: 'ch', scopes: [GOOGLE_APP_CALENDAR_SCOPE] }));
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
     expect(url.searchParams.get('access_type')).toBe('offline');
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
-    expect(url.searchParams.get('scope')).toBe(`${GOOGLE_CALENDAR_SCOPE} https://www.googleapis.com/auth/calendar.calendarlist.readonly ${GOOGLE_BUSINESS_SCOPE}`);
+    expect(url.searchParams.get('scope')).toBe(GOOGLE_APP_CALENDAR_SCOPE);
+    expect(url.searchParams.get('include_granted_scopes')).toBe('false');
+    const business = new URL(provider.authorizationUrl({ redirectUri: 'https://ops.example.test/cb', state: 's', codeChallenge: 'ch', scopes: [GOOGLE_BUSINESS_SCOPE] }));
+    expect(business.searchParams.get('scope')).toBe(GOOGLE_BUSINESS_SCOPE);
+  });
+  it('creates a secondary Mova calendar and checks reconnect access by ID', async () => {
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => init?.method === 'POST'
+      ? new Response(JSON.stringify({ id: 'abc@group.calendar.google.com' }))
+      : new Response(null, { status: 404 }));
+    const provider = new LiveGoogleProvider({ clientId: 'c', clientSecret: 's', fetcher });
+    const calendarId = await provider.createCalendar('t', 'Mova Appointments');
+    expect(calendarId).toBe('abc@group.calendar.google.com');
+    expect(fetcher).toHaveBeenCalledWith('https://www.googleapis.com/calendar/v3/calendars',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ summary: 'Mova Appointments' }) }));
+    expect(await provider.canAccessCalendar('t', calendarId)).toBe(false);
+    expect(fetcher).toHaveBeenLastCalledWith('https://www.googleapis.com/calendar/v3/calendars/abc%40group.calendar.google.com',
+      expect.objectContaining({ method: 'GET' }));
   });
   it('refuses a token exchange that returns no refresh token', async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ access_token: 'a' }), { status: 200 }));

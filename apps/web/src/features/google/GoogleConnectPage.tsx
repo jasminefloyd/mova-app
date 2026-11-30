@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, ScreenHeader } from '../../components';
 import { operatorUrl } from '../../app/operator-url';
@@ -7,11 +7,12 @@ import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { GoogleActionError, invokeGoogle } from './googleApi';
 import './google.css';
 
-// Board 38b: one Google sign-in for Business Profile and Calendar. The sign-in opens in a new window,
-// as the design says; the page stays here and the callback lands on the Google settings screen.
 export function GoogleConnectPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const purpose = params.get('purpose') === 'business' ? 'business' : 'calendar';
+  const settingsPath = purpose === 'business' ? 'settings/connections/google' : 'settings/connections/google-calendar';
   const { client, businessId } = useArtistBusiness();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -23,7 +24,7 @@ export function GoogleConnectPage() {
     // Opened before the request so browsers allow it; the sign-in address is set once Mova has it.
     const signIn = window.open('', '_blank');
     try {
-      const result = await invokeGoogle<{ authorizationUrl: string }>(client, businessId, 'calendar-google-connect', { action: 'begin' });
+      const result = await invokeGoogle<{ authorizationUrl: string }>(client, businessId, 'calendar-google-connect', { action: 'begin', purpose });
       if (signIn) signIn.location.href = result.authorizationUrl;
       else window.location.assign(result.authorizationUrl);
       setBusy(false);
@@ -34,17 +35,16 @@ export function GoogleConnectPage() {
     }
   };
 
-  const points: Array<{ key: 'listing' | 'reviews' | 'calendar'; icon: string }> = [
+  const points = purpose === 'calendar' ? [{ key: 'calendar', icon: '▦' }] : [
     { key: 'listing', icon: '⌂' },
     { key: 'reviews', icon: '★' },
-    { key: 'calendar', icon: '▦' },
   ];
 
   return <main className="mova-page mova-google-page mova-google-connect">
-    <ScreenHeader onBack={() => navigate(operatorUrl(businessId, 'settings/connections/google'))} backLabel={t('google.back')} />
+    <ScreenHeader onBack={() => navigate(operatorUrl(businessId, settingsPath))} backLabel={t('google.back')} />
     <div className="mova-google-connect__intro">
       <h1>{t('google.connect.title')}</h1>
-      <p>{t('google.connect.intro')}</p>
+      <p>{t(purpose === 'calendar' ? 'google.connect.calendarIntro' : 'google.connect.intro')}</p>
     </div>
     <section aria-label={t('google.connect.title')} className="mova-google-card mova-google-connect__points">
       {points.map((point) => <div key={point.key} className="mova-google-connect__point">
