@@ -3,6 +3,7 @@
 .mova-calc__hero { display: flex; flex-direction: column; gap: 16px; padding-block: clamp(40px, 6vw, 72px) 24px; }
 .mova-calc__hero .mova-site__h1 { max-width: 900px; font-size: clamp(34px, 4.4vw, 56px); }
 .mova-calc__hero .mova-site__lead { max-width: 680px; }
+.mova-calc__hero > .mova-site__button { align-self: flex-start; }
 
 .mova-calc__compare { padding-bottom: 20px; }
 .mova-calc__compare-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
@@ -71,7 +72,7 @@
 .mova-calc__row-foot b { color: var(--forest); }
 .mova-calc__verdict { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--site-line); background: var(--site-bg); font-size: 15px; line-height: 1.5; }
 .mova-calc__verdict strong { font: 700 17px/1.3 Manrope, system-ui, sans-serif; }
-.mova-calc__cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 24px; background: var(--site-ink); color: var(--site-bg) !important; font: 700 16px "DM Sans", system-ui, sans-serif; text-decoration: none; }
+.mova-calc__cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 24px; border: 0; cursor: pointer; background: var(--site-ink); color: var(--site-bg) !important; font: 700 16px "DM Sans", system-ui, sans-serif; text-decoration: none; }
 
 /* Breakdown */
 .mova-calc__breakdown { display: flex; flex-direction: column; gap: 12px; padding-bottom: clamp(48px, 6vw, 80px); scroll-margin-top: 20px; }
@@ -128,11 +129,39 @@
 .mova-calc__side-cta h3 { margin: 0; font: 700 22px/1.25 Manrope, system-ui, sans-serif; }
 .mova-calc__side-cta p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--site-body); }
 .mova-calc__side-cta-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 6px; }
-.mova-calc__side-cta-actions span { font-size: 13px; color: var(--site-muted); }
-.mova-calc__trial { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; margin-top: 20px; padding: 24px 28px; border-radius: 22px; background: var(--site-ink); color: var(--site-bg); }
-.mova-calc__trial strong { display: block; font: 800 22px/1.2 Manrope, system-ui, sans-serif; }
-.mova-calc__trial span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.5; color: var(--site-mint); }
+.mova-calc__trial { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; padding: 24px 28px; border-radius: var(--radius-2xl); background: var(--site-ink); color: var(--site-bg); }
+.mova-calc__trial h2 { margin: 0; font: 800 22px/1.2 Manrope, system-ui, sans-serif; }
+.mova-calc__trial p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--site-mint); }
 .mova-calc__trial .mova-site__button { background: var(--site-peach); color: var(--site-ink); }
+
+.mova-calc__bottom { padding-bottom: clamp(48px, 6vw, 80px); }
+.mova-calc__cta:focus-visible, .mova-calc__offer-continue:focus-visible {
+  outline: 3px solid var(--site-accent);
+  outline-offset: 2px;
+}
+.mova-calc__offer { display: grid; gap: var(--space-3); }
+.mova-calc__offer p { margin: 0 0 var(--space-2); color: var(--site-body); line-height: 1.5; }
+.mova-calc__offer-continue {
+  background: transparent;
+  border: 0;
+  color: var(--site-ink);
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  justify-self: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 721px) {
+  .mova-calc .mova-sheet {
+    inset: 0;
+    width: min(460px, calc(100% - 40px));
+    margin: auto;
+    border-radius: var(--radius-3xl);
+  }
+  .mova-calc .mova-sheet__panel { border-radius: inherit; padding-top: var(--space-4); }
+  .mova-calc .mova-sheet__handle { display: none; }
+}
 
 /* Phone: running take-home bar */
 .mova-calc__bar { display: none; }

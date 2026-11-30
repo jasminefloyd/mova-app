@@ -1,6 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MetaFunction } from 'react-router';
+import { Sheet } from '../../components';
+import { trialMarketingEnabled } from '../../lib/env';
 import { ButtonLink, Eyebrow, JsonLd, useSiteShell } from './parts';
 import { breadcrumbLd, calculatorLd, pageMeta, shellFromMatches } from './seo';
 import {
@@ -29,6 +31,16 @@ const PROBLEM_TEXT: Record<InputProblem['kind'], string> = {
   hours: 'Hours a week must be between 1 and 100.',
 };
 
+const SIGNUP_LABEL = trialMarketingEnabled ? 'Start your free trial' : 'Start free';
+const SIGNUP_TITLE = trialMarketingEnabled ? 'Try Mova free for 30 days' : 'Start with Mova Free';
+const SIGNUP_BODY = trialMarketingEnabled
+  ? 'Try AI + Growth for 30 days. Then keep it, switch to Pro, or move to Free.'
+  : 'Get a booking page, a QR code, and client notes on the Free plan.';
+
+function CalculatorSignupLink() {
+  return <ButtonLink to="/signup?from=calculator" onClick={startCalculatorSignup}>{SIGNUP_LABEL}</ButtonLink>;
+}
+
 const money = (value: number) => formatDollars(value);
 const amount = (raw: string) => { const value = Number(raw); return raw.trim() && Number.isFinite(value) ? formatDollars(value) : '$0'; };
 
@@ -38,6 +50,16 @@ export default function CalculatorPage() {
   const [input, setInput] = useState<CalculatorInput>(DEFAULT_INPUT);
   const [open, setOpen] = useState(0);
   const [period, setPeriod] = useState<Period>('year');
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [breakdownVisible, setBreakdownVisible] = useState(false);
+  useEffect(() => {
+    if (window.location.hash === '#breakdown') setBreakdownVisible(true);
+  }, []);
+  useEffect(() => {
+    if (!breakdownVisible) return;
+    const frame = requestAnimationFrame(() => document.getElementById('calc-breakdown-h')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [breakdownVisible]);
   const read = readInput(input);
   const numbers = read.ok ? read.numbers : null;
   const selected = SETUPS.filter((s) => input.setups[s]);
@@ -59,9 +81,9 @@ export default function CalculatorPage() {
     <JsonLd data={calculatorLd(shell)} />
     <JsonLd data={breadcrumbLd(shell, [[t('website.nav.calculator'), '/calculator']])} />
     <section className="mova-site__container mova-calc__hero" aria-labelledby="calc-h">
-      <Eyebrow>Free calculator · no signup · full results</Eyebrow>
       <h1 id="calc-h" className="mova-site__h1">Commission, booth or suite? <span className="mova-site__accent">See what you really keep.</span></h1>
       <p className="mova-site__lead">After costs, taxes and time off.</p>
+      <CalculatorSignupLink />
     </section>
 
     <section className="mova-site__container mova-calc__compare" aria-labelledby="calc-compare-h">
@@ -77,20 +99,29 @@ export default function CalculatorPage() {
 
     <section className="mova-site__container mova-calc__main" aria-label="Your numbers and results">
       <Steps input={input} update={update} open={open} setOpen={setOpen} selected={selected} problem={read.ok ? null : read.problem} />
-      <Results id="results" weeks={weeks} numbers={numbers} period={period} setPeriod={setPeriod} problem={read.ok ? null : read.problem} />
+      <Results id="results" weeks={weeks} numbers={numbers} period={period} setPeriod={setPeriod}
+        problem={read.ok ? null : read.problem} breakdownVisible={breakdownVisible} onOpenBreakdown={() => setPromptOpen(true)} />
     </section>
 
-    {numbers && weeks.length > 0 && <Breakdown weeks={weeks} numbers={numbers} selected={selected} />}
-
-    {!(numbers && weeks.length > 0) && <section className="mova-site__container" aria-labelledby="calc-next-h" style={{ paddingBottom: 'clamp(56px, 7vw, 96px)' }}>
-      <div className="mova-site__cta">
-        <div className="mova-site__cta-copy">
-          <h2 id="calc-next-h">{t('website.calculator.nextTitle')}</h2>
-          <p>{t('website.calculator.nextBody')}</p>
-        </div>
-        <ButtonLink to="/signup?from=calculator" onClick={startCalculatorSignup}>{t('website.calculator.startFree')}</ButtonLink>
+    <Sheet open={promptOpen} title={SIGNUP_TITLE} onClose={() => setPromptOpen(false)}>
+      <div className="mova-calc__offer">
+        <p>{SIGNUP_BODY}</p>
+        <CalculatorSignupLink />
+        <button type="button" className="mova-calc__offer-continue" onClick={() => {
+          setPromptOpen(false);
+          setBreakdownVisible(true);
+        }}>See the full breakdown</button>
       </div>
-    </section>}
+    </Sheet>
+
+    {breakdownVisible && numbers && weeks.length > 0 && <Breakdown weeks={weeks} numbers={numbers} selected={selected} />}
+
+    <section className="mova-site__container mova-calc__bottom" aria-labelledby="calc-next-h">
+      <div className="mova-calc__trial">
+        <div><h2 id="calc-next-h">{SIGNUP_TITLE}</h2><p>{SIGNUP_BODY}</p></div>
+        <CalculatorSignupLink />
+      </div>
+    </section>
 
     {numbers && weeks.length > 0 && <aside className="mova-calc__bar" aria-label="Take-home a week">
       <span className="mova-calc__bar-head"><b>Take-home a week</b><a href="#results">See results ↑</a></span>
@@ -260,7 +291,10 @@ function verdictText(v: Verdict): { title: string; body: string } | null {
   return { title: 'Close call. It depends on the perks.', body: `${NAMES[v.cashLeader]} pays ${money(v.cashYearly)} more a year in cash. Count the salon’s perks and commission comes out ${money(v.perksYearly)} ahead.` };
 }
 
-function Results({ id, weeks, numbers, period, setPeriod, problem }: { id: string; weeks: Week[]; numbers: Numbers | null; period: Period; setPeriod: (p: Period) => void; problem: InputProblem | null }) {
+function Results({ id, weeks, numbers, period, setPeriod, problem, breakdownVisible, onOpenBreakdown }: {
+  id: string; weeks: Week[]; numbers: Numbers | null; period: Period; setPeriod: (p: Period) => void; problem: InputProblem | null;
+  breakdownVisible: boolean; onOpenBreakdown: () => void;
+}) {
   const n = numbers;
   const top = n && weeks.length ? Math.max(...weeks.map((w) => per(w.takeHome + w.perks, period, n)), 1) : 1;
   const v = n ? verdictText(verdict(weeks, n)) : null;
@@ -281,7 +315,9 @@ function Results({ id, weeks, numbers, period, setPeriod, problem }: { id: strin
       </div>;
     })}
     {v && <div className="mova-calc__verdict"><strong>{v.title}</strong><span>{v.body}</span></div>}
-    {n && weeks.length > 0 && <a className="mova-calc__cta" href="#breakdown">See the full breakdown ↓</a>}
+    {n && weeks.length > 0 && (breakdownVisible
+      ? <a className="mova-calc__cta" href="#breakdown">See the full breakdown ↓</a>
+      : <button type="button" className="mova-calc__cta" aria-haspopup="dialog" onClick={onOpenBreakdown}>See the full breakdown ↓</button>)}
     <p className="mova-calc__note">An estimate, not tax or legal advice. State taxes aren’t included.</p>
   </div>;
 }
@@ -302,8 +338,8 @@ function Breakdown({ weeks, numbers: n, selected }: { weeks: Week[]; numbers: Nu
 
   return <section id="breakdown" className="mova-site__container mova-calc__breakdown" aria-labelledby="calc-breakdown-h">
     <Eyebrow>Full breakdown</Eyebrow>
-    <h2 id="calc-breakdown-h" className="mova-site__h2">Where every dollar goes</h2>
-    <p className="mova-site__lead">Same week, {weeks.length === 1 ? 'one setup' : `${weeks.length === 2 ? 'two' : 'three'} setups`}. Nothing is hidden or behind an email.</p>
+    <h2 id="calc-breakdown-h" tabIndex={-1} className="mova-site__h2">Where every dollar goes</h2>
+    <p className="mova-site__lead">Same week, {weeks.length === 1 ? 'one setup' : `${weeks.length === 2 ? 'two' : 'three'} setups`}.</p>
     <div className="mova-calc__breakdown-grid">
       <div className="mova-calc__left">
       <div className="mova-calc__card mova-calc__table-wrap">
@@ -359,10 +395,6 @@ function Breakdown({ weeks, numbers: n, selected }: { weeks: Week[]; numbers: Nu
       <p><b>Year:</b> one week × {ww} working weeks (52 minus the {+n.weeksOff.toFixed(1)} weeks off you entered). <b>Per hour:</b> weekly take-home ÷ {+n.hours.toFixed(1)} hours.</p>
       <p className="mova-calc__muted">An estimate, not tax or legal advice. State and local taxes, retirement savings and the 20% pass-through deduction aren’t included. Ask a tax pro before you switch setups.</p>
     </div>
-    <div className="mova-calc__trial">
-      <div><strong>Try Mova free for 30 days</strong><span>Every new stylist gets 30 days of AI + Growth free. Then keep it, switch to Pro, or go to Free.</span></div>
-      <ButtonLink to="/signup?from=calculator" onClick={startCalculatorSignup}>Start your free trial</ButtonLink>
-    </div>
   </section>;
 }
 
@@ -392,8 +424,7 @@ function BreakdownCta({ weeks, numbers: n }: { weeks: Week[]; numbers: Numbers }
     <h3>{copy.title}</h3>
     <p>{copy.body}</p>
     <div className="mova-calc__side-cta-actions">
-      <ButtonLink to="/signup?from=calculator" onClick={startCalculatorSignup}>Start free for 30 days</ButtonLink>
-      <span>AI + Growth free for 30 days. Change plans anytime.</span>
+      <CalculatorSignupLink />
     </div>
   </div>;
 }
