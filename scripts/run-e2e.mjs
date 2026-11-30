@@ -8,6 +8,7 @@ const env = {
   SUPABASE_ANON_KEY: 'local-test-placeholder',
   VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
   VITE_SUPABASE_ANON_KEY: 'local-test-placeholder',
+  VITE_CONCIERGE_WEB_CHAT_ENABLED: 'true',
 };
 
 function run(command, args) {

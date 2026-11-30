@@ -38,8 +38,16 @@ export function BookingRoute() {
   const requestedPortfolioItemId = params.get('portfolio_item_id');
   const requestedService = params.get('service_id');
   const requestedServiceIds = params.get('service_ids')?.split(',').filter(Boolean) ?? (requestedService ? [requestedService] : []);
+  const [linkedSlot] = useState(() => {
+    const location = params.get('location_id');
+    const start = params.get('starts_at');
+    return requestedService && location && start && Number.isFinite(Date.parse(start))
+      ? { service: requestedService, location, start } : null;
+  });
+  const linkedSlotChecked = useRef(false);
   const [draft] = useState(() => {
     const saved = readBookingDraft(handle);
+    if (linkedSlot) return null;
     return requestedPortfolioItemId && requestedServiceIds.length > 0 && saved?.serviceIds.join(',') !== requestedServiceIds.join(',')
       ? null : saved;
   });
@@ -134,10 +142,24 @@ export function BookingRoute() {
       const nextDays=[...counts].map(([date,open_count])=>({date,open_count})).sort((a,b)=>a.date.localeCompare(b.date));
       setGroups(nextGroups);setOpenDays(nextDays);setDayPage(0);setAvailabilityLoading(false);
       setDay(current=>current&&nextDays.some((item)=>item.date===current&&item.open_count>0)?current:(nextDays.find((item)=>item.open_count>0)?.date??nextDays[0]?.date??''));
+      if (linkedSlot && !linkedSlotChecked.current) {
+        linkedSlotChecked.current = true;
+        const match = serviceIds.includes(linkedSlot.service)
+          ? nextGroups.find(group => group.location_id === linkedSlot.location)?.slots.find(item => Date.parse(item.starts_at) === Date.parse(linkedSlot.start))
+          : undefined;
+        if (match) {
+          setDay(match.local_date);
+          setDayPage(Math.max(0, Math.floor(nextDays.findIndex(item => item.date === match.local_date) / 5)));
+          setSlot(match);
+          setLocationId(linkedSlot.location);
+        } else {
+          setWindowNotice(t('booking.chatSlotUnavailable'));
+        }
+      }
       if(draft?.slot&&serviceIds===draft.serviceIds&&availabilityRefresh===0){const match=nextGroups.find(group=>group.location_id===draft.locationId)?.slots.find(item=>item.starts_at===draft.slot?.starts_at);setSlot(match??null);if(!match)setLocationId('');}
     }).catch(()=>{if(active){setError(true);setAvailabilityLoading(false);}});
     return()=>{active=false;};
-  },[artist,serviceIds,draft,eligibleLocations,serviceDepositUnavailable,availabilityRefresh]);
+  },[artist,serviceIds,draft,eligibleLocations,serviceDepositUnavailable,availabilityRefresh,linkedSlot,t]);
   const signInQuery = new URLSearchParams({ service_ids: serviceIds.join(','), locale });
   if (selectedLook) signInQuery.set('portfolio_item_id', selectedLook.id);
   const signIn=()=>{if(typeof window!=='undefined')window.sessionStorage.setItem(`mova_booking_draft_${handle}`,JSON.stringify({serviceIds,day,slot,locationId,alternateStartsAt} satisfies BookingDraft));};
@@ -147,7 +169,7 @@ export function BookingRoute() {
     try{
       requestIdentity.current??={key:crypto.randomUUID(),token:btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')};
       const response=await fetch(api('booking-create'),{method:'POST',headers:{'Content-Type':'application/json',apikey:publicEnv.VITE_SUPABASE_ANON_KEY??'','Idempotency-Key':requestIdentity.current.key},body:JSON.stringify({...(captchaToken?{captcha_token:captchaToken}:{}),location_id:locationId,service_ids:serviceIds,starts_at:slot.starts_at,alternate_starts_at:alternateStartsAt||undefined,client_note:clientNote.trim()||undefined,portfolio_item_id:selectedLook?.id,client_name:name,client_email:email||undefined,client_phone:phone||undefined,client_locale:locale,manage_token:requestIdentity.current.token,consents})});
-      const body=await response.json();if(!response.ok||!body.data?.manage_url){setCaptchaReset((n)=>n+1);if(body.data?.code==='SLOT_OUTSIDE_BOOKING_WINDOW'){setWindowNotice(t('booking.slotWindowExpired'));setStep('times');setSlot(null);setLocationId('');setAvailabilityRefresh((value)=>value+1);return;}throw new Error();}
+      const body=await response.json();if(!response.ok||!body.data?.manage_url){setCaptchaReset((n)=>n+1);if(['SLOT_OUTSIDE_BOOKING_WINDOW','SLOT_OUTSIDE_LOCATION_HOURS','SLOT_TAKEN'].includes(body.data?.code)){linkedSlotChecked.current = true;setWindowNotice(t(body.data?.code === 'SLOT_OUTSIDE_BOOKING_WINDOW' ? 'booking.slotWindowExpired' : 'booking.chatSlotUnavailable'));setStep('times');setSlot(null);setLocationId('');setAvailabilityRefresh((value)=>value+1);return;}throw new Error();}
       if(typeof body.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(body.data.id))trackProfileEvent(handle,'booking_completed',body.data.id);
       if(typeof window!=='undefined'){
         window.sessionStorage.removeItem(`mova_booking_draft_${handle}`);
@@ -181,6 +203,7 @@ export function BookingRoute() {
   };
   if(error)return <main className="mova-page"><ErrorState title={t('booking.error')} retryLabel={t('booking.retry')} onRetry={()=>window.location.reload()}/></main>;
   const changeServices = (nextIds: string[]) => {
+    linkedSlotChecked.current = true;
     setServiceIds(nextIds);
     setSlot(null);
     setDay('');
@@ -246,7 +269,7 @@ export function BookingRoute() {
       {windowNotice&&<p role="status" className="mova-field__hint">{windowNotice}</p>}
       {hasOpenDays?<>
         <div className="mova-booking__day-heading"><span>{t('booking.monthAndZone',{month:new Intl.DateTimeFormat(locale,{month:'long',timeZone:'UTC'}).format(new Date(`${(day||openDays[0]!.date).slice(0,7)}-01T12:00:00Z`)),zone:zoneLabel})}</span><div><Button type="button" variant="ghost" disabled={dayPage===0} onClick={()=>setDayPage((value)=>Math.max(0,value-1))} aria-label={t('booking.previousDays')}>‹</Button><Button type="button" variant="ghost" disabled={dayPage>=pageCount-1} onClick={()=>setDayPage((value)=>Math.min(pageCount-1,value+1))} aria-label={t('booking.nextDays')}>›</Button></div></div>
-        <div className="mova-day-options" role="group" aria-label={t('booking.chooseDate')}>{visibleDays.map((item)=><button className="mova-booking__day" aria-pressed={day===item.date} disabled={item.open_count===0} key={item.date} type="button" onClick={()=>{if(item.date!==day){setDay(item.date);setSlot(null);setLocationId('');setAlternateStartsAt('');setWindowNotice('');}}}><span>{new Intl.DateTimeFormat(locale,{weekday:'short',timeZone:'UTC'}).format(new Date(`${item.date}T12:00:00Z`))}</span><strong>{new Intl.DateTimeFormat(locale,{day:'numeric',timeZone:'UTC'}).format(new Date(`${item.date}T12:00:00Z`))}</strong><small>{item.open_count>0?t(item.open_count===1?'booking.openCount_one':'booking.openCount_other',{count:item.open_count}):t('booking.full')}</small></button>)}</div>
+        <div className="mova-day-options" role="group" aria-label={t('booking.chooseDate')}>{visibleDays.map((item)=><button className="mova-booking__day" aria-pressed={day===item.date} disabled={item.open_count===0} key={item.date} type="button" onClick={()=>{if(item.date!==day){linkedSlotChecked.current = true;setDay(item.date);setSlot(null);setLocationId('');setAlternateStartsAt('');setWindowNotice('');}}}><span>{new Intl.DateTimeFormat(locale,{weekday:'short',timeZone:'UTC'}).format(new Date(`${item.date}T12:00:00Z`))}</span><strong>{new Intl.DateTimeFormat(locale,{day:'numeric',timeZone:'UTC'}).format(new Date(`${item.date}T12:00:00Z`))}</strong><small>{item.open_count>0?t(item.open_count===1?'booking.openCount_one':'booking.openCount_other',{count:item.open_count}):t('booking.full')}</small></button>)}</div>
         {dayGroups.length > 0 && <h2>{t(dayGroups.length === 1 ? 'booking.dayAtLocations_one' : 'booking.dayAtLocations_other', { date: formatDay(day), count: dayGroups.length })}</h2>}
         {dayGroups.map(group => <LocationTimes key={`${day}:${group.location_id}`} group={group}
           selectedStart={locationId === group.location_id ? slot?.starts_at : undefined}

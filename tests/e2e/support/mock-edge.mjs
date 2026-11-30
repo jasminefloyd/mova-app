@@ -4,6 +4,12 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 
 const artists = JSON.parse(readFileSync(new URL('./public-artists.json', import.meta.url), 'utf8'));
+const chatProfile = artists['nia-flores'];
+artists['rooted-chat'] = {
+  ...chatProfile, web_chat_available: true,
+  profile: { ...chatProfile.profile, handle: 'rooted-chat', display_name: 'Rooted Beauty' },
+  services: [{ ...chatProfile.services[0], name: 'Silk Press' }],
+};
 const guides = JSON.parse(readFileSync(new URL('./guides.json', import.meta.url), 'utf8'));
 const port = Number(process.env.MOCK_EDGE_PORT || 54321);
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };

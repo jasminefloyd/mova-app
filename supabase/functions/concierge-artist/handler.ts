@@ -104,9 +104,11 @@ export const handleConciergeArtist = withSystemRequestLogging('concierge-artist'
   if(typeof body.conversation_id!=='string'||typeof body.message!=='string'||!body.message.trim()||body.message.length>4000)return respond({code:'INVALID_REPLY'},422);
   const {data:conversation}=await db.from('mova_conversations').select('id,channel').eq('artist_business_id',actor.businessId).eq('id',body.conversation_id).maybeSingle();if(!conversation)return respond({code:'CONVERSATION_NOT_FOUND'},404);
   const key=`artist-reply:${conversation.id}:${crypto.randomUUID()}`;
-  const {data,error}=await db.from('mova_messages').insert({artist_business_id:actor.businessId,conversation_id:conversation.id,direction:'outbound',origin:'artist',channel:conversation.channel,purpose:'transactional',body:body.message.trim(),status:'queued',idempotency_key:key}).select('id,status,created_at').single();
+  const webChat = conversation.channel === 'web_chat';
+  const {data,error}=await db.from('mova_messages').insert({artist_business_id:actor.businessId,conversation_id:conversation.id,direction:'outbound',origin:'artist',channel:conversation.channel,purpose:'transactional',body:body.message.trim(),status:webChat?'sent':'queued',...(webChat?{sent_at:new Date().toISOString()}:{}),idempotency_key:key}).select('id,status,created_at').single();
+  if(error) return respond({code:'REPLY_SAVE_FAILED'},500);
   await db.from('mova_conversations').update({ai_enabled:false,pause_until:new Date(Date.now()+24*60*60_000).toISOString(),status:'handled',last_message_at:new Date().toISOString()}).eq('id',conversation.id).eq('artist_business_id',actor.businessId);
-  return error?respond({code:'REPLY_SAVE_FAILED'},500):respond({message:data,delivered:false});
+  return respond({message:data,posted_to_chat:webChat,delivered:false});
  }
  if(body.action==='resolve-handoff'){
   if(typeof body.id!=='string')return respond({code:'INVALID_HANDOFF'},422);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState, ErrorState, Icon } from '../../components';
 import { publicEnv, publicReviewsEnabled, stripeTestModeEnabled, webChatEnabled } from '../../lib/env';
@@ -29,6 +29,7 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
   const tab = requestedTab === 'services' || (!requestedTab && artist?.looks.length === 0) ? 'services' : 'looks';
   const [loading, setLoading] = useState(!initialArtist);
   const [shareCopied, setShareCopied] = useState(false);
+  const selectedServiceAnchor = useLocation().hash;
   const scrollPositions = useRef<Record<string, number>>({});
   const trackedHandle = useRef('');
   const [error, setError] = useState(false);
@@ -57,6 +58,10 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
     trackProfileEvent(artist.profile.handle,'page_view');
   }, [artist, preview]);
   useEffect(() => { window.scrollTo({ top: scrollPositions.current[tab] ?? 0 }); }, [tab]);
+  useEffect(() => {
+    if (loading || !artist || tab !== 'services' || !selectedServiceAnchor.startsWith('#service-')) return;
+    document.getElementById(selectedServiceAnchor.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [artist, loading, selectedServiceAnchor, tab]);
 
   const switchTab = (next: 'looks' | 'services') => {
     scrollPositions.current[tab] = window.scrollY;
@@ -80,6 +85,7 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
   if (error) return <main className="mova-page"><ErrorState title={t('showcase.loadError')} retryLabel={t('showcase.retry')} onRetry={() => void load()} /></main>;
   if (!artist) return <ErrorFallback />;
 
+  const hasAssistant = !preview && webChatEnabled && artist.web_chat_available === true;
   const servicesById = new Map(artist.services.map((service) => [service.id, service]));
   const locationsById = new Map(artist.locations.map(location => [location.id, location.name]));
   const bookableServiceIds = new Set(artist.bookable
@@ -165,7 +171,7 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
           : t('showcase.noDeposit');
         const label = t('showcase.book');
         const locked = !bookableServiceIds.has(service.id);
-        return <li key={service.id}>
+        return <li key={service.id} id={'service-' + service.id}>
           <div className="mova-public-services__head"><strong>{service.name}</strong><span className="mova-public-services__price">{formatMoney(service.base_price_minor, locale)}</span></div>
           {service.description && <p className="mova-public-services__description">{service.description}</p>}
           <div className="mova-public-services__info">
@@ -189,12 +195,12 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
         </li>;
       })}</ul> : <EmptyState title={t('showcase.noServices')} />}
     </section>
-    {!preview&&webChatEnabled&&artist.web_chat_available===true&&<WebChat artistHandle={handle} stylistName={artist.profile.display_name}/>}
-    {!preview && artist.services.length > 0 && <div className="mova-public-artist__book">
-      <Button disabled={bookableServiceIds.size === 0} {...(bookableServiceIds.size === 0 ? { leadingIcon: 'lock' as const } : {})}
+    {!preview && (artist.services.length > 0 || hasAssistant) && <div className="mova-public-artist__book">
+      {artist.services.length > 0 && <Button disabled={bookableServiceIds.size === 0} {...(bookableServiceIds.size === 0 ? { leadingIcon: 'lock' as const } : {})}
         aria-label={bookingLabel(t('showcase.bookAppointment'), bookableServiceIds.size === 0)} onClick={() => navigate(bookingUrl)}>
         {t('showcase.bookAppointment')}
-      </Button>
+      </Button>}
+      {hasAssistant && <WebChat key={handle} artistHandle={handle} stylistName={artist.profile.display_name} services={artist.services} />}
     </div>}
   </main>;
 }
