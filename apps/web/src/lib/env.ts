@@ -40,6 +40,16 @@ export function isConciergeReviewBusiness(businessId: string | null) {
 export const seatFillerEnabled = import.meta.env.VITE_SEAT_FILLER_ENABLED === 'true';
 export const rebookingAutopilotEnabled = import.meta.env.VITE_REBOOKING_AUTOPILOT_ENABLED === 'true';
 export const textsEnabled = import.meta.env.VITE_SMS_ENABLED === 'true';
+/** Concierge on Instagram and Facebook, and the Meta row in Connections. Off until Meta approves the app (owner, Nov 29). */
+export const metaConciergeEnabled = import.meta.env.VITE_META_CONCIERGE_ENABLED === 'true';
+/** Concierge channels a stylist can switch on. Portfolio chat only at launch; texts and missed calls follow
+ * VITE_SMS_ENABLED, Instagram follows VITE_META_CONCIERGE_ENABLED. */
+export function conciergeChannelAvailable(channel: string) {
+  if (channel === 'web_chat') return webChatEnabled;
+  if (channel === 'sms' || channel === 'missed_call') return textsEnabled;
+  if (channel === 'instagram' || channel === 'messenger') return metaConciergeEnabled;
+  return false;
+}
 export const publicReviewsEnabled = import.meta.env.VITE_PUBLIC_REVIEWS_ENABLED === 'true';
 /** Shown on feedback so the team knows which build a stylist used. */
 export const appVersion = String(import.meta.env.VITE_APP_VERSION || import.meta.env.MODE || 'web').slice(0, 60);

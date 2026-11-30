@@ -2663,7 +2663,7 @@
       "conciergeEyebrow": "Conserje con IA",
       "conciergeTitleA": "Responde mientras estás",
       "conciergeTitleB": "detrás de la silla.",
-      "conciergeBody": "Tu asistente responde mensajes, llamadas perdidas y tu página de reservas, en inglés o en español. Reserva horarios libres en tu suite, envía solicitudes para horarios del salón y siempre dice que es IA. Las cotizaciones, quejas y cualquier cosa inusual llegan directo a ti.",
+      "conciergeBody": "Tu asistente responde a tus clientes en un chat en tu página de reservas, en inglés o español. Reserva horarios libres en tu suite, envía solicitudes para horarios en el salón y siempre dice que es IA. Las cotizaciones, quejas y cualquier cosa fuera de lo común te llegan directamente.",
       "notesEyebrow": "Clientes y notas",
       "notesTitleA": "Recuerda a cada cliente.",
       "notesTitleB": "Mantenlo privado.",
@@ -2794,7 +2794,7 @@
         },
         "concierge": {
           "title": "Asistente con IA",
-          "body": "Responde mensajes, llamadas perdidas y consultas en tu página de reservas mientras trabajas. Las cotizaciones, quejas y consultas especiales te llegan a ti.",
+          "body": "Responde las preguntas de tus clientes en un chat en tu página de reservas mientras estás detrás de la silla. Las cotizaciones, quejas y cualquier cosa fuera de lo común te llegan directamente.",
           "point1": "Siempre indica que es IA",
           "point2": "Los precios siempre los decides tú"
         }
@@ -2853,7 +2853,7 @@
         "googleCalendar": "Sincronización con Google Calendar",
         "customCover": "Foto de portada y enlace personalizado para tu página",
         "rebookingAutopilot": "Automatización de reservas repetidas con mensajes aprobados",
-        "concierge": "Concierge con IA para mensajes, llamadas perdidas y chat web",
+        "concierge": "Chat del Conserje con IA en tu página de reservas",
         "instagramConcierge": "Concierge de Instagram",
         "walletCard": "Tarjeta digital de cliente",
         "revenueCenter": "Pronósticos e información sobre espacios libres con el Centro de ingresos de IA",

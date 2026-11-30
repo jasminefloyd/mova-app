@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { MetaFunction } from 'react-router';
-import { conciergeEnabled, publicReviewsEnabled, rebookingAutopilotEnabled, seatFillerEnabled, textsEnabled, trialMarketingEnabled, walletClientCardEnabled } from '../../lib/env';
+import { conciergeEnabled, metaConciergeEnabled, publicReviewsEnabled, rebookingAutopilotEnabled, seatFillerEnabled, textsEnabled, trialMarketingEnabled, walletClientCardEnabled } from '../../lib/env';
 import { ButtonLink, JsonLd, useSiteShell } from './parts';
 import { breadcrumbLd, faqLd, pageMeta, shellFromMatches, softwareLd } from './seo';
 
@@ -26,7 +26,7 @@ const rolloutVisibility: Readonly<Record<string, boolean>> = {
   textReminders: textsEnabled,
   rebookingAutopilot: rebookingAutopilotEnabled,
   concierge: conciergeEnabled,
-  instagramConcierge: conciergeEnabled,
+  instagramConcierge: conciergeEnabled && metaConciergeEnabled,
   walletCard: walletClientCardEnabled,
   missedCallTextback: textsEnabled,
 };

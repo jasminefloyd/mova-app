@@ -13,18 +13,19 @@ test('CN1 Settings has one Connections row instead of the Google and calendar ro
   await expect(menu.getByText(/Reviews & Google profile/)).toHaveCount(0);
   await expect(menu.getByText(/Google · profile & calendar/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Preview profile' })).toHaveCount(0);
-  await expect(menu.getByRole('link', { name: /Connections/ })).toContainText('3 of 5 on');
+  await expect(menu.getByRole('link', { name: /Connections/ })).toContainText('3 of 4 on');
 });
 
-test('CN2 the hub shows each connection with its logo, name and status only', async ({ page }) => {
+test('CN2 the hub shows each connection with its logo, name and status only, and no Meta until Meta approves', async ({ page }) => {
   await openOperatorPage(page, '/');
   await mockConnections(page);
   await page.goto('/BID-1/settings/connections');
   await expect(page.getByRole('heading', { name: 'Connections' })).toBeVisible();
-  for (const [name, status] of [['Stripe', 'Active'], ['Google', 'Connected'], ['Meta', 'Not connected'], ['Google Calendar', 'On'], ['Apple Calendar', 'Not set up']]) {
+  for (const [name, status] of [['Stripe', 'Active'], ['Google', 'Connected'], ['Google Calendar', 'On'], ['Apple Calendar', 'Not set up']]) {
     await expect(page.getByRole('link', { name: `${name}, ${status}`, exact: true })).toBeVisible();
   }
   await expect(page.getByText('ari.monroe@gmail.com')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Meta,/ })).toHaveCount(0);
 });
 
 test('CN3 Stripe shows payouts and saves the deposit switch', async ({ page }) => {
@@ -52,22 +53,13 @@ test('CN4 Google has a Google reviews switch and new-review alerts', async ({ pa
   await expect.poll(() => calls.find((call) => call.body.action === 'preferences')?.body).toEqual({ action: 'preferences', preferences: { events: { new_google_review: { email: false, push: false } } } });
 });
 
-test('CN5 Meta explains what is needed and stays unclickable until Meta is switched on', async ({ page }) => {
+// CN5 / CN5b: Meta is hidden while VITE_META_CONCIERGE_ENABLED is off (owner, Nov 29: portfolio chat only).
+test('CN5 the Meta address goes back to the hub while Meta is hidden', async ({ page }) => {
   await openOperatorPage(page, '/');
   await mockConnections(page, { meta: 'off' });
   await page.goto('/BID-1/settings/connections/meta');
-  await expect(page.getByRole('heading', { name: 'Before you connect' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Connect with Meta' })).toBeDisabled();
-  await expect(page.getByText("Connecting Meta isn’t switched on for Mova yet.")).toBeVisible();
-});
-
-test('CN5b connected Meta switches Concierge per channel', async ({ page }) => {
-  await openOperatorPage(page, '/');
-  const calls = await mockConnections(page, { meta: 'connected' });
-  await page.goto('/BID-1/settings/connections/meta');
-  await expect(page.getByText('@samplehair').first()).toBeVisible();
-  await page.getByRole('switch', { name: /Answer Facebook messages/ }).click({ force: true });
-  await expect.poll(() => calls.find((call) => call.body.action === 'set-channel')?.body).toEqual({ action: 'set-channel', channel: 'messenger', enabled: true });
+  await expect(page).toHaveURL(/\/BID-1\/settings\/connections$/);
+  await expect(page.getByRole('heading', { name: 'Connections' })).toBeVisible();
 });
 
 test('CN6 and CN7 calendars: Google Calendar settings and the Apple link', async ({ page }) => {

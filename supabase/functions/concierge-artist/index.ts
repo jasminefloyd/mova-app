@@ -2,6 +2,7 @@ import { withSystemRequestLogging } from '../_shared/system-log.ts';
 import {artistClient,corsHeaders,respond,serviceClient} from '../_shared/booking.ts';
 import {platformSwitchEnabled} from '../_shared/platform-switch.ts';
 import {planFeatureEnabled} from '../_shared/plan-feature.ts';
+import {sanitizeConciergeChannels} from '../_shared/concierge/channels.ts';
 
 const reviewActions = new Set(['status', 'conversation', 'quote-detail']);
 
@@ -45,8 +46,9 @@ Deno.serve(withSystemRequestLogging('concierge-artist', async(request)=>{
   return respond({settings:settings??{enabled:false,channels:{instagram:false,messenger:false,sms:false,missed_call:false,web_chat:false},permissions:{answer:true,book_instant:false,request_salon:false,reschedule:false,reply_slot_offers:false},languages:['en-US'],daily_ai_turn_cap:0,globally_paused:true},conversations:(conversations??[]).map((row)=>({...row,last_message_preview:latestMessages.get(row.id)?.body??null,last_message_direction:latestMessages.get(row.id)?.direction??null})),handoffs:handoffs??[],knowledge:knowledge??[],sms_number:smsIdentity?.address??null,metrics,aiEnabled:false});
  }
  if(body.action==='save-settings'){
-  // Channel wishes may be stored, but approval-gated replies cannot be enabled here.
-  const {data,error}=await db.from('mova_concierge_settings').upsert({artist_business_id:actor.businessId,enabled:false,globally_paused:true,channels:body.channels??{},permissions:body.permissions??{},tone:typeof body.tone==='string'?body.tone.slice(0,80):'warm',languages:Array.isArray(body.languages)?body.languages.filter((value:unknown)=>['en-US','es-US'].includes(String(value))):['en-US'],daily_ai_turn_cap:0,updated_at:new Date().toISOString()},{onConflict:'artist_business_id'}).select('enabled,channels,permissions,tone,languages,globally_paused').single();
+  // Channel wishes may be stored, but approval-gated replies cannot be enabled here. Channels whose provider
+  // isn't switched on for Mova are saved as off (launch: portfolio chat only).
+  const {data,error}=await db.from('mova_concierge_settings').upsert({artist_business_id:actor.businessId,enabled:false,globally_paused:true,channels:sanitizeConciergeChannels(body.channels,(name)=>Deno.env.get(name)),permissions:body.permissions??{},tone:typeof body.tone==='string'?body.tone.slice(0,80):'warm',languages:Array.isArray(body.languages)?body.languages.filter((value:unknown)=>['en-US','es-US'].includes(String(value))):['en-US'],daily_ai_turn_cap:0,updated_at:new Date().toISOString()},{onConflict:'artist_business_id'}).select('enabled,channels,permissions,tone,languages,globally_paused').single();
   return error?respond({code:'CONCIERGE_SETTINGS_SAVE_FAILED'},500):respond({settings:data,enabled:false});
  }
  if(body.action==='unpause'||body.action==='enable-conversation')return respond({code:'APPROVAL_REQUIRED',approval:'A-04/A-25',enabled:false},409);

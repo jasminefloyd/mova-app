@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Icon, ScreenHeader, Toggle } from '../../components';
 import { operatorUrl } from '../../app/operator-url';
+import { metaConciergeEnabled } from '../../lib/env';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { GoogleActionError } from '../google/googleApi';
 import { invokeFn, loadMetaStatus, type MetaStatus } from './connections-api';
@@ -129,4 +130,8 @@ export function MetaConnectionPage() {
   </ConnectionShell>;
 }
 
-export default MetaConnectionPage;
+/** Hidden until Meta approves the app: the address goes back to the Connections hub. */
+function MetaConnectionRoute() {
+  return metaConciergeEnabled ? <MetaConnectionPage /> : <Navigate to=".." relative="path" replace />;
+}
+export default MetaConnectionRoute;

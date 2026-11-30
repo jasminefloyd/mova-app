@@ -12,12 +12,14 @@ import {
 } from './connections-api';
 import { ConnectionRow } from './ConnectionsUi';
 
+import { metaConciergeEnabled } from '../../lib/env';
+
 // CN2: one place to connect Stripe, Google, Meta and calendars. Each row shows only the logo, the name and
 // the status; everything else is on the connection's own page.
 
 const SECTIONS: Array<{ key: string; items: ConnectionKey[] }> = [
   { key: 'payments', items: ['stripe'] },
-  { key: 'reputation', items: ['google', 'meta'] },
+  { key: 'reputation', items: metaConciergeEnabled ? ['google', 'meta'] : ['google'] },
   { key: 'calendars', items: ['googleCalendar', 'appleCalendar'] },
 ];
 

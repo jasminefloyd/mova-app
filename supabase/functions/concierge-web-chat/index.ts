@@ -6,8 +6,8 @@ import { platformSwitchEnabled } from '../_shared/platform-switch.ts';
 import { planFeatureEnabled } from '../_shared/plan-feature.ts';
 
 // Task 5.4: public web chat on the stylist's page. Off unless MOVA_CONCIERGE_WEB_CHAT_ENABLED=true and
-// the stylist has the concierge and the web chat channel on. The model vendor waits on O8, so only
-// MOVA_CONCIERGE_MODEL=fake is accepted; any other value refuses rather than calling a vendor.
+// the stylist has the concierge and the web chat channel on. The model comes from conciergeModelFromEnv:
+// MOVA_CONCIERGE_MODEL=live (Claude, with OpenAI as fallback, under the O8 monthly spend cap) or fake for tests.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 Deno.serve(withSystemRequestLogging('concierge-web-chat', async (request) => {

@@ -2663,7 +2663,7 @@
       "conciergeEyebrow": "AI Concierge",
       "conciergeTitleA": "Answers while you're",
       "conciergeTitleB": "behind the chair.",
-      "conciergeBody": "Your assistant replies to texts, missed calls and your booking page, in English or Spanish. It books open times at your suite, sends requests for salon times and always says it's AI. Quotes, complaints and anything unusual come straight to you.",
+      "conciergeBody": "Your assistant answers clients in a chat on your booking page, in English or Spanish. It books open times at your suite, sends requests for salon times and always says it's AI. Quotes, complaints and anything unusual come straight to you.",
       "notesEyebrow": "Clients & notes",
       "notesTitleA": "Remember every client.",
       "notesTitleB": "Keep it private.",
@@ -2794,7 +2794,7 @@
         },
         "concierge": {
           "title": "AI Concierge",
-          "body": "Answers texts, missed calls and your booking page while you’re behind the chair. Quotes, complaints and anything unusual come straight to you.",
+          "body": "Answers client questions in a chat on your booking page while you’re behind the chair. Quotes, complaints and anything unusual come straight to you.",
           "point1": "Always says it’s AI",
           "point2": "Prices always come from you"
         }
@@ -2853,7 +2853,7 @@
         "googleCalendar": "Google Calendar sync",
         "customCover": "Custom cover photo and page handle",
         "rebookingAutopilot": "Rebooking autopilot for approved messages",
-        "concierge": "AI Concierge for texts, missed calls and web chat",
+        "concierge": "AI Concierge chat on your booking page",
         "instagramConcierge": "Instagram Concierge",
         "walletCard": "Client wallet card",
         "revenueCenter": "AI Revenue Center forecasts and open-slot insights",

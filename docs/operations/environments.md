@@ -78,6 +78,19 @@ Bootstrap (once, after migrations 0066 to 0071 are applied):
 
 Admin actions are written to `mova_admin_activity`, which is append-only.
 
+## Concierge channels at launch (2026-11-29)
+
+Owner decision: Concierge answers in the **portfolio chat only** at launch. Texts, missed calls and Instagram/Facebook stay hidden and off.
+
+| Where | Setting | Launch value |
+|---|---|---|
+| Website (Vercel) | `VITE_CONCIERGE_WEB_CHAT_ENABLED` | `true`: chat button on stylists' public pages and the "Chat on your page" channel in Concierge |
+| Edge Functions | `MOVA_CONCIERGE_WEB_CHAT_ENABLED` | `true` (redeploy `concierge-web-chat`) |
+| Website | `VITE_SMS_ENABLED` | `false`: hides the text and missed-call channels and pricing rows |
+| Website | `VITE_META_CONCIERGE_ENABLED` | `false`: hides the Meta row in Connections, the Instagram channel and the Instagram Concierge pricing row |
+
+`concierge-artist` saves any channel whose provider is not switched on (`MOVA_CONCIERGE_WEB_CHAT_ENABLED`, `MOVA_SMS_PROVIDER` + `MOVA_MESSAGING_LIVE_SMS`, `MOVA_MISSED_CALL_TEXTBACK_ENABLED`, `MOVA_META_CONNECT_ENABLED`) as off.
+
 ## Connections › Meta (CN-D1, 2026-11-24)
 
 Meta stays off until the owner switches it on after Meta approves the app (owner decision O6). Edge Function secrets:

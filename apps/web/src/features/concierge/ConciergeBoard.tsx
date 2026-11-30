@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState, ErrorState, Icon, ScreenHeader, TextArea, TextField, Toggle } from '../../components';
 import { operatorUrl } from '../../app/operator-url';
-import { isConciergeReviewBusiness } from '../../lib/env';
+import { conciergeChannelAvailable, isConciergeReviewBusiness } from '../../lib/env';
 import { invoke, useConcierge } from './ConciergePages';
 import './concierge-board.css';
 
@@ -11,7 +11,8 @@ type Knowledge = { id: string; kind: string; question: string; answer_en: string
 type ChannelKey = 'instagram' | 'sms' | 'missed_call' | 'web_chat';
 type PermissionKey = 'answer' | 'book_instant' | 'request_salon' | 'reschedule';
 
-const CHANNELS: ChannelKey[] = ['instagram', 'sms', 'missed_call', 'web_chat'];
+// Only channels that are switched on for Mova are shown (portfolio chat at launch).
+const CHANNELS: ChannelKey[] = (['web_chat', 'sms', 'missed_call', 'instagram'] as ChannelKey[]).filter(conciergeChannelAvailable);
 const PERMISSIONS: PermissionKey[] = ['answer', 'book_instant', 'request_salon', 'reschedule'];
 
 // Board 40: Concierge inbox. Metrics are computed from this artist's stored conversations, bookings and replies.

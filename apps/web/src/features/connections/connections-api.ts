@@ -1,3 +1,4 @@
+import { metaConciergeEnabled } from '../../lib/env';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { GoogleActionError, invokeGoogle, type CalendarStatus } from '../google/googleApi';
 
@@ -88,9 +89,12 @@ export function appleCalendarPill(google: CalendarStatus | null): ConnectionPill
 
 /** "3 of 5 on" for the Settings row: each connection that is connected and switched on counts once. */
 export function connectedCount(statuses: ConnectionStatuses): number {
-  return [stripePill(statuses.stripe), googlePill(statuses.google), metaPill(statuses.meta), googleCalendarPill(statuses.google), appleCalendarPill(statuses.google)]
+  return [stripePill(statuses.stripe), googlePill(statuses.google), ...(metaConciergeEnabled ? [metaPill(statuses.meta)] : []), googleCalendarPill(statuses.google), appleCalendarPill(statuses.google)]
     .filter((pill) => pill.tone === 'on').length;
 }
+
+/** How many connections the hub lists (Meta is hidden until Meta approves the app). */
+export const CONNECTION_TOTAL = metaConciergeEnabled ? 5 : 4;
 
 export const CONNECTION_LOGOS: Record<ConnectionKey, string> = {
   stripe: '/connections/stripe.svg',

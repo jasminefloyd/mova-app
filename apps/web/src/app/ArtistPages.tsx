@@ -10,9 +10,8 @@ import { ReportsPage } from '../features/reports/ReportsPage';
 import { usePlan } from '../features/billing/PlanProvider';
 import '../features/billing/billing.css';
 import { FeedbackSheet } from '../features/settings/FeedbackSheet';
-import { connectedCount, loadConnectionStatuses } from '../features/connections/connections-api';
+import { CONNECTION_TOTAL, connectedCount, loadConnectionStatuses } from '../features/connections/connections-api';
 
-const CONNECTION_TOTAL = 5;
 
 type Section = 'home' | 'calendar' | 'clients' | 'growth' | 'reports' | 'money';
 type SettingsProfile = { display_name: string; handle: string; is_published: boolean; search_index_enabled: boolean; photoUrl: string | null };
