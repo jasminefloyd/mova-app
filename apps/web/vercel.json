@@ -5,8 +5,22 @@
   "buildCommand": "cd ../.. && corepack pnpm build",
   "headers": [
     {
+      "source": "/api/oauth/google/callback",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
       "source": "/__manifest",
       "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/oauth/google/callback",
+      "has": [{ "type": "host", "value": "mova-beauty.co" }],
+      "destination": "https://yceqvjrsmooqpdsqszvc.supabase.co/functions/v1/calendar-google-callback"
     }
   ],
   "crons": [
