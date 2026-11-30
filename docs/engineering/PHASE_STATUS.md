@@ -648,3 +648,11 @@ Type checking, lint, build, 506 Vitest cases, four static checks, five local Chr
 ## 2026-11-29 PWA update prompt placement
 
 The shared update prompt uses the same safe-area and tab-bar spacing as Mova's toasts. The artist shell tells it whether the tabs are visible. Verified in local Chromium with two service-worker revisions at 320 px and 390 px, including clicking the update action. Added a regression for the waiting notification, tab state, and reload callback. Type checking, lint, build, 507 Vitest cases and four static checks passed. All 17 PWA and navigation browser cases passed with the feature flags those fixtures exercise.
+
+## 2026-11-29 Money activity date filter
+
+Money activity defaults to the last 7 days and supports 14 days, 28 days, 3 months, 6 months, and an inclusive custom date range. Filters and pagination run through the authenticated Money endpoint and use the appointment location’s calendar dates for ledger entries. The monthly totals keep their separate month picker.
+
+Local type checks, lint, locale validation, and the production build passed. All 507 Vitest tests, four static checks, 23 Deno tests, 1,536 pgTAP assertions, and five targeted Chromium tests passed. The Chromium regression covers all six ranges, pagination, and the separate month picker at 320 px using API fixtures. The database regression covers matching calendar dates across months, pagination with duplicate timestamps, and service-role access. Production rollout requires migration 0132, the updated money-summary function, and the web release.
+
+The production migration was applied and recorded individually. Verified that only the service role can execute the activity RPC and that an empty range returns an empty page. Redeployed money-summary v23 with its existing JWT setting and verified that unauthenticated requests are rejected. The approved release ships the web changes from GitHub main.

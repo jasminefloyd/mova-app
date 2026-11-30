@@ -429,6 +429,11 @@ body {
 .mova-money-estimate__total dd { font-family: var(--font-display); font-size: var(--fs-display-l); }
 .mova-money-estimate > p { margin: 0; color: var(--ink-muted); font-size: var(--fs-body-s); }
 .mova-money-activity { display: grid; gap: var(--space-2); }
+.mova-money-activity__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.mova-money-activity__period { width: auto; max-width: 100%; padding-inline-end: var(--space-4); }
+.mova-money-activity__range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.mova-money-activity__range .mova-input { min-width: 0; }
+.mova-money-activity__range button { grid-column: 1 / -1; justify-self: start; }
 .mova-money-activity h2 { margin: 0; font-size: var(--fs-display-s); }
 .mova-money-activity li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-2xl); padding: var(--space-3) var(--space-4); background: var(--surface); }
 .mova-money-activity li > span { display: grid; min-width: 0; gap: 2px; }

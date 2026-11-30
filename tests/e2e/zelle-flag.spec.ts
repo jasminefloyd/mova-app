@@ -39,12 +39,17 @@ test('A-16 hides Zelle and maps old records to Other in payment surfaces for EN 
     body: JSON.stringify({ cash_enabled: true, other_enabled: true }),
   }));
   await page.route('**/functions/v1/money-summary', route => route.fulfill({
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-mova-artist-business-id',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    },
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({
       data: {
         totals: { service_value_minor: 10000, mova_processed_minor: 0, recorded_by_artist_minor: 10000, collected_by_salon_minor: 0, mova_platform_fee_minor: 0, processor_fee_minor: 0, refunds_minor: 0, estimated_to_artist_minor: 10000 },
-        activity: [{ id: 'legacy-zelle-record', category: 'recorded_artist', amount_minor: 10000, created_at: '2026-11-06T12:00:00.000Z', client_name: 'Alex Rivera', service_name: 'Silk Press', payment_method: 'zelle_recorded' }],
+        activity: [{ id: 'legacy-zelle-record', category: 'recorded_artist', amount_minor: 10000, activity_date: '2026-11-06', client_name: 'Alex Rivera', service_name: 'Silk Press', payment_method: 'zelle_recorded' }],
       }, error: null, request_id: 'a16-legacy-record-fixture',
     }),
   }));
