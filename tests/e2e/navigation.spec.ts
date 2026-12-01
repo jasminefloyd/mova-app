@@ -151,7 +151,7 @@ test('artist can reschedule a confirmed appointment into an available slot immed
   await openOperatorPage(page, '/appointments/AID-1', 'BID-1', new Date('2026-11-10T14:00:00.000Z'));
   await page.route('**/functions/v1/availability-search', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { groups: [{ slots: [{ starts_at: '2026-11-11T18:00:00.000Z', local_date: '2026-11-11', local_time: '1:00 PM', utc_offset: 'GMT-5' }] }] }, error: null, request_id: 'reschedule-test' }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { groups: [{ location_id: 'e2500000-0000-4000-8000-000000000050', slots: [{ starts_at: '2026-11-11T18:00:00.000Z', local_date: '2026-11-11', local_time: '1:00 PM', utc_offset: 'GMT-5' }] }] }, error: null, request_id: 'reschedule-test' }) });
   });
   const requests: Record<string, unknown>[] = [];
   await page.route('**/functions/v1/booking-transition', async (route) => {
@@ -162,7 +162,8 @@ test('artist can reschedule a confirmed appointment into an available slot immed
 
   await page.getByRole('button', { name: 'Reschedule' }).click();
   await expect(page.getByRole('dialog')).toContainText('Choose an available time. The appointment updates as soon as you save.');
-  await page.getByRole('button', { name: /2026-11-11 · 1:00 PM/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Choose a date' })).toHaveValue('2026-11-11');
+  await page.getByRole('button', { name: '1:00 PM EST' }).click();
   await page.getByRole('button', { name: 'Save new time' }).click();
 
   await expect.poll(() => requests.length).toBe(1);
