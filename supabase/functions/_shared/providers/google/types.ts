@@ -15,6 +15,11 @@ export type GoogleCalendarItem = { id: string; summary: string; primary: boolean
 export type GoogleCalendarEvent = {
   eventId: string;
   summary: string;
+  location?: string;
+  details?: string[];
+  appointmentUrl?: string;
+  colorLabelId?: string;
+  tentative?: boolean;
   startsAt: string;
   endsAt: string;
   cancelled: boolean;
@@ -43,6 +48,7 @@ export interface GoogleProvider {
   exchangeCode(input: GoogleCodeExchange): Promise<GoogleTokenResult>;
   accessToken(refreshToken: string): Promise<string>;
   createCalendar(accessToken: string, summary: string): Promise<string>;
+  ensureMovaCalendarLabel(accessToken: string, calendarId: string): Promise<string | undefined>;
   canAccessCalendar(accessToken: string, calendarId: string): Promise<boolean>;
   listCalendars(accessToken: string): Promise<GoogleCalendarItem[]>;
   saveCalendarEvent(accessToken: string, calendarId: string, event: GoogleCalendarEvent): Promise<void>;

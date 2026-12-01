@@ -10,6 +10,13 @@ export type LiveGoogleConfig = { clientId: string; clientSecret: string; fetcher
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const USERINFO_URL = 'https://www.googleapis.com/oauth2/v2/userinfo';
 const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
+const MOVA_COLOR_LABEL = {
+  id: '74c08a1e-2a97-4f86-b99c-4c1b4841d9b5',
+  backgroundColor: '#18392F', // Forest in packages/design-tokens/src/tokens.css.
+  name: 'Mova',
+};
+const GOOGLE_FALLBACK_GREEN = '10';
+const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const ACCOUNTS_API = 'https://mybusinessaccountmanagement.googleapis.com/v1';
 const BUSINESS_INFO_API = 'https://mybusinessbusinessinformation.googleapis.com/v1';
 const REVIEWS_API = 'https://mybusiness.googleapis.com/v4';
@@ -72,6 +79,21 @@ export class LiveGoogleProvider implements GoogleProvider {
     throw new GoogleProviderError('GOOGLE_CALENDAR_READ_FAILED');
   }
 
+  async ensureMovaCalendarLabel(accessToken: string, calendarId: string): Promise<string | undefined> {
+    const url = `${CALENDAR_API}/calendars/${encodeURIComponent(calendarId)}`;
+    const labelList = (calendar: Record<string, unknown>) => {
+      const labels = (calendar.labelProperties as { eventLabels?: unknown } | undefined)?.eventLabels;
+      return Array.isArray(labels) ? labels as Array<{ id: string; backgroundColor?: string; name?: string }> : [];
+    };
+    const current = labelList(await this.getJson(url, accessToken));
+    if (current.some(label => label.id === MOVA_COLOR_LABEL.id && label.backgroundColor?.toLowerCase() === MOVA_COLOR_LABEL.backgroundColor.toLowerCase())) return MOVA_COLOR_LABEL.id;
+    const eventLabels = [...current.filter(label => label.id !== MOVA_COLOR_LABEL.id), MOVA_COLOR_LABEL];
+    const response = await this.send('PATCH', url, accessToken, { labelProperties: { eventLabels } });
+    if (!response.ok) return undefined;
+    const saved = labelList(await response.json());
+    return saved.some(label => label.id === MOVA_COLOR_LABEL.id) ? MOVA_COLOR_LABEL.id : undefined;
+  }
+
   async listCalendars(accessToken: string): Promise<GoogleCalendarItem[]> {
     const body = await this.getJson(`${CALENDAR_API}/users/me/calendarList?minAccessRole=writer`, accessToken);
     const items = Array.isArray(body.items) ? body.items : [];
@@ -80,11 +102,30 @@ export class LiveGoogleProvider implements GoogleProvider {
 
   async saveCalendarEvent(accessToken: string, calendarId: string, event: GoogleCalendarEvent): Promise<void> {
     const base = `${CALENDAR_API}/calendars/${encodeURIComponent(calendarId)}/events`;
-    const body = event.cancelled
-      ? { id: event.eventId, status: 'cancelled', sequence: event.sequence, updated: new Date().toISOString() }
-      : { id: event.eventId, summary: event.summary, start: { dateTime: event.startsAt }, end: { dateTime: event.endsAt }, sequence: event.sequence };
-    const response = await this.send(event.exists ? 'PUT' : 'POST', event.exists ? `${base}/${encodeURIComponent(event.eventId)}` : base, accessToken, body);
-    if (!response.ok && !(event.cancelled && response.status === 410)) throw new GoogleProviderError('GOOGLE_EVENT_WRITE_FAILED');
+    const url = event.exists ? `${base}/${encodeURIComponent(event.eventId)}` : base;
+    const method = event.exists ? 'PUT' : 'POST';
+    if (event.cancelled) {
+      const response = await this.send(method, url, accessToken, {
+        id: event.eventId, status: 'cancelled', sequence: event.sequence, updated: new Date().toISOString(),
+      });
+      if (!response.ok && response.status !== 410) throw new GoogleProviderError('GOOGLE_EVENT_WRITE_FAILED');
+      return;
+    }
+    const details = event.details?.length
+      ? `<ul>${event.details.map(detail => `<li>${escapeHtml(detail)}</li>`).join('')}</ul>` : '';
+    const link = event.appointmentUrl ? `<a href="${escapeHtml(event.appointmentUrl)}">Open in Mova</a>` : '';
+    const body = {
+      id: event.eventId, summary: event.summary, location: event.location, description: details + link,
+      start: { dateTime: event.startsAt }, end: { dateTime: event.endsAt }, sequence: event.sequence,
+      status: event.tentative ? 'tentative' : 'confirmed',
+    };
+    if (event.colorLabelId) {
+      const labeled = await this.send(method, `${url}?eventLabelVersion=1`, accessToken, { ...body, eventLabelId: event.colorLabelId });
+      if (labeled.ok) return;
+      if (labeled.status !== 400 && labeled.status !== 403) throw new GoogleProviderError('GOOGLE_EVENT_WRITE_FAILED');
+    }
+    const response = await this.send(method, url, accessToken, { ...body, colorId: GOOGLE_FALLBACK_GREEN });
+    if (!response.ok) throw new GoogleProviderError('GOOGLE_EVENT_WRITE_FAILED');
   }
 
   async listLocations(accessToken: string): Promise<GoogleLocation[]> {

@@ -87,11 +87,7 @@ export function GoogleCalendarConnectionPage() {
                     </select>
                   </label>}
               <div className="mova-conn-field">{t('connections.googleCalendar.eventDetails')}
-                {/* Client names never go to Google yet: only "Service only" can be chosen. */}
-                <div className="mova-conn-seg" role="radiogroup" aria-label={t('connections.googleCalendar.eventDetails')}>
-                  <span role="radio" aria-checked="true" className="is-selected">{t('calendarSync.serviceOnly')}</span>
-                  <span role="radio" aria-checked="false" aria-disabled="true">{t('connections.googleCalendar.clientName')}</span>
-                </div>
+                <p className="mova-conn-note">{t('connections.googleCalendar.eventDetailsHint')}</p>
               </div>
               {Boolean(state?.locations.length) && <fieldset className="mova-conn-fieldset">
                 <legend>{t('connections.googleCalendar.locations')}</legend>

@@ -698,3 +698,11 @@ The build, type checks, lint, 516 Vitest cases, four static checks and nine targ
 Screen 09 now places Mark complete above equal-width Record payment and Reschedule buttons with card and calendar icons. Cancel appointment lives in More and uses the existing confirmation. Completed appointments show a single primary payment action while a balance remains.
 
 The production build, type checks, lint, 516 Vitest cases, four static checks and five local Chromium cases passed. Verified equal button dimensions and matching outer edges at 320 px, cancellation confirmation and dismissal, payment after completing a visit, and the existing time picker.
+
+## 2026-11-30 Stylist calendar event details
+
+The Google Calendar sync and private Apple Calendar feed now use the first booked service in the event title. A client with no prior completed visit gets the New Client suffix. Events include the booked location, three separate status bullets, and an Open in Mova link that uses the business and appointment numbers. The Google adapter uses the Mova forest label on dedicated calendars that support it and uses Google's green palette color otherwise. The Apple feed includes a named color hint. Apple Calendar can use the subscriber's calendar color.
+
+Local Chromium verified the appointment screen opens directly for a signed-in stylist and that entering a sign-in code returns to the requested appointment. Calendar metadata, provider payload, and authorization regressions passed locally. The wider stylist-auth browser run also surfaced seven unrelated assertions using older signup, calculator, and sign-in copy or behavior.
+
+Production migration 0136 is recorded and the service-role RPC returned an empty result for an unknown business. Calendar sync run v30 and the calendar ICS feed v27 are active with their existing authentication settings. Live provider rendering remains unverified. The Google Calendar paragraph in the approved privacy policy describes service titles and times and needs a copy update to reflect the expanded sync fields.

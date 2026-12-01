@@ -40,6 +40,10 @@ export class FakeGoogleProvider implements GoogleProvider {
     return Promise.resolve('fake-mova-appointments');
   }
 
+  ensureMovaCalendarLabel(): Promise<undefined> {
+    return Promise.resolve(undefined);
+  }
+
   canAccessCalendar(_token: string, calendarId: string): Promise<boolean> {
     return Promise.resolve(calendarId === 'fake-mova-appointments');
   }

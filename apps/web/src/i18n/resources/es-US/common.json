@@ -3751,6 +3751,7 @@
       "sync": "Sincronizar Google Calendar",
       "syncHint": "Citas nuevas y cambios, en más o menos un minuto",
       "eventDetails": "Qué aparece en el evento",
+      "eventDetailsHint": "Muestra el primer servicio, el lugar, el estado de la cita, el tipo de cliente, el estado del depósito y un enlace a la cita.",
       "clientName": "+ nombre del cliente",
       "locations": "Ubicaciones incluidas",
       "footnoteStart": "Al detener la sincronización, tu ficha y tus reseñas de Google siguen conectadas. Para quitar Google por completo, usa"

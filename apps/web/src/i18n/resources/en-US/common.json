@@ -3751,6 +3751,7 @@
       "sync": "Sync Google Calendar",
       "syncHint": "New and changed appointments, in about a minute",
       "eventDetails": "What shows on the event",
+      "eventDetailsHint": "Shows the first service, location, appointment status, client type, deposit status, and a link to the appointment.",
       "clientName": "+ client name",
       "locations": "Locations included",
       "footnoteStart": "Stopping calendar sync keeps your Google listing and reviews connected. To remove Google completely, use"

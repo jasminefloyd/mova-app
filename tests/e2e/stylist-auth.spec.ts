@@ -262,6 +262,18 @@ test.describe('stylist sign-in (/login)', () => {
     expect(requests.otp[0]?.body).toMatchObject({ email: 'new-stylist@mova.invalid', create_user: false });
   });
 
+  test('returns to a calendar appointment after email code verification', async ({ page }) => {
+    await mockAuth(page, { memberships: 1 });
+    await page.route('**/auth/v1/verify', route => json(route, 200, session()));
+    const appointmentPath = '/BID-1/appointments/AID-42';
+    await page.goto(appointmentPath);
+    await expect(page).toHaveURL(/\/login\?/);
+    await page.getByLabel('Email', { exact: true }).fill(user.email);
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click();
+    await page.locator('input[autocomplete="one-time-code"]').fill('123456');
+    await expect(page).toHaveURL(/\/BID-1\/appointments\/AID-42$/);
+  });
+
   test('an email with no account gets the same answer, so the page never reveals who has an account', async ({ page }) => {
     await mockAuth(page, { otp: 'unknown' });
     await page.goto('/login');

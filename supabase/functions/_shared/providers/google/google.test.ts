@@ -114,6 +114,32 @@ describe('Google provider selection and the live provider (off by default)', () 
     expect(fetcher).toHaveBeenLastCalledWith('https://www.googleapis.com/calendar/v3/calendars/abc%40group.calendar.google.com',
       expect.objectContaining({ method: 'GET' }));
   });
+  it('uses the Mova label with the exact appointment link and falls back to the Google green', async () => {
+    const existingLabel = { id: '11111111-2222-4333-8444-555555555555', name: 'Personal', backgroundColor: '#112233' };
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'GET') return Response.json({ labelProperties: { eventLabels: [existingLabel] } });
+      if (init?.method === 'PATCH') return new Response(String(init.body));
+      if (String(_input).includes('eventLabelVersion=1')) return new Response('', { status: 400 });
+      return Response.json({});
+    });
+    const provider = new LiveGoogleProvider({ clientId: 'c', clientSecret: 's', fetcher });
+    const label = await provider.ensureMovaCalendarLabel('access', 'calendar');
+    expect(label).toBeTruthy();
+    const patch = JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body));
+    expect(patch.labelProperties.eventLabels).toEqual([existingLabel, { id: label, name: 'Mova', backgroundColor: '#18392F' }]);
+    const url = 'https://mova-beauty.co/BID-1/appointments/AID-42';
+    await provider.saveCalendarEvent('access', 'calendar', {
+      eventId: 'abc', summary: 'Mova | Silk Press', location: 'Studio 9',
+      details: ['Appointment confirmed', 'Existing client', 'Deposit paid'], appointmentUrl: url,
+      startsAt: '2026-11-06T15:00:00Z', endsAt: '2026-11-06T16:00:00Z',
+      cancelled: false, sequence: 2, exists: true, colorLabelId: label,
+    });
+    expect(String(fetcher.mock.calls[2]?.[0])).toMatch(/events\/abc\?eventLabelVersion=1$/);
+    expect(JSON.parse(String(fetcher.mock.calls[2]?.[1]?.body)).eventLabelId).toBe(label);
+    const fallback = JSON.parse(String(fetcher.mock.calls[3]?.[1]?.body));
+    expect(fallback).toMatchObject({ summary: 'Mova | Silk Press', location: 'Studio 9', colorId: '10' });
+    expect(fallback.description).toBe('<ul><li>Appointment confirmed</li><li>Existing client</li><li>Deposit paid</li></ul><a href="' + url + '">Open in Mova</a>');
+  });
   it('refuses a token exchange that returns no refresh token', async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ access_token: 'a' }), { status: 200 }));
     await expect(new LiveGoogleProvider({ clientId: 'c', clientSecret: 's', fetcher }).exchangeCode({ code: 'x', codeVerifier: 'v', redirectUri: 'r' })).rejects.toThrow(GoogleProviderError);
