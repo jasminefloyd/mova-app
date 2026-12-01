@@ -108,6 +108,7 @@ test('Settings uses the saved profile photo and current plan in the banner', asy
   const banner = page.locator('.mova-settings-profile');
   const avatar = banner.getByRole('img', { name: 'Rooted Beauty' });
   await expect(banner).toContainText('AI + Growth · Published');
+  await expect(banner).not.toContainText(/\bBID[ -]\d+/);
   await expect(avatar).toHaveText('RB');
   await expect(avatar.locator('img')).toHaveCount(0);
 

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Button, ErrorState, Icon, ScreenHeader } from '../../components';
+import { Button, ErrorState, ScreenHeader } from '../../components';
 import { displayId } from '../../lib/display-ids';
 import { operatorUrl } from '../../app/operator-url';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
@@ -144,16 +144,16 @@ export function NewAppointmentPage() {
           <span className="mova-scheduling__client-avatar" aria-hidden="true">{selectedClient.display_name.split(/\s+/).map((part) => part[0]).slice(0,2).join('').toUpperCase()}</span>
           <span className="mova-scheduling__selected-client-copy"><strong>{selectedClient.display_name}</strong><small>{selectedClient.phone || selectedClient.email || t('scheduling.appt.clientOnList')}</small></span>
           <button type="button" className="mova-button mova-button--secondary" onClick={()=>setChoosingClient(true)}>{t('scheduling.appt.changeClient')}</button>
-        </span> : <AppointmentSelect value={draft.clientId} aria-invalid={Boolean(errors.client)} onChange={(event) => { update('clientId', event.target.value); setChoosingClient(false); }}>
+        </span> : <select className="mova-input" value={draft.clientId} aria-invalid={Boolean(errors.client)} onChange={(event) => { update('clientId', event.target.value); setChoosingClient(false); }}>
           <option value="">{t('scheduling.appt.chooseClient')}</option>
           {clients.map((row) => <option key={row.id} value={row.id}>{row.display_name}</option>)}
-        </AppointmentSelect>}
+        </select>}
         {error('client') && <span className="mova-field__error" role="alert">{error('client')}</span>}
       </label>
       <Link className="mova-scheduling__inline-link" to={`${operatorUrl(businessId, 'clients/new')}?return=calendar&day=${encodeURIComponent(draft.date)}`}>{t('scheduling.appt.newClientInstead')}</Link>
 
       <label className="mova-field"><span className="mova-field__label">{t('scheduling.appt.location')}</span>
-        <AppointmentSelect value={draft.locationId} disabled={locations.length === 0} aria-invalid={Boolean(errors.location)} onChange={(event) => update('locationId', event.target.value)}>
+        <select className="mova-input" value={draft.locationId} disabled={locations.length === 0} aria-invalid={Boolean(errors.location)} onChange={(event) => update('locationId', event.target.value)}>
           <option value="" disabled>{t('scheduling.appt.chooseLocation')}</option>
           {locations.map((row) => {
             const compatible = draft.serviceIds.every((id) => servicesByLocation.get(row.id)?.some((service) => service.id === id));
@@ -161,17 +161,17 @@ export function NewAppointmentPage() {
               {compatible ? row.name : t('scheduling.appt.incompatibleLocation', { name: row.name })}
             </option>;
           })}
-        </AppointmentSelect>
+        </select>
       </label>
       {locations.length === 0 && <p className="mova-field__hint">{t('scheduling.appt.noLocations')}</p>}
       {error('location') && <p className="mova-field__error" role="alert">{error('location')}</p>}
 
       <div className="mova-scheduling__services">
         <label className="mova-field"><span className="mova-field__label">{t('scheduling.appt.service')}</span>
-          <AppointmentSelect value="" disabled={!remainingServices.length || serviceLimitReached} aria-invalid={Boolean(errors.service)} onChange={(event) => update('serviceIds', [...draft.serviceIds, event.target.value])}>
+          <select className="mova-input" value="" disabled={!remainingServices.length || serviceLimitReached} aria-invalid={Boolean(errors.service)} onChange={(event) => update('serviceIds', [...draft.serviceIds, event.target.value])}>
             <option value="" disabled>{t('scheduling.appt.chooseService')}</option>
             {remainingServices.map((row) => <option key={row.id} value={row.id}>{serviceOption(row)}</option>)}
-          </AppointmentSelect>
+          </select>
         </label>
         {selectedServices.length > 0 && <ol className="mova-scheduling__service-list" aria-label={t('scheduling.appt.selectedServices')}>
           {selectedServices.map((row) => <li key={row.id}>
@@ -209,13 +209,6 @@ export function NewAppointmentPage() {
       </div>
     </form>
   </main>;
-}
-
-function AppointmentSelect(props: ComponentPropsWithoutRef<'select'>) {
-  return <span className="mova-scheduling__select">
-    <select {...props} className="mova-input" />
-    <Icon name="chevron" size={16} />
-  </span>;
 }
 
 async function appointmentNumber(client: MovaClient, id: string): Promise<number | null> {

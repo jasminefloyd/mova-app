@@ -44,7 +44,8 @@ test('CN3 Stripe shows payouts and saves the deposit switch', async ({ page }) =
 test('CN4 Google has a Google reviews switch and new-review alerts', async ({ page }) => {
   await openOperatorPage(page, '/');
   const calls = await mockConnections(page);
-  await page.goto('/BID-1/settings/connections/google');
+  await page.goto('/BID-1/settings/connections');
+  await page.getByRole('link', { name: 'Google, Connected', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Google reviews' })).toBeVisible();
   await expect(page.getByText('14 · 4.9 average')).toBeVisible();
   await page.getByRole('switch', { name: 'Use Google reviews' }).click({ force: true });

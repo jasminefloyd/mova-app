@@ -8,14 +8,18 @@ import { GoogleActionError, invokeGoogle } from './googleApi';
 import './google.css';
 
 export function GoogleConnectPage() {
+  const [params] = useSearchParams();
+  return <GoogleConnectScreen purpose={params.get('purpose') === 'business' ? 'business' : 'calendar'} />;
+}
+
+export function GoogleConnectScreen({ purpose, notice }: { purpose: 'business' | 'calendar'; notice?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const purpose = params.get('purpose') === 'business' ? 'business' : 'calendar';
-  const settingsPath = purpose === 'business' ? 'settings/connections/google' : 'settings/connections/google-calendar';
+  const backPath = purpose === 'business' ? 'settings/connections' : 'settings/connections/google-calendar';
   const { client, businessId } = useArtistBusiness();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => params.get('google') === 'connect_error' ? t('google.account.connectError') : '');
 
   const connect = async () => {
     if (!client || !businessId) return;
@@ -41,7 +45,7 @@ export function GoogleConnectPage() {
   ];
 
   return <main className="mova-page mova-google-page mova-google-connect">
-    <ScreenHeader onBack={() => navigate(operatorUrl(businessId, settingsPath))} backLabel={t('google.back')} />
+    <ScreenHeader onBack={() => navigate(operatorUrl(businessId, backPath))} backLabel={t(purpose === 'business' ? 'connections.back' : 'google.back')} />
     <div className="mova-google-connect__intro">
       <h1>{t('google.connect.title')}</h1>
       <p>{t(purpose === 'calendar' ? 'google.connect.calendarIntro' : 'google.connect.intro')}</p>
@@ -53,6 +57,7 @@ export function GoogleConnectPage() {
       </div>)}
     </section>
     <p className="mova-google-connect__privacy">{t('google.connect.privacy')}</p>
+    {notice && <p role="status" className="mova-google-message">{notice}</p>}
     {error && <p role="alert" className="mova-google-message is-error">{error}</p>}
     <div className="mova-google-connect__footer">
       <Button loading={busy} disabled={busy || !client} onClick={() => void connect()}>{t('google.connect.continue')}</Button>

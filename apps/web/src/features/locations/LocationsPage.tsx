@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, EmptyState, ErrorState, IconButton, ScreenHeader, Sheet } from '../../components';
+import { Button, Card, EmptyState, ErrorState, Icon, IconButton, ScreenHeader, Sheet, Toggle } from '../../components';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { useNavigate } from 'react-router';
 import { operatorUrl } from '../../app/operator-url';
+import { locationColorIndex, locationColors } from './location-colors';
 
 type Location = { id: string; name: string; location_type: string; booking_mode: string; payment_collector: string; time_zone: string; display_color_index: number; is_active: boolean };
 type HoursRow = { weekday: number; opens_at: string; closes_at: string };
@@ -31,6 +32,36 @@ export function LocationsPage() {
   const [openBookingCount, setOpenBookingCount] = useState<number | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [statusError, setStatusError] = useState(false);
+  const [colorLocation, setColorLocation] = useState<Location | null>(null);
+  const [colorBusy, setColorBusy] = useState(false);
+  const [colorError, setColorError] = useState(false);
+
+  const saveColor = async (index: number) => {
+    if (!client || !businessId || !colorLocation || colorBusy) return;
+    if (index === locationColorIndex(colorLocation.display_color_index)) {
+      setColorLocation(null);
+      return;
+    }
+    setColorBusy(true);
+    setColorError(false);
+    try {
+      const { error } = await client.from('mova_locations')
+        .update({ display_color_index: index })
+        .eq('artist_business_id', businessId)
+        .eq('id', colorLocation.id)
+        .select('id')
+        .single();
+      if (error) throw error;
+      setLocations((current) => current.map((location) => location.id === colorLocation.id
+        ? { ...location, display_color_index: index }
+        : location));
+      setColorLocation(null);
+    } catch {
+      setColorError(true);
+    } finally {
+      setColorBusy(false);
+    }
+  };
 
   const load = async () => {
     if (!client || !businessId) return;
@@ -88,7 +119,7 @@ export function LocationsPage() {
   };
 
   const setLocationActive = async () => {
-    if (!client || !businessId || !statusLocation) return;
+    if (!client || !businessId || !statusLocation || statusBusy) return;
     setStatusBusy(true);
     setStatusError(false);
     const { data, error: updateError } = await client.rpc('mova_set_location_active', {
@@ -102,6 +133,9 @@ export function LocationsPage() {
       return;
     }
     const result = data as LocationActiveResult;
+    setLocations((current) => current.map((location) => location.id === statusLocation.id
+      ? { ...location, is_active: result.is_active }
+      : location));
     if (statusLocation.is_active && result.open_bookings > 0) {
       setOpenBookingCount(result.open_bookings);
       setStatusBusy(false);
@@ -109,7 +143,6 @@ export function LocationsPage() {
     }
     setStatusLocation(null);
     setStatusBusy(false);
-    await load();
   };
 
   if (identityLoading || loading) return <main className="mova-page"><p role="status" aria-busy="true">{t('locations.loading')}</p></main>;
@@ -121,7 +154,7 @@ export function LocationsPage() {
     {!error && locations.length === 0 && <EmptyState title={t('locations.empty')} action={<Button onClick={() => openLocation()}>{t('locations.add')}</Button>} />}
     <div className="mova-location-list">{locations.map((location) => {
       const days = [...(hours[location.id] ?? [])].sort((a, b) => a.weekday - b.weekday);
-      const color = location.display_color_index % 2 === 0 ? 'one' : 'two';
+      const color = locationColorIndex(location.display_color_index);
       const expanded = expandedId === location.id;
       const collectorLabel = location.payment_collector === 'artist'
         ? t('locations.cardCollector.artist')
@@ -129,15 +162,64 @@ export function LocationsPage() {
           ? t('locations.cardCollector.salon')
           : t('locations.cardCollector.unknown');
       return <Card className={`mova-location-card${expanded ? ' is-featured' : ''}`} key={location.id}>
-        <header className="mova-location-card__heading"><span className={`mova-location-card__dot mova-location-card__dot--${color}`} aria-hidden="true"/><h2><button type="button" className="mova-location-card__toggle" aria-expanded={expanded} onClick={() => setExpandedId(expanded ? null : location.id)}>{location.name}</button></h2><span className={`mova-location-card__status${location.is_active ? '' : ' is-off'}`}>{t(location.is_active ? 'screens.locations.bookingOn' : 'locations.inactive')}</span></header>
+        <header className="mova-location-card__heading">
+          <button
+            type="button"
+            className="mova-location-card__color"
+            data-location-color={color}
+            aria-haspopup="dialog"
+            aria-label={t('locations.color.change', { name: location.name, color: t(`locations.color.names.${locationColors[color]}`) })}
+            onClick={() => { setColorError(false); setColorLocation(location); }}
+          ><span className="mova-location-card__dot" aria-hidden="true" /></button>
+          <h2><button type="button" className="mova-location-card__toggle" aria-expanded={expanded} onClick={() => setExpandedId(expanded ? null : location.id)}>{location.name}</button></h2>
+          <div className="mova-location-card__booking">
+            <Toggle
+              label={t('locations.bookingSwitch')}
+              aria-label={t('locations.bookingSwitchFor', { name: location.name })}
+              aria-haspopup="dialog"
+              checked={location.is_active}
+              onChange={() => openStatusSheet(location)}
+            />
+          </div>
+        </header>
         <p className="mova-location-card__type">{t(`locations.types.${location.location_type}`)} · {zoneLabel(location.time_zone, i18n.language)}</p>
         <div className="mova-location-card__chips"><span className={location.booking_mode === 'request' ? 'is-request' : ''}>{t(`locations.cardMode.${location.booking_mode}`)}</span><span>{collectorLabel}</span></div>
         {expanded && <>
           <div className="mova-location-card__hours">{days.map((row) => <p key={row.weekday}><span>{t(`locations.weekdaysShort.${row.weekday}`)}</span><strong>{clockLabel(row.opens_at, i18n.language)} – {clockLabel(row.closes_at, i18n.language)}</strong></p>)}</div>
-          <div className="mova-location-card__actions"><Button type="button" variant="secondary" onClick={() => openLocation(location.id)}>{t('screens.locations.editHours')}</Button><Button type="button" variant={location.is_active ? 'ghost' : 'secondary'} onClick={() => openStatusSheet(location)}>{t(location.is_active ? 'locations.disableBooking' : 'locations.enableBooking')}</Button></div>
+          <div className="mova-location-card__actions">
+            <Button type="button" variant="secondary" onClick={() => openLocation(location.id)}>{t('screens.locations.editHours')}</Button>
+          </div>
         </>}
       </Card>;
     })}</div>
+    <Sheet
+      open={Boolean(colorLocation)}
+      title={t('locations.color.title')}
+      closeLabel={t('settings.cancel')}
+      onClose={() => { if (!colorBusy) setColorLocation(null); }}
+    >
+      {colorLocation && <>
+        <div className="mova-location-palette" role="group" aria-label={colorLocation.name} aria-busy={colorBusy}>
+          {locationColors.map((name, index) => {
+            const selected = index === locationColorIndex(colorLocation.display_color_index);
+            const label = t(`locations.color.names.${name}`);
+            return <button
+              key={name}
+              type="button"
+              className="mova-location-palette__swatch"
+              data-location-color={index}
+              aria-label={label}
+              aria-pressed={selected}
+              title={label}
+              disabled={colorBusy}
+              onClick={() => void saveColor(index)}
+            >{selected && <span><Icon name="check" size={16} /></span>}</button>;
+          })}
+        </div>
+        {colorBusy && <p role="status">{t('locations.color.saving')}</p>}
+        {colorError && <p role="alert">{t('locations.color.error')}</p>}
+      </>}
+    </Sheet>
     <Sheet open={Boolean(statusLocation)} title={statusLocation?.is_active ? t('locations.disableTitle') : t('locations.enableTitle')} closeLabel={t('settings.cancel')} onClose={() => { if (!statusBusy) setStatusLocation(null); }}>
       <div className="mova-form-stack mova-location-status-sheet">
         {statusLocation?.is_active ? <>

@@ -129,17 +129,19 @@ export type OverviewWindow = {
   autopilot_sent: number; autopilot_rebooked: number; concierge_conversations: number; concierge_handed: number;
 };
 
+export type StylistAccountName = { first_name?: string | null; last_name?: string | null };
+
 export type Overview = {
   current: OverviewWindow;
   prior: OverviewWindow;
   weekly_active: { week: string; stylists: number }[];
-  top_stylists: { business_id: string; bid: number; name: string; business_name: string; completed: number; processed_minor: number }[];
-  needs_nudge: { quiet: number; items: { business_id: string; bid: number; name: string; business_name: string; reason: 'quiet' | 'stripe_restricted' | 'published_no_bookings' }[] };
+  top_stylists: (StylistAccountName & { business_id: string; bid: number; name: string; business_name: string; completed: number; processed_minor: number })[];
+  needs_nudge: { quiet: number; items: (StylistAccountName & { business_id: string; bid: number; name: string; business_name: string; reason: 'quiet' | 'stripe_restricted' | 'published_no_bookings' })[] };
   language: { en_us: number; es_us: number };
 };
 
 export type StylistStatusKey = 'active' | 'onboarding' | 'quiet' | 'suspended';
-export type StylistRow = {
+export type StylistRow = StylistAccountName & {
   id: string; bid: number; name: string; business_name: string; handle: string | null;
   status_key: StylistStatusKey; stripe_status: string; plan_name: string; fee_bps: number | null;
   done_30d: number; last_booking_at: string | null;
@@ -150,7 +152,7 @@ export type StylistList = {
   counts: { all: number; active: number; onboarding: number; quiet: number; restricted: number; suspended: number };
 };
 
-export type StylistDetail = {
+export type StylistDetail = StylistAccountName & {
   business: { id: string; bid: number; name: string; status: string; created_at: string };
   profile: { display_name: string; handle: string; is_published: boolean; published_at: string | null; preferred_locale: string; has_photo: boolean } | null;
   owner_email: string | null;

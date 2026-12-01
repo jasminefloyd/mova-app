@@ -7,7 +7,7 @@ import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { PlanGate } from '../billing/PlanGate';
 import { GoogleActionError, type CalendarStatus, type GoogleCalendar } from '../google/googleApi';
 import { invokeFn } from './connections-api';
-import { AccountCard, UsesCard } from './ConnectionsUi';
+import { AccountCard, DisconnectSheet, UsesCard } from './ConnectionsUi';
 import { ConnectionShell } from './ConnectionsPage';
 
 export function GoogleCalendarConnectionPage() {
@@ -20,6 +20,7 @@ export function GoogleCalendarConnectionPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState(() => params.get('google') === 'connect_error' ? t('google.account.connectError') : '');
   const [notice, setNotice] = useState(() => params.get('google') === 'connected' ? t('google.calendar.started') : '');
 
@@ -56,6 +57,13 @@ export function GoogleCalendarConnectionPage() {
     const previous = state;
     setState({ ...state, settings: { ...state.settings, location_ids: next } });
     if (!await call({ action: 'save-settings', location_ids: next }, t('calendarSync.locationsSaved'))) setState(previous);
+  };
+
+  const disconnect = async () => {
+    if (await call({ action: 'disconnect' }, t('google.account.disconnected'))) {
+      setConfirmOpen(false);
+      await load();
+    }
   };
 
   const google = state?.google ?? null;
@@ -97,15 +105,20 @@ export function GoogleCalendarConnectionPage() {
             <Button variant="secondary" className="mova-conn-full" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect'))}>
               {t(google?.calendar_dedicated ? 'google.calendar.reconnect' : 'google.calendar.moveToDedicated')}
             </Button>
-            <p className="mova-conn-foot">{t('connections.googleCalendar.footnoteStart')} <Link to={operatorUrl(businessId, 'settings/connections/google')}>{t('connections.names.google')}</Link>.</p>
+            {google?.has_business_scope && <p className="mova-conn-foot">{t('connections.googleCalendar.footnoteStart')} <Link to={operatorUrl(businessId, 'settings/connections/google')}>{t('connections.names.google')}</Link>.</p>}
             {google?.calendar_enabled
               ? <Button variant="secondary" className="mova-conn-full" disabled={busy} onClick={() => void toggleSync(false)}>{t('google.calendar.stop')}</Button>
               : <Button className="mova-conn-full" disabled={busy} onClick={() => void toggleSync(true)}>{t('google.calendar.turnOn')}</Button>}
           </>}
         </PlanGate>}
+      {!identityLoading && !loading && !loadError && connected && !google.has_business_scope && (
+        <Button variant="secondary" className="mova-conn-danger mova-conn-full" disabled={busy} onClick={() => setConfirmOpen(true)}>{t('google.account.disconnect')}</Button>
+      )}
       {error && <p role="alert" className="mova-conn-message is-error">{error}</p>}
       {notice && <p role="status" className="mova-conn-message">{notice}</p>}
     </div>
+    <DisconnectSheet open={confirmOpen} title={t('connections.google.disconnectTitle')} body={t('connections.googleCalendar.disconnectBody')} confirm={t('google.account.disconnect')}
+      busy={busy} onClose={() => setConfirmOpen(false)} onConfirm={() => void disconnect()} />
   </ConnectionShell>;
 }
 

@@ -178,10 +178,9 @@ test('New appointment allows adding and removing services and checks the full sl
   await expect(page.getByRole('list', { name: 'Selected services' }).getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('listitem').filter({ hasText: 'Trim' })).toContainText('25 min');
   await expect(page.getByRole('status').filter({ hasText: 'is free' })).toContainText('12:05');
-  const locationArrow = location.locator('..').locator('.mova-icon');
-  const bounds = await location.boundingBox();
-  const arrow = await locationArrow.boundingBox();
-  expect(bounds!.x + bounds!.width - (arrow!.x + arrow!.width)).toBeGreaterThanOrEqual(12);
+  await expect(location).toHaveCSS('background-image', /data:image\/svg\+xml/);
+  await expect(location).toHaveCSS('background-position', /16px/);
+  await expect(location).toHaveCSS('padding-inline-end', '40px');
 
   await page.getByRole('button', { name: 'Book appointment' }).click();
   await expect(page).toHaveURL(/\/BID-1\/calendar$/);
@@ -217,6 +216,17 @@ test('TC-SCR-19A-01 New location requires a type of place and working hours', as
   await page.goto('/BID-1/settings/locations/new');
   await expect(page.getByRole('heading', { level: 1, name: 'Where else do you work?' })).toBeVisible();
   const placeType = page.getByRole('combobox', { name: 'Type of place' });
+  await expect(placeType).toHaveCSS('appearance', 'none');
+  await expect(placeType).toHaveCSS('background-image', /data:image\/svg\+xml/);
+  await expect(placeType).toHaveCSS('background-position', /16px/);
+  await expect(placeType).toHaveCSS('padding-inline-end', '40px');
+  const buffer = page.getByRole('combobox', { name: 'Buffer', exact: true });
+  await expect(buffer).toHaveCSS('background-position', /12px/);
+  await expect(buffer).toHaveCSS('padding-inline-end', '32px');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(placeType).toHaveCSS('appearance', 'auto');
+  await expect(placeType).toHaveCSS('background-image', 'none');
+  await page.emulateMedia({ forcedColors: 'none' });
   await expect(placeType).toHaveValue('');
   await expect(placeType.locator('option')).toHaveText(['Choose a type of place', 'Suite rental', 'Booth rental', 'Salon', 'Home studio', 'I travel to clients']);
   await expect(page.getByRole('button', { name: 'Tuesday' })).toHaveAttribute('aria-pressed', 'false');
@@ -277,8 +287,145 @@ for (const width of [320, 430]) {
       hours: [{ weekday: 2, opens_at: '09:00', closes_at: '17:00' }],
       policies: { lead_time_minutes: 60, booking_horizon_days: 28, buffer_after_minutes: 10 },
     });
+    expect(sent[0]?.body).not.toHaveProperty('display_color_index');
   });
 }
+
+test('Location color picker saves one location and uses the same swatch on the calendar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openOperatorPage(page, '/');
+  const otherId = 'e2500000-0000-4000-8000-000000000051';
+  const locations = [
+    { id: locationId, name: 'Studio 9 Suites', display_color_index: 0 },
+    { id: otherId, name: 'Midtown Salon', display_color_index: 1 },
+  ].map((location) => ({
+    ...location, is_active: true, location_type: 'suite', booking_mode: 'instant',
+    calendar_ownership: 'mova', payment_collector: 'artist', time_zone: 'America/New_York',
+  }));
+  let writes = 0;
+  await page.route('**/rest/v1/mova_locations?*', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({
+      status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, PATCH, OPTIONS', 'Access-Control-Allow-Headers': '*' },
+    });
+    if (route.request().method() === 'PATCH') {
+      const params = new URL(route.request().url()).searchParams;
+      expect(params.get('id')).toBe(`eq.${otherId}`);
+      expect(params.get('artist_business_id')).toBe(`eq.${businessId}`);
+      expect(route.request().postDataJSON()).toEqual({ display_color_index: 2 });
+      if (++writes === 1) return route.fulfill({ status: 500, headers: cors, json: { message: 'Temporary failure' } });
+      locations[1]!.display_color_index = 2;
+      return route.fulfill({ headers: cors, json: { id: otherId } });
+    }
+    return route.fulfill({ headers: cors, json: locations });
+  });
+  await rows(page, 'mova_location_hours', []);
+  await rows(page, 'mova_appointments', [{
+    id: 'color-appointment', appointment_number: 57, location_id: otherId,
+    client_name: 'Simone A.', service_name_snapshot: 'Silk press', status: 'confirmed',
+    starts_at: '2026-11-30T16:00:00.000Z', ends_at: '2026-11-30T17:30:00.000Z',
+  }]);
+  await rows(page, 'mova_appointment_services', []);
+  await rows(page, 'mova_availability_blocks', []);
+  await page.goto('/BID-1/settings/locations');
+
+  await page.getByRole('button', { name: 'Change color for Midtown Salon. Current color: Peach' }).click();
+  const picker = page.getByRole('dialog', { name: 'Location color' });
+  const swatches = picker.getByRole('group', { name: 'Midtown Salon' }).getByRole('button');
+  await expect(swatches).toHaveCount(8);
+  await expect(picker.getByRole('button', { name: 'Peach' })).toHaveAttribute('aria-pressed', 'true');
+  const backgrounds = await swatches.evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).backgroundColor));
+  expect(new Set(backgrounds).size).toBe(8);
+  const teal = picker.getByRole('button', { name: 'Teal' });
+  await teal.click();
+  await expect(picker.getByRole('alert')).toHaveText('Couldn’t save the color. Try again.');
+  await expect(picker.getByRole('button', { name: 'Peach' })).toHaveAttribute('aria-pressed', 'true');
+  await teal.click();
+  await expect(picker).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Change color for Midtown Salon. Current color: Teal' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Change color for Studio 9 Suites. Current color: Hunter green' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Midtown Salon', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Change color for Midtown Salon. Current color: Teal' })).toBeVisible();
+  await page.goto('/BID-1/calendar?day=2026-11-30');
+  await expect(page.getByRole('button', { name: 'Midtown Salon' }).locator('[data-location-color]')).toHaveCSS('background-color', backgrounds[2]!);
+  await expect(page.getByRole('link', { name: /Silk press, Simone A./ })).toHaveCSS('background-color', backgrounds[2]!);
+});
+
+test('TC-SCR-19-01 booking switch works on collapsed locations and respects booking closeout', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openOperatorPage(page, '/');
+  const salonId = 'e2500000-0000-4000-8000-000000000051';
+  const locations = [
+    { id: locationId, name: 'Studio 9 Suites' },
+    { id: salonId, name: 'Midtown Salon' },
+  ].map((location) => ({
+    ...location, is_active: true, location_type: 'suite', booking_mode: 'instant',
+    payment_collector: 'artist', time_zone: 'America/New_York', display_color_index: 0,
+  }));
+  let openBookings = 1;
+  const changes: boolean[] = [];
+  await page.route('**/rest/v1/mova_locations?*', (route) => route.fulfill({ headers: cors, json: locations }));
+  await rows(page, 'mova_location_hours', [{ weekday: 1, opens_at: '09:00:00', closes_at: '17:00:00' }]);
+  await page.route('**/rest/v1/mova_appointments?*', (route) => {
+    if (route.request().method() !== 'HEAD') return route.fallback();
+    expect(new URL(route.request().url()).searchParams.get('location_id')).toBe(`eq.${salonId}`);
+    return route.fulfill({ headers: { ...cors, 'Access-Control-Expose-Headers': 'Content-Range', 'Content-Range': `*/${openBookings}` } });
+  });
+  await page.route('**/rest/v1/rpc/mova_set_location_active', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const update = route.request().postDataJSON();
+    expect(update.p_artist_business_id).toBe(businessId);
+    expect(update.p_location_id).toBe(salonId);
+    changes.push(update.p_is_active);
+    locations[1]!.is_active = update.p_is_active;
+    return route.fulfill({ headers: cors, json: { is_active: update.p_is_active, open_bookings: 0 } });
+  });
+
+  await page.goto('/BID-1/settings/locations');
+  const booking = page.getByRole('switch', { name: 'Booking at Midtown Salon' });
+  const track = page.locator('input[aria-label="Booking at Midtown Salon"] + .mova-toggle__track');
+  const salonHeading = page.getByRole('button', { name: 'Midtown Salon', exact: true });
+  await expect(salonHeading).toHaveAttribute('aria-expanded', 'false');
+  await expect(booking).toBeChecked();
+  await expect(track).toHaveCSS('background-color', 'rgb(24, 57, 47)');
+
+  await booking.press('Space');
+  const disable = page.getByRole('dialog', { name: 'Turn off bookings here?' });
+  await expect(disable.getByText('1 open booking still needs to be closed out.')).toBeVisible();
+  await expect(disable.getByRole('button', { name: 'Turn off booking', exact: true })).toHaveCount(0);
+  await disable.getByRole('button', { name: 'Cancel' }).click();
+  await expect(booking).toBeFocused();
+  await expect(booking).toBeChecked();
+  expect(changes).toEqual([]);
+
+  openBookings = 0;
+  await booking.press('Space');
+  await disable.getByRole('button', { name: 'Turn off booking', exact: true }).click();
+  await expect(disable).toBeHidden();
+  await expect(booking).toBeFocused();
+  await expect(booking).not.toBeChecked();
+  await expect(track).toHaveCSS('background-color', 'rgb(200, 207, 197)');
+
+  await page.reload();
+  await expect(booking).not.toBeChecked();
+  await track.click();
+  const enable = page.getByRole('dialog', { name: 'Turn bookings back on?' });
+  await enable.getByRole('button', { name: 'Turn booking on' }).click();
+  await expect(booking).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Booking at Studio 9 Suites' })).toBeChecked();
+  expect(changes).toEqual([false, true]);
+
+  await salonHeading.click();
+  const edit = page.getByRole('button', { name: 'Edit hours & rules' });
+  const footer = page.locator('.mova-location-card__actions');
+  const [editBounds, footerBounds] = await Promise.all([edit.boundingBox(), footer.boundingBox()]);
+  expect(editBounds!.x + editBounds!.width).toBeCloseTo(footerBounds!.x + footerBounds!.width, 0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await edit.click();
+  await expect(page).toHaveURL(new RegExp(`/settings/locations/new\\?location_id=${salonId}$`));
+});
 
 test('TC-SCR-37-01 Reports exposes Money and keeps its compact design and marketing links', async ({ page }) => {
   await openOperatorPage(page, '/');

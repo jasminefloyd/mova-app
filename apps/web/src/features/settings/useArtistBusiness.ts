@@ -7,7 +7,6 @@ export function useArtistBusiness() {
     try { return createMovaSupabaseClient(); } catch { return null; }
   }, []);
   const [businessId, setBusinessId] = useState<string | null>(null);
-  const [businessDisplayId, setBusinessDisplayId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     if (!client) { setLoading(false); return; }
@@ -26,15 +25,14 @@ export function useArtistBusiness() {
           setBusinessId(data.artist_business_id);
           if (business?.business_number) {
             const routeId = displayId('BID', business.business_number);
-            setBusinessDisplayId(routeId);
             window.sessionStorage.setItem('mova_active_artist_business_id', data.artist_business_id);
             window.sessionStorage.setItem('mova_active_artist_business_display_id', routeId);
           }
           setLoading(false);
         }
-      } else if (active) { setBusinessId(null); setBusinessDisplayId(null); setLoading(false); }
+      } else if (active) { setBusinessId(null); setLoading(false); }
     })();
     return () => { active = false; };
   }, [client]);
-  return { client, businessId, businessDisplayId, loading };
+  return { client, businessId, loading };
 }

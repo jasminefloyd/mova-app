@@ -32,7 +32,7 @@ export function ArtistPage({ section }: { section: Section }) {
 export function SettingsPage() {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const { client, businessId, businessDisplayId } = useArtistBusiness();
+  const { client, businessId } = useArtistBusiness();
   const [profile, setProfile] = useState<SettingsProfile | null>(null);
   const [serviceCount, setServiceCount] = useState<number|null>(null);
   const [locationCount, setLocationCount] = useState<number|null>(null);
@@ -124,7 +124,6 @@ export function SettingsPage() {
       <span>
         <strong>{profile?.display_name ?? t('settings.profile')}</strong>
         {showcaseStatus && <small>{currentPlanName ? t('settings.planAndShowcase', { plan: currentPlanName, status: showcaseStatus }) : showcaseStatus}</small>}
-        {businessDisplayId && <small>{businessDisplayId.replace('-', ' ')}</small>}
       </span>
     </Card>
     <div className="mova-settings-actions">{profile?.is_published

@@ -187,7 +187,7 @@ export default function AdminStylistDetailPage() {
   const d = detail.data;
 
   const displayName = d.profile?.display_name ?? d.business.name;
-  const firstName = displayName.split(/\s+/)[0] ?? displayName;
+  const firstName = d.first_name ?? (displayName.split(/\s+/)[0] || displayName);
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/admin/stylists">Stylists</Link><span aria-hidden="true">›</span><span aria-current="page">BID-{d.business.bid}</span></nav>
@@ -241,6 +241,8 @@ export default function AdminStylistDetailPage() {
         <div className="stack">
           <Card title="Account">
             <dl className="kv">
+              <dt>First name</dt><dd>{d.first_name ?? '—'}</dd>
+              <dt>Last name</dt><dd>{d.last_name ?? '—'}</dd>
               <dt>Plan</dt><dd>{d.plan.name}</dd>
               <dt>Language</dt><dd>{d.profile?.preferred_locale === 'es-US' ? 'Spanish' : 'English'}</dd>
               <dt>Locations</dt><dd>{formatCount(d.metrics.locations)}</dd>

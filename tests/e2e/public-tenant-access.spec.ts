@@ -179,6 +179,8 @@ test('booking a public look preselects all linked services and keeps compact dep
   await summary.getByRole('button', { name: 'Change' }).click();
 
   const add = summary.getByRole('combobox', { name: 'Add a service' });
+  await expect(add).toHaveCSS('background-image', /data:image\/svg\+xml/);
+  await expect(add).toHaveCSS('padding-inline-end', '40px');
   await expect(add.getByRole('option', { name: /Style and finish/ })).toHaveCount(0);
   await summary.getByRole('button', { name: 'Remove Style and finish' }).click();
   await expect(add).toBeFocused();

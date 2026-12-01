@@ -57,8 +57,8 @@
     "salonCollects": "El salón cobra",
     "instantBookingShort": "reserva instantánea",
     "requestToBookShort": "solicitud de reserva",
-    "overridePrice": "Precio para esta ubicación (USD, opcional)",
-    "overrideDuration": "Duración para esta ubicación (minutos, opcional)",
+    "overridePrice": "Precio para esta ubicación (opcional)",
+    "overrideDuration": "Duración para esta ubicación (opcional)",
     "save": "Guardar",
     "saveService": "Guardar servicio",
     "cancel": "Cancelar",
@@ -134,6 +134,8 @@
       "social": "Cada enlace debe empezar con https://.",
       "summary": "Revisa los datos de contacto marcados y guarda de nuevo."
     },
+    "stylistNamesPrivate": "Tu nombre es visible para ti y para los administradores de Mova. Tus clientes ven tu nombre público.",
+    "stylistNamesLoadError": "No pudimos cargar tu nombre. Inténtalo de nuevo.",
     "nameClientsSee": "Nombre que ven tus clientes",
     "handlePrefix": "mova-beauty.co/a/",
     "handleWarning": "Si lo cambias, dejarán de funcionar los enlaces y códigos QR que ya compartiste.",
@@ -301,7 +303,6 @@
       "profileLabel": "Perfil",
       "noLocations": "No encontramos perfiles de negocio en esta cuenta de Google.",
       "permissionNeeded": "Conecta tu perfil de negocio para usar tu ficha y tus reseñas.",
-      "grantPermission": "Permitir Business Profile",
       "listingLink": "Ficha y servicios",
       "listingNever": "Aún no sincronizado",
       "synced": "Sincronizado {{time}}",
@@ -1067,8 +1068,18 @@
     "board": {
       "dueIn_one": "Pendiente en {{count}} día",
       "dueIn_other": "Pendiente en {{count}} días",
-      "sendsTomorrow": "Se envía mañana",
-      "sendsToday": "Se envía hoy",
+      "pipelineHowTitle": "¿Cómo funciona el seguimiento de reservas?",
+      "pipelineHow": "Mova estima quién debe volver según sus visitas y registra recordatorios y nuevas reservas.",
+      "upcomingFilter": "Próximos recordatorios",
+      "ranges": { "24h": "24 horas", "3d": "3 días", "7d": "7 días", "14d": "14 días", "28plus": "28+ días" },
+      "broadRange": "Incluye fechas a más de 28 días.",
+      "overdueGroup": "Vencidos",
+      "pastDue": "Vencido",
+      "dueTomorrow": "Vence mañana",
+      "dueToday": "Vence hoy",
+      "noUpcomingInRange": "No vencen recordatorios en este período.",
+      "showMore": "Ver más",
+      "showMoreGroup": "Ver más en {{group}}",
       "overdue_one": "{{count}} día de retraso",
       "overdue_other": "{{count}} días de retraso",
       "remindersMonth": "Recordatorios este mes",
@@ -2173,6 +2184,22 @@
     "linkCopied": "Enlace del calendario copiado. Guárdalo en privado."
   },
   "locations": {
+    "color": {
+      "title": "Color del local",
+      "change": "Cambiar el color de {{name}}. Color actual: {{color}}",
+      "saving": "Guardando el color…",
+      "error": "No se pudo guardar el color. Inténtalo de nuevo.",
+      "names": {
+        "hunter": "Verde bosque",
+        "peach": "Durazno",
+        "teal": "Verde azulado",
+        "sage": "Verde salvia",
+        "clay": "Terracota",
+        "ochre": "Ocre",
+        "slateBlue": "Azul pizarra",
+        "plum": "Ciruela"
+      }
+    },
     "title": "Ubicaciones y horarios",
     "loading": "Cargando tus ubicaciones…",
     "identityError": "Inicia sesión para administrar las ubicaciones.",
@@ -2218,8 +2245,8 @@
       "artist": "Profesional",
       "salon": "Salón"
     },
-    "disableBooking": "Desactivar reservas",
-    "enableBooking": "Activar reservas",
+    "bookingSwitch": "Reservas",
+    "bookingSwitchFor": "Reservas en {{name}}",
     "disableTitle": "¿Desactivar las reservas aquí?",
     "enableTitle": "¿Volver a activar las reservas?",
     "disableIntro": "Las clientas ya no podrán reservar en {{name}}. Primero debes cerrar todas las citas abiertas de esta ubicación.",
@@ -2440,7 +2467,6 @@
       "error": "No pudimos crear tu cuenta. Revisa tus datos e inténtalo de nuevo.",
       "firstName": "Nombre",
       "lastName": "Apellido",
-      "namesPrivate": "Solo tú ves tu nombre. Tus clientes ven tu nombre público y tu enlace.",
       "nameRequired": "Escribe tu nombre y apellido.",
       "freeTitleTrial": "30 días de AI + Growth, gratis"
     },
@@ -3752,6 +3778,7 @@
       "syncHint": "Citas nuevas y cambios, en más o menos un minuto",
       "eventDetails": "Qué aparece en el evento",
       "eventDetailsHint": "Muestra el primer servicio, el lugar, el estado de la cita, el tipo de cliente, el estado del depósito y un enlace a la cita.",
+      "disconnectBody": "Al desconectar, se detiene la sincronización y Mova pierde el acceso a tu Calendario de Google.",
       "clientName": "+ nombre del cliente",
       "locations": "Ubicaciones incluidas",
       "footnoteStart": "Al detener la sincronización, tu ficha y tus reseñas de Google siguen conectadas. Para quitar Google por completo, usa"

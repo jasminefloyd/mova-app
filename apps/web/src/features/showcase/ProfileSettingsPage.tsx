@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Button, Chip, ErrorState, Icon, ScreenHeader, TextArea, TextField } from '../../components';
 import { operatorUrl } from '../../app/operator-url';
+import { StylistNameFields, emptyStylistName, loadStylistName, stylistNamePayload, type StylistName } from '../settings/StylistNameFields';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { usePlan } from '../billing/PlanProvider';
 import { isLocked } from '../billing/plan-api';
@@ -15,7 +16,7 @@ type Looks = { total: number; shown: number; thumbs: string[] };
 type ProfileService = { id: string; name: string; duration_minutes: number; base_price_minor: number; deposit_type: string; deposit_value: number };
 type SocialKey = 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'youtube';
 const SOCIAL_KEYS: SocialKey[] = ['instagram', 'facebook', 'linkedin', 'tiktok', 'youtube'];
-type Draft = { displayName: string; handle: string; bio: string; specialties: string[]; phone: string; email: string; website: string; social: Record<SocialKey, string> };
+type Draft = { name: StylistName; displayName: string; handle: string; bio: string; specialties: string[]; phone: string; email: string; website: string; social: Record<SocialKey, string> };
 type ContactDraft = Pick<Draft, 'phone' | 'email' | 'website' | 'social'>;
 type ContactErrorKey = 'phone' | 'email' | 'website' | 'social';
 
@@ -93,7 +94,8 @@ export function ProfileSettingsPage() {
   const [credit, setCredit] = useState<CoverCredit | null>(null);
   const [looks, setLooks] = useState<Looks | null>(null);
   const [services, setServices] = useState<ProfileService[]>([]);
-  const [draft, setDraft] = useState<Draft>({ displayName: '', handle: '', bio: '', specialties: [], ...contactFromProfile(null) });
+  const [savedName, setSavedName] = useState(emptyStylistName);
+  const [draft, setDraft] = useState<Draft>({ name: emptyStylistName, displayName: '', handle: '', bio: '', specialties: [], ...contactFromProfile(null) });
   const [photo, setPhoto] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -108,15 +110,17 @@ export function ProfileSettingsPage() {
   const load = useCallback(async () => {
     if (!client || !businessId) return;
     setLoadError(false);
-    const [{ data, error }, items, serviceResult] = await Promise.all([
+    const [{ data, error }, items, serviceResult, name] = await Promise.all([
       client.from('mova_artist_profiles').select('display_name,bio,specialties,handle,preferred_locale,profile_photo_path,cover_photo_path,cover_source,cover_image_url,cover_credit_name,cover_credit_url,cover_unsplash_url,contact_phone,contact_email,website_url,social_links').eq('artist_business_id', businessId).maybeSingle(),
       client.from('mova_portfolio_items').select('media_path,is_published,sort_order').eq('artist_business_id', businessId).order('sort_order'),
       client.from('mova_services').select('id,name,duration_minutes,base_price_minor,deposit_type,deposit_value').eq('artist_business_id', businessId).eq('status', 'active').order('created_at'),
+      client.auth.getSession().then(({ data: { session } }) => session ? loadStylistName(client, session.user) : null).catch(() => null),
     ]);
-    if (error || serviceResult.error != null || !data) { setLoadError(true); return; }
+    if (error || serviceResult.error != null || !data || !name) { setLoadError(true); return; }
     const value = data as Profile;
     setProfile(value);
-    setDraft({ displayName: value.display_name, handle: value.handle, bio: value.bio ?? '', specialties: value.specialties ?? [], ...contactFromProfile(value) });
+    setSavedName(name);
+    setDraft({ name, displayName: value.display_name, handle: value.handle, bio: value.bio ?? '', specialties: value.specialties ?? [], ...contactFromProfile(value) });
     const rows = (items.data ?? []) as { media_path: string; is_published: boolean }[];
     setServices((serviceResult.data ?? []) as ProfileService[]);
     const [photoSigned, coverSigned, ...thumbs] = await Promise.all([
@@ -140,8 +144,8 @@ export function ProfileSettingsPage() {
   const full = draft.specialties.length >= SPECIALTY_LIMIT;
   const contactChanged = JSON.stringify(contactDraft(draft)) !== JSON.stringify(contactFromProfile(profile));
   const dirty = Boolean(profile) && (photo !== null || cover !== null || draft.displayName !== profile?.display_name || draft.handle !== profile?.handle
-    || draft.bio !== (profile?.bio ?? '') || !sameList(draft.specialties, profile?.specialties ?? []) || contactChanged);
-  const valid = draft.displayName.trim().length > 0 && HANDLE_PATTERN.test(draft.handle) && draft.specialties.length >= 1 && draft.bio.length <= BIO_LIMIT && contactProblem(contactDraft(draft)) === null;
+    || draft.bio !== (profile?.bio ?? '') || !sameList(draft.specialties, profile?.specialties ?? []) || contactChanged || draft.name.firstName.trim() !== savedName.firstName || draft.name.lastName.trim() !== savedName.lastName);
+  const valid = Boolean(draft.name.firstName.trim() && draft.name.lastName.trim()) && draft.displayName.trim().length > 0 && HANDLE_PATTERN.test(draft.handle) && draft.specialties.length >= 1 && draft.bio.length <= BIO_LIMIT && contactProblem(contactDraft(draft)) === null;
 
   const edit = (patch: Partial<Draft>) => { setSaved(false); setDraft((old) => ({ ...old, ...patch })); };
   const toggleSpecialty = (item: string) => {
@@ -167,25 +171,19 @@ export function ProfileSettingsPage() {
     if (!client || !businessId || !profile || !dirty || !valid) return;
     setBusy(true); setSaveError(''); setHandleError(null); setContactError(null); setSaved(false);
     try {
-      // Handle changes go through the 0038 function, which keeps the reserved-handle and uniqueness checks.
-      const { error } = await client.rpc('mova_update_artist_profile', {
+      const social = Object.fromEntries(SOCIAL_KEYS.map((key) => [key, draft.social[key].trim()]).filter(([, value]) => value)) as Record<string, string>;
+      const { error } = await client.rpc('mova_update_artist_profile_with_names', {
         p_artist_business_id: businessId, p_display_name: draft.displayName.trim(), p_handle: draft.handle,
         p_specialties: draft.specialties, p_bio: draft.bio, p_preferred_locale: profile.preferred_locale,
+        ...stylistNamePayload(draft.name),
+        p_contact: { phone: draft.phone.trim(), email: draft.email.trim(), website: draft.website.trim(), social },
       });
       if (error) {
-        const key = handleErrorKey(error.message);
-        if (key) { setHandleError(key); return; }
+        const handleKey = handleErrorKey(error.message);
+        if (handleKey) { setHandleError(handleKey); return; }
+        const contactKey = contactErrorKey(error.message);
+        if (contactKey) { setContactError(contactKey); return; }
         throw error;
-      }
-      const social = Object.fromEntries(SOCIAL_KEYS.map((key) => [key, draft.social[key].trim()]).filter(([, value]) => value)) as Record<string, string>;
-      const { error: contactRequestError } = await client.rpc('mova_update_artist_contact', {
-        p_artist_business_id: businessId, p_contact_phone: draft.phone.trim(), p_contact_email: draft.email.trim(),
-        p_website_url: draft.website.trim(), p_social_links: social,
-      });
-      if (contactRequestError) {
-        const key = contactErrorKey(contactRequestError.message);
-        if (key) { setContactError(key); return; }
-        throw contactRequestError;
       }
       if (photo) await upload(photo, 'profile');
       if (cover) await upload(cover, 'cover');
@@ -227,6 +225,7 @@ export function ProfileSettingsPage() {
         {credit && !coverPreview && <CoverPhotoCredit {...credit} />}
       </section>
 
+      <StylistNameFields name={draft.name} onChange={(name) => edit({ name })} />
       <TextField label={t('settings.nameClientsSee')} required maxLength={80} value={draft.displayName} onChange={(event) => edit({ displayName: event.currentTarget.value })} />
 
       <label className="mova-field mova-profile-edit__handle">

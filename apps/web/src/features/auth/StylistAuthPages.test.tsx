@@ -50,7 +50,7 @@ describe('stylist sign-up (/signup, W8)', () => {
     expect(markup).toContain('Last name');
     expect(markup).toContain('autoComplete="given-name"');
     expect(markup).toContain('autoComplete="family-name"');
-    expect(markup).toContain('Only you see your name.');
+    expect(markup).toContain('Your name is visible to you and Mova admins. Clients see your public display name.');
     expect(markup).not.toContain('type="password"');
     expect(markup).not.toContain('name="stylist-signup-language"');
     expect(markup).not.toContain('Español (US)');

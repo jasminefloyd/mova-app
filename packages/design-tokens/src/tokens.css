@@ -24,6 +24,8 @@
   --status-pending-bg: #F3E3D6; --status-pending-border: #C98F66; --status-pending-fg: #18392F;
   /* locations (always paired with the location name) */
   --location-1: #264E3E; --location-2: #C98F66;
+  --location-teal: #2B716D; --location-clay: #A45143; --location-ochre: #C8A657;
+  --location-slate-blue: #536B91; --location-plum: #765474;
   --wallet-button: #111111; /* placeholder for official provider artwork */
 
   /* type */

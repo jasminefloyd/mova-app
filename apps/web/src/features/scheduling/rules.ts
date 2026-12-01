@@ -66,7 +66,7 @@ export function validateNewLocation(draft: NewLocationDraft): FieldErrors<NewLoc
 
 // Body for the existing location-save function. Request-to-book means the salon keeps its own book,
 // which the data model stores as external calendar ownership (the database only allows external with request).
-export function locationSavePayload(draft: NewLocationDraft, displayColorIndex: number) {
+export function locationSavePayload(draft: NewLocationDraft, displayColorIndex?: number) {
   if (!draft.kind) throw new Error('LOCATION_KIND_REQUIRED');
   return {
     name: draft.name.trim(),
@@ -76,7 +76,7 @@ export function locationSavePayload(draft: NewLocationDraft, displayColorIndex: 
     payment_collector: draft.collector,
     time_zone: draft.timeZone,
     address: { street: draft.address.trim() },
-    display_color_index: displayColorIndex,
+    ...(displayColorIndex === undefined ? {} : { display_color_index: displayColorIndex }),
     hours: [...draft.weekdays].sort((a, b) => a - b).map((weekday) => {
       const hours = draft.opens !== undefined || draft.closes !== undefined
         ? { opens: draft.opens ?? '', closes: draft.closes ?? '' }

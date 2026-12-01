@@ -30,7 +30,7 @@ export type BusyRow = { location_id: string; starts_at: string; ends_at: string 
 // Active locations, services and their location overrides for a business. Used by New appointment and Block time.
 export async function loadBookingOptions(client: MovaClient, businessId: string) {
   const [locations, services, links] = await Promise.all([
-    client.from('mova_locations').select('id,name,time_zone,display_color_index,location_type,booking_mode').eq('artist_business_id', businessId).eq('is_active', true).order('display_color_index').order('name'),
+    client.from('mova_locations').select('id,name,time_zone,display_color_index,location_type,booking_mode').eq('artist_business_id', businessId).eq('is_active', true).order('created_at').order('name'),
     client.from('mova_services').select('id,name,duration_minutes,buffer_minutes,base_price_minor,location_assignment_mode').eq('artist_business_id', businessId).eq('status', 'active').order('name'),
     client.from('mova_service_locations').select('service_id,location_id,price_minor_override,duration_minutes_override').eq('artist_business_id', businessId),
   ]);

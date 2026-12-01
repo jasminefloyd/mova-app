@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, ScreenHeader, Toggle } from '../../components';
 import { operatorUrl } from '../../app/operator-url';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
+import { GoogleConnectScreen } from '../google/GoogleConnectPage';
 import { GoogleActionError, relativeTime, type CalendarStatus, type GoogleLocation, type ListingStatus } from '../google/googleApi';
 import { googleCalendarPill, invokeFn, type ConnectionPill } from './connections-api';
 import { AccountCard, ConnectionLogo, DisconnectSheet, LinkRow, StatusPill, UsesCard } from './ConnectionsUi';
@@ -38,12 +39,12 @@ export function GoogleConnectionPage() {
     try {
       const next = await invokeFn<CalendarStatus>(client, businessId, 'calendar-google-connect', { action: 'status' });
       setStatus(next);
-      if (next.google?.status !== 'active') return;
+      if (next.google?.status !== 'active' || !next.google.has_business_scope) return;
       const [listingNext, reviewsNext, eventsNext, locationsNext, calendarsNext] = await Promise.all([
         invokeFn<ListingStatus>(client, businessId, 'google-business-sync', { action: 'status' }).catch(() => null),
         invokeFn<Reviews>(client, businessId, 'review-management', { action: 'get' }).catch(() => null),
         invokeFn<{ events: Events }>(client, businessId, 'messaging-settings', { action: 'status' }).then((data) => data.events).catch(() => null),
-        next.google.has_business_scope ? invokeFn<{ locations: GoogleLocation[] }>(client, businessId, 'calendar-google-connect', { action: 'locations' }).then((data) => data.locations).catch(() => []) : Promise.resolve([]),
+        invokeFn<{ locations: GoogleLocation[] }>(client, businessId, 'calendar-google-connect', { action: 'locations' }).then((data) => data.locations).catch(() => []),
         next.google.calendar_enabled ? invokeFn<{ calendars: Array<{ id: string; summary: string }> }>(client, businessId, 'calendar-google-connect', { action: 'calendars' }).then((data) => data.calendars).catch(() => []) : Promise.resolve([]),
       ]);
       setListing(listingNext); setReviews(reviewsNext); setEvents(eventsNext); setLocations(locationsNext);
@@ -66,7 +67,7 @@ export function GoogleConnectionPage() {
   };
 
   const google = status?.google ?? null;
-  const connected = google?.status === 'active';
+  const connected = google?.status === 'active' && google.has_business_scope;
   const businessOn = Boolean(google?.business_profile_enabled && google?.has_business_scope);
   const importOn = reviews?.settings?.google_import_enabled !== false;
   const googleReviews = reviews?.google_reviews ?? [];
@@ -76,17 +77,17 @@ export function GoogleConnectionPage() {
   const calendarPill: ConnectionPill = googleCalendarPill(status);
   const date = google ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { month: 'short', day: 'numeric' }).format(new Date(google.connected_at)) : '';
 
+  if (!identityLoading && !loading && !loadError && !connected) {
+    return <GoogleConnectScreen purpose="business" notice={notice} />;
+  }
+
   return <ConnectionShell current="google">
     <ScreenHeader onBack={() => navigate(operatorUrl(businessId, 'settings/connections'))} backLabel={t('connections.back')} />
     <div className="mova-conn-detail">
       <h1>{t('connections.names.google')}</h1>
       {identityLoading || loading ? <p role="status" aria-busy="true">{t('connections.loading')}</p>
         : loadError ? <div className="mova-conn-message is-error" role="alert"><p>{t('connections.loadError')}</p><Button variant="secondary" onClick={() => void load()}>{t('connections.retry')}</Button></div>
-        : !connected ? <>
-          <UsesCard title={t('connections.usesTitleFuture')} items={[t('connections.google.useProfile'), t('connections.google.useReviews')]} />
-          <Button className="mova-conn-full" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect?purpose=business'))}>{t('google.account.grantPermission')}</Button>
-          <LinkRow title={t('google.account.calendarTitle')} detail={t('google.account.calendarSettings')} to={operatorUrl(businessId, 'settings/connections/google-calendar')} />
-        </> : <>
+        : <>
           <AccountCard name="google" label={t('connections.account')} title={google?.google_account_email ?? t('connections.names.google')} detail={t('connections.google.connectedOn', { date })} pill={{ tone: 'on', labelKey: 'connections.status.on' }} />
           <UsesCard title={t('connections.usesTitle')} items={[t('connections.google.useProfile'), t('connections.google.useReviews'),
             <>{t('connections.google.useCalendarLinked')} <Link to={operatorUrl(businessId, 'settings/connections/google-calendar')}>{t('connections.sections.calendars')}</Link>)</>]} />
@@ -96,7 +97,6 @@ export function GoogleConnectionPage() {
               <span><h2 id="conn-google-profile">{t('google.account.businessTitle')}</h2><span>{t('connections.google.profileHint')}</span></span>
               <Toggle label={t('google.account.businessToggle')} checked={businessOn} disabled={busy} onChange={(value) => void run('calendar-google-connect', { action: 'set-toggles', business_profile_enabled: value })} />
             </div>
-            {!google?.has_business_scope && <div className="mova-conn-message"><p>{t('google.account.permissionNeeded')}</p><Button variant="secondary" onClick={() => navigate(operatorUrl(businessId, 'settings/google/connect?purpose=business'))}>{t('google.account.grantPermission')}</Button></div>}
             {businessOn && <>
               <label className="mova-conn-field">{t('google.account.profileLabel')}
                 <select value={google?.business_location_id ?? ''} disabled={busy || locations.length === 0} onChange={(event) => void run('calendar-google-connect', { action: 'set-business-location', location_id: event.currentTarget.value })}>

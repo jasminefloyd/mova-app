@@ -7,6 +7,7 @@ import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { callFunction, errorCode } from './api';
 import { BOOK_AHEAD_WEEK_OPTIONS, BUFFER_MINUTE_OPTIONS, LOCATION_KINDS, NOTICE_HOUR_OPTIONS, locationSavePayload, newLocationDefaults, validateNewLocation, type LocationKind, type NewLocationDraft, type NewLocationField } from './rules';
 import './scheduling.css';
+import { locationColors } from '../locations/location-colors';
 
 // Friendly zone name, e.g. "Eastern Time". Falls back to the zone id.
 function zoneName(timeZone: string, locale: string) {
@@ -34,10 +35,10 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
   const [zoneOpen, setZoneOpen] = useState(false);
   const [draft, setDraft] = useState<NewLocationDraft>(() => newLocationDefaults(Intl.DateTimeFormat().resolvedOptions().timeZone));
   const [differentHours, setDifferentHours] = useState(false);
+  const [newColorIndex, setNewColorIndex] = useState(0);
   const [errors, setErrors] = useState<Partial<Record<NewLocationField, true>>>({});
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [colorIndex, setColorIndex] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [loadingLocation, setLoadingLocation] = useState(Boolean(locationId));
   const [savedAddress, setSavedAddress] = useState<Record<string, unknown>>({});
@@ -55,10 +56,10 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
   const backTo = searchParams.get('back_to') === '/onboarding/services' ? '/onboarding/services' : locationsPath;
 
   useEffect(() => {
-    if (!client || !businessId) return;
+    if (locationId || !client || !businessId) return;
     void client.from('mova_locations').select('id', { count: 'exact', head: true }).eq('artist_business_id', businessId)
-      .then(({ count, error }) => { if (error) setLoadError(true); else setColorIndex((count ?? 0) % 12); });
-  }, [client, businessId]);
+      .then(({ count, error }) => { if (error) setLoadError(true); else setNewColorIndex((count ?? 0) % locationColors.length); });
+  }, [client, businessId, locationId]);
 
   useEffect(() => {
     if (!locationId || !client || !businessId) { setLoadingLocation(false); return; }
@@ -66,7 +67,7 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
     setLoadingLocation(true);
     void (async () => {
       const [locationResult, hoursResult, policyResult, exceptionResult] = await Promise.all([
-        client.from('mova_locations').select('id,name,location_type,booking_mode,calendar_ownership,payment_collector,time_zone,address,display_color_index').eq('id', locationId).eq('artist_business_id', businessId).maybeSingle(),
+        client.from('mova_locations').select('id,name,location_type,booking_mode,calendar_ownership,payment_collector,time_zone,address').eq('id', locationId).eq('artist_business_id', businessId).maybeSingle(),
         client.from('mova_location_hours').select('weekday,opens_at,closes_at').eq('location_id', locationId).eq('artist_business_id', businessId),
         client.from('mova_location_policies').select('lead_time_minutes,booking_horizon_days,buffer_before_minutes,buffer_after_minutes,cancellation_window_minutes,request_expiry_hours,client_details').eq('location_id', locationId).eq('artist_business_id', businessId).maybeSingle(),
         client.from('mova_location_exceptions').select('exception_date,is_closed,hours,reason').eq('location_id', locationId).eq('artist_business_id', businessId).order('exception_date'),
@@ -105,7 +106,6 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
         request_expiry_hours: Number(policyResult.data?.request_expiry_hours ?? 24),
       });
       setSavedExceptions((exceptionResult.data ?? []).map((item) => ({ exception_date: item.exception_date, is_closed: item.is_closed, hours: Array.isArray(item.hours) ? item.hours : [], reason: item.reason ?? '' })));
-      setColorIndex(Number(row.display_color_index ?? 0));
       setLoadingLocation(false);
     })();
     return () => { active = false; };
@@ -168,7 +168,7 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
     if (Object.keys(found).length > 0 || !businessId) return;
     setBusy(true);
     try {
-      const payload = locationSavePayload(draft, colorIndex);
+      const payload = locationSavePayload(draft, locationId ? undefined : newColorIndex);
       const saved = await callFunction<{ id?: string }>(client, businessId, 'location-save', {
         ...payload,
         location_id: locationId,

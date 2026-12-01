@@ -73,7 +73,7 @@ export function stripePill(stripe: StripeStatus | null): ConnectionPill {
 export const googleConnected = (google: CalendarStatus | null) => google?.google?.status === 'active';
 
 export function googlePill(google: CalendarStatus | null): ConnectionPill {
-  return googleConnected(google) ? { tone: 'on', labelKey: 'connections.status.connected' } : { tone: 'off', labelKey: 'connections.status.notConnected' };
+  return googleConnected(google) && google?.google?.has_business_scope ? { tone: 'on', labelKey: 'connections.status.connected' } : { tone: 'off', labelKey: 'connections.status.notConnected' };
 }
 
 export function metaPill(meta: MetaStatus | null): ConnectionPill {

@@ -1,3 +1,4 @@
+import type { StylistAccountName } from './admin-api';
 // Formatting for the admin screens. English only (the admin portal is staff-facing; see the report).
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -101,6 +102,16 @@ export function dayInZone(now: Date, timeZone: string, offsetDays = 0): string {
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter((part) => part.length > 0).slice(0, 2);
   return parts.map((part) => part.charAt(0).toUpperCase()).join('') || '?';
+}
+
+export function stylistAccountName({ first_name, last_name }: StylistAccountName): string {
+  return [first_name, last_name].filter(Boolean).join(' ');
+}
+
+/** Keep spreadsheet apps from interpreting a private name as a formula. */
+export function stylistNameCsvCell(value: string | null | undefined): string {
+  const name = value ?? '';
+  return /^[\s\uFEFF]*[=+@-]/.test(name) ? "'" + name : name;
 }
 
 /** Quotes a CSV cell, so commas and quotes in names and messages stay in their own column. */

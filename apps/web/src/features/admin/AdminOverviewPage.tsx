@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { adminErrorText, adminRpc, type Overview, type OverviewWindow } from './admin-api';
-import { downloadText, formatChange, formatCount, formatMoneyWhole, formatPercent, isoWeekLabel, toCsv } from './admin-format';
+import { downloadText, formatChange, formatCount, formatMoneyWhole, formatPercent, isoWeekLabel, stylistAccountName, toCsv } from './admin-format';
 import { Card, ErrorNote, Kpi, Loading, PageHead } from './AdminPrimitives';
 
 import { AdminDiscoveryOverview } from './AdminDiscoveryPage';
@@ -99,7 +99,7 @@ export default function AdminOverviewPage() {
                 <table className="tbl"><thead><tr className="th"><th>Stylist</th><th className="num">Completed</th><th className="num">Processed</th></tr></thead><tbody>
                   {o.top_stylists.map((row) => (
                     <tr key={row.business_id} className="tr">
-                      <td><Link to={`/admin/stylists/${row.business_id}`}><strong>{row.business_name}</strong></Link><br /><span className="muted small">{row.name} · BID-{row.bid}</span></td>
+                      <td><Link to={`/admin/stylists/${row.business_id}`}><strong>{row.business_name}</strong></Link><br /><span className="muted small">{[row.name, stylistAccountName(row), `BID-${row.bid}`].filter(Boolean).join(' · ')}</span></td>
                       <td className="num"><strong>{formatCount(row.completed)}</strong></td><td className="num">{formatMoneyWhole(row.processed_minor)}</td>
                     </tr>
                   ))}
@@ -111,7 +111,7 @@ export default function AdminOverviewPage() {
                 {o.needs_nudge.items.length === 0 ? <p className="muted">Nobody needs a nudge right now.</p> : (
                   <ul className="activity-list">
                     {o.needs_nudge.items.map((item) => (
-                      <li key={`${item.business_id}-${item.reason}`}><span><Link to={`/admin/stylists/${item.business_id}`}><strong>{item.name}</strong></Link><br /><span className="small muted">{item.business_name} · BID-{item.bid}</span></span><span className="small nudge-reason">{nudgeReason[item.reason]}</span></li>
+                      <li key={`${item.business_id}-${item.reason}`}><span><Link to={`/admin/stylists/${item.business_id}`}><strong>{item.name}</strong></Link><br /><span className="small muted">{[item.business_name, stylistAccountName(item), `BID-${item.bid}`].filter(Boolean).join(' · ')}</span></span><span className="small nudge-reason">{nudgeReason[item.reason]}</span></li>
                     ))}
                   </ul>
                 )}

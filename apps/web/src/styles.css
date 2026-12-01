@@ -214,8 +214,16 @@ body {
 .mova-home__appointment { min-height: 54px; border-bottom: 1px solid var(--line-subtle); }
 .mova-home__appointment:last-child, .mova-home__coming-row:last-child { border-bottom: 0; }
 .mova-home__appointment time { width: 64px; flex: none; font-size: var(--fs-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
-.mova-home__appointment-bar { width: 3px; min-height: 34px; flex: none; align-self: center; border-radius: var(--radius-pill); background: var(--location-1); }
-.mova-home__appointment-bar[data-location="1"] { background: var(--location-2); }
+[data-location-color="0"] { --location-color: var(--forest); }
+[data-location-color="1"] { --location-color: var(--peach); --location-event-ink: var(--ink-primary); }
+[data-location-color="2"] { --location-color: var(--location-teal); }
+[data-location-color="3"] { --location-color: var(--sage); --location-event-ink: var(--ink-primary); }
+[data-location-color="4"] { --location-color: var(--location-clay); }
+[data-location-color="5"] { --location-color: var(--location-ochre); --location-event-ink: var(--ink-primary); }
+[data-location-color="6"] { --location-color: var(--location-slate-blue); }
+[data-location-color="7"] { --location-color: var(--location-plum); }
+
+.mova-home__appointment-bar { width: 3px; min-height: 34px; flex: none; align-self: center; border-radius: var(--radius-pill); background: var(--location-color, var(--forest)); }
 .mova-home__appointment-copy strong { font-size: var(--fs-body-s); font-weight: 700; }
 .mova-home__appointment small { font-size: var(--fs-micro); }
 .mova-home__coming-row { min-height: 50px; border-bottom: 1px solid var(--line-subtle); }
@@ -238,19 +246,16 @@ body {
 .mova-calendar .mova-day-strip--calendar button .mova-day-strip__indicator { width: 5px; height: 5px; }
 .mova-calendar__filters { display: flex; gap: var(--space-2); overflow-x: auto; padding-block: 2px; }
 .mova-calendar__filters .mova-chip { min-height: var(--tap-min); flex: none; gap: var(--space-2); border-radius: var(--radius-pill); padding-inline: var(--space-3); font-size: var(--fs-caption); }
-.mova-calendar__location-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--location-1); }
-.mova-calendar__location-chip--two .mova-calendar__location-dot { background: var(--location-2); }
+.mova-calendar__location-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--location-color, var(--forest)); }
 .mova-calendar > .mova-honesty { min-height: var(--tap-min); margin: var(--space-3) 0 0; border-radius: var(--radius-l); padding: var(--space-3); align-items: center; gap: var(--space-2); }
 .mova-calendar > .mova-honesty .mova-icon { width: 18px; height: 18px; }
 .mova-calendar > .mova-honesty p { font-size: var(--fs-micro); line-height: 1.4; }
 .mova-calendar__timeline { position: relative; height: calc(var(--calendar-hour-height) * var(--calendar-hours, 9)); margin: 12px 0 0; }
 .mova-calendar__hour { position: absolute; right: 0; left: 0; height: var(--calendar-hour-height); border-top: 1px solid var(--line-subtle); }
 .mova-calendar__hour time { position: absolute; top: 2px; left: 0; color: var(--ink-muted); font-size: var(--fs-tab); font-weight: 600; }
-.mova-calendar__event { position: absolute; right: 0; left: 48px; z-index: 1; box-sizing: border-box; display: grid; align-content: start; gap: 2px; overflow: hidden; border-radius: var(--radius-l); padding: 6px 10px; background: var(--botanical); color: var(--ink-inverse); text-decoration: none; }
-.mova-calendar__event.mova-calendar__location-chip--two { background: var(--surface-warm); color: var(--ink-primary); }
+.mova-calendar__event { position: absolute; right: 0; left: 48px; z-index: 1; box-sizing: border-box; display: grid; align-content: start; gap: 2px; overflow: hidden; border-radius: var(--radius-l); padding: 6px 10px; background: var(--location-color, var(--forest)); color: var(--location-event-ink, var(--ink-inverse)); text-decoration: none; }
 .mova-calendar__event strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--fs-body-s); font-weight: 700; line-height: 1.15; }
-.mova-calendar__event span { overflow: hidden; color: var(--mint); font-size: var(--fs-caption); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.mova-calendar__event.mova-calendar__location-chip--two span { color: var(--ink-secondary); }
+.mova-calendar__event span { overflow: hidden; color: inherit; font-size: var(--fs-caption); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .mova-calendar__event--compact { gap: 0; padding: 5px 8px; }
 .mova-calendar__event--compact strong { display: block; -webkit-line-clamp: 1; font-size: var(--fs-micro); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .mova-calendar__event--compact span { display: none; }
@@ -259,7 +264,6 @@ body {
 .mova-calendar .mova-calendar__fab .mova-icon { width: 24px; height: 24px; filter: brightness(0) invert(1); }
 .mova-calendar .mova-calendar__header { gap: var(--space-3); }
 .mova-calendar .mova-calendar__filters { padding-block: 0; }
-.mova-calendar__location-dot.mova-calendar__location-chip--two { background: var(--location-2); }
 .mova-calendar__view-tabs { display:flex; gap:var(--space-2); overflow-x:auto; padding-block:2px; }
 .mova-calendar__view-tabs .mova-chip { min-height:var(--tap-min); flex:none; padding-inline:var(--space-4); }
 .mova-calendar__week-scroll { overflow-x:auto; margin-top:var(--space-3); padding-bottom:var(--space-2); }
@@ -430,7 +434,7 @@ body {
 .mova-money-estimate > p { margin: 0; color: var(--ink-muted); font-size: var(--fs-body-s); }
 .mova-money-activity { display: grid; gap: var(--space-2); }
 .mova-money-activity__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.mova-money-activity__period { width: auto; max-width: 100%; padding-inline-end: var(--space-4); }
+.mova-money-activity__period { width: auto; max-width: 100%; }
 .mova-money-activity__range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .mova-money-activity__range .mova-input { min-width: 0; }
 .mova-money-activity__range button { grid-column: 1 / -1; justify-self: start; }
@@ -509,7 +513,6 @@ body {
 .mova-location-card { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: var(--space-2); }
 .mova-location-card h2 { margin: 0; font-size: var(--fs-body-l); }
 .mova-location-card p { margin: var(--space-1) 0 0; color: var(--ink-secondary); font-size: var(--fs-caption); }
-.mova-location-card__status { border-radius: var(--radius-pill); padding: var(--space-1) var(--space-2); background: var(--status-confirmed-bg); font-size: var(--fs-micro); font-weight: 700; }
 .mova-location-card__hours, .mova-location-card > small { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); color: var(--ink-secondary); font-size: var(--fs-caption); }
 .mova-location-card > .mova-button { grid-column: 1 / -1; justify-self: start; }
 .mova-location-form { padding: var(--space-4); }
@@ -518,18 +521,24 @@ body {
 .mova-location-list { gap: var(--space-3); }
 .mova-location-card { grid-template-columns: minmax(0,1fr); gap: var(--space-3); border-radius: var(--radius-2xl); padding: var(--space-4); background: var(--surface); }
 .mova-location-card.is-featured { border: 2px solid var(--forest); padding: calc(var(--space-4) - 1px); }
-.mova-location-card__heading { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; align-items: center; gap: var(--space-2); }
+.mova-location-card__heading { display: grid; grid-template-columns: var(--tap-min) minmax(0,1fr) auto; align-items: center; gap: var(--space-1); margin-inline-start: calc(var(--space-3) * -1); }
 .mova-location-card__heading h2 { margin: 0; color: var(--forest); font: 700 var(--fs-display-s)/1.2 var(--font-ui); overflow-wrap: anywhere; }
 .mova-location-card__toggle { display: flex; width: 100%; min-height: var(--tap-min); align-items: center; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.mova-location-card__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--location-1); }
-.mova-location-card__dot--two { background: var(--location-2); }
-.mova-location-card__status { border-radius: var(--radius-s); padding: 3px var(--space-2); background: var(--status-confirmed-bg); color: var(--status-confirmed-fg); font-size: var(--fs-micro); font-weight: 700; white-space: nowrap; }
-.mova-location-card__status.is-off { background: var(--line-subtle); color: var(--ink-muted); }
-.mova-location-card .mova-location-card__type { margin: calc(var(--space-3) * -1) 0 0 18px; color: var(--ink-muted); font-size: var(--fs-caption); }
+.mova-location-card__color { display: grid; width: var(--tap-min); min-height: var(--tap-min); place-items: center; border: 0; border-radius: var(--radius-m); padding: 0; background: transparent; cursor: pointer; }
+.mova-location-card__color:hover { background: var(--surface-page); }
+.mova-location-card__dot { width: 12px; height: 12px; border: 1px solid color-mix(in srgb, var(--location-color), var(--ink-primary) 22%); border-radius: 50%; background: var(--location-color); }
+.mova-location-palette { display: grid; grid-template-columns: repeat(4, var(--tap-min)); gap: var(--space-3); width: fit-content; margin-inline: auto; }
+.mova-location-palette__swatch { display: grid; min-height: var(--tap-min); place-items: center; border: 1px solid color-mix(in srgb, var(--location-color), var(--ink-primary) 22%); border-radius: var(--radius-s); padding: 0; background: var(--location-color); cursor: pointer; }
+.mova-location-palette__swatch[aria-pressed="true"] { outline: 2px solid var(--ink-primary); outline-offset: 2px; }
+.mova-location-palette__swatch > span { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--surface); }
+.mova-location-palette__swatch:disabled { cursor: wait; }
+.mova-location-card__color:focus-visible, .mova-location-palette__swatch:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+.mova-location-card__booking .mova-toggle { gap: var(--space-1); color: var(--ink-muted); font-size: var(--fs-micro); }
+.mova-location-card .mova-location-card__type { margin: calc(var(--space-3) * -1) 0 0; margin-inline-start: calc(var(--tap-min) + var(--space-1) - var(--space-3)); color: var(--ink-muted); font-size: var(--fs-caption); }
 .mova-location-card__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .mova-location-card__chips span { display: inline-flex; align-items: center; border: 1px solid var(--line-control); border-radius: var(--radius-m); padding: var(--space-1) 10px; color: var(--forest); font-size: var(--fs-micro); font-weight: 600; }
 .mova-location-card__chips span.is-request { border: 1px dashed var(--status-pending-border); background: var(--status-pending-bg); }
-.mova-location-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mova-location-card__actions { display: flex; justify-content: flex-end; }
 .mova-location-card__actions .mova-button { min-height: var(--tap-min); }
 .mova-location-card__hours { display: grid; gap: 6px; }
 .mova-location-card__hours p, .mova-location-card__summary p { margin: 0; color: var(--ink-muted); font-size: var(--fs-body-s); }
@@ -542,7 +551,6 @@ body {
 .mova-location-card__rules dd { margin: 0; color: var(--forest); font-size: var(--fs-body-s); font-weight: 700; }
 .mova-location-card > .mova-button { grid-column: auto; justify-self: stretch; min-height: var(--tap-min); border-radius: var(--radius-pill); font-size: var(--fs-body-s); font-weight: 600; }
 .mova-page.mova-location-settings > h1 { font-size: var(--fs-display-xl); }
-.mova-location-form select.mova-input { appearance: auto; }
 .mova-page.mova-location-new { gap: var(--space-4); }
 .mova-location-new .mova-screen-header { margin-bottom: 0; }
 .mova-location-new__title { margin: 0 0 var(--space-2) !important; color: var(--forest); font-size: var(--fs-display-xl) !important; line-height: 1.1; }
@@ -582,7 +590,7 @@ body {
 .mova-location-new .mova-choice-fieldset label.mova-field { display: grid; align-items: stretch; min-height: 0; gap: var(--space-1); }
 .mova-location-new .mova-choice-fieldset label.mova-field .mova-field__label { color: var(--ink-muted); font-size: var(--fs-micro); }
 .mova-location-new__rules-card h2 { margin: 0; color: var(--forest); font: 700 var(--fs-display-s)/1.2 var(--font-display); }
-.mova-location-new__rules-card .mova-form-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--space-2); }
+.mova-location-new__rules-card .mova-form-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--space-2); --select-chevron-inset: var(--space-3); --select-chevron-size: 12px; }
 .mova-location-new__rules-card .mova-field__label { color: var(--ink-secondary); font-size: var(--fs-caption); }
 .mova-location-new .mova-location-new__rules-card .mova-input { min-height: var(--tap-min); border-radius: var(--radius-m); padding: 0 var(--space-2); font-size: var(--fs-body-l); }
 .mova-location-new .mova-location-new__rules-card .mova-field__label { color: var(--ink-muted); font-size: var(--fs-micro); font-weight: 400; }
@@ -607,7 +615,7 @@ body {
 .mova-appointment-detail__summary .mova-definition-list dt { flex: none; font-size: var(--fs-body-s); }
 .mova-appointment-detail__summary .mova-definition-list dd { min-width: 0; font-size: var(--fs-body-s); overflow-wrap: anywhere; }
 .mova-appointment-detail__location { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.mova-appointment-detail__location i { width: 8px; height: 8px; flex: none; border-radius: var(--radius-pill); background: var(--botanical); }
+.mova-appointment-detail__location i { width: 8px; height: 8px; flex: none; border-radius: var(--radius-pill); background: var(--location-color, var(--forest)); }
 .mova-appointment-detail__client { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; color: var(--forest); font-weight: 700; text-decoration: none; }
 .mova-appointment-detail__payment { display: flex; flex-direction: column; gap: 10px; }
 .mova-appointment-detail__card-heading, .mova-appointment-detail__money-row, .mova-appointment-detail__balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -645,7 +653,7 @@ body {
 .mova-booking-request__summary .mova-definition-list dt, .mova-booking-request__summary .mova-definition-list dd { font-size: var(--fs-body-s); }
 .mova-booking-request__summary .mova-definition-list dd { min-width: 0; overflow-wrap: anywhere; }
 .mova-booking-request__where, .mova-booking-request__language { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.mova-booking-request__where i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--accent-warm-strong); }
+.mova-booking-request__where i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--location-color, var(--forest)); }
 .mova-booking-request__note { margin: 0; border: 1px solid var(--line); border-radius: var(--radius-xl); padding: 14px 16px; background: var(--surface); }
 .mova-booking-request__note figcaption { margin-bottom: 6px; color: var(--ink-secondary); font-size: var(--fs-caption); font-weight: 600; }
 .mova-booking-request__note blockquote { margin: 0; font-size: var(--fs-body-s); line-height: 1.45; overflow-wrap: anywhere; }
@@ -742,6 +750,39 @@ body {
 .mova-home .mova-home__header h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-display-home); font-weight: 800; letter-spacing: -0.4px; line-height: 1.15; }
 .mova-avatar-link { display: inline-flex; min-width: var(--tap-min); min-height: var(--tap-min); align-items: center; justify-content: center; }
 .mova-settings-sheet { display: grid; gap: var(--space-4); }
+
+/* Shared arrow for native single-select dropdowns. Keep listboxes and the native picker intact. */
+select:not([multiple]):not([size]:not([size="1"])) {
+  appearance: none;
+  background-image: var(--select-chevron-image, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2318392F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='m4 6 4 4 4-4'/%3E%3C/svg%3E"));
+  background-repeat: no-repeat;
+  background-position: right var(--select-chevron-inset, var(--space-4)) center;
+  background-size: var(--select-chevron-size, 16px);
+  padding-inline-end: calc(var(--select-chevron-inset, var(--space-4)) + var(--select-chevron-size, 16px) + var(--space-2));
+}
+
+select:not([multiple]):not([size]:not([size="1"])):dir(rtl) {
+  background-position: left var(--select-chevron-inset, var(--space-4)) center;
+}
+
+.stylist-auth__locale--dark,
+.adm .bed-bubble-kind {
+  --select-chevron-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23F7F5EF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+
+.adm .bed-kind,
+.adm .bed-bubble-kind {
+  --select-chevron-inset: var(--space-2);
+  --select-chevron-size: 12px;
+}
+
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]:not([size="1"])) {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: var(--space-3);
+  }
+}
 
 button,
 input,
@@ -941,9 +982,7 @@ select,
 .mova-booking__service-list li + li { border-top: 1px solid var(--line-subtle); }
 .mova-booking__remove-service { flex: none; }
 .mova-booking__remove-service .mova-icon { width: 15px; height: 15px; opacity: .72; }
-.mova-booking__add-service { position: relative; }
-.mova-booking__add-service select { appearance: none; min-height: var(--tap-min); padding: 0 40px 0 var(--space-3); font: 600 var(--fs-body-s) var(--font-ui); color: var(--forest); background: var(--surface-alt); }
-.mova-booking__add-service > .mova-icon { position: absolute; inset-block-start: 50%; inset-inline-end: var(--space-3); transform: translateY(-50%) rotate(90deg); pointer-events: none; }
+.mova-input.mova-booking__add-service { min-height: var(--tap-min); padding-inline-start: var(--space-3); font: 600 var(--fs-body-s) var(--font-ui); color: var(--forest); background: var(--surface-alt); }
 .mova-booking__service-total { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .mova-booking__service h2 { margin: 0; color: var(--forest); font: 800 var(--fs-display-s)/1.2 var(--font-display); }
 .mova-booking__service header .mova-button { flex: none; padding-inline: var(--space-2); }

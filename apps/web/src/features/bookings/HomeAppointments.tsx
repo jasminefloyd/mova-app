@@ -12,6 +12,7 @@ import { OfflineBanner } from '../../pwa/OfflineBanner';
 import { useOnlineStatus } from '../../pwa/useOnlineStatus';
 import { rememberHome } from '../../pwa/offline-data';
 import { setAppBadge } from '../../pwa/usePushDevice';
+import { locationColorIndex } from '../locations/location-colors';
 
 type Booking = { id: string; appointment_number:number; location_id: string; service_name_snapshot: string; service_names?:string[]; client_name: string; status: string; starts_at: string; ends_at: string; request_expires_at: string | null };
 type QuoteNeed = { id: string; conversation_id: string; service_category: string; created_at: string };
@@ -125,7 +126,7 @@ export function HomeAppointments({ onOpenSettings }: { onOpenSettings: () => voi
       client.from('mova_appointments').select('id,appointment_number,location_id,service_name_snapshot,client_name,status,starts_at,ends_at,request_expires_at')
         .eq('artist_business_id', businessId).in('status', ['pending_artist', 'pending_payment', 'confirmed', 'completed'])
         .gte('starts_at', start.toISOString()).lt('starts_at', end.toISOString()).order('starts_at').limit(100),
-      client.from('mova_locations').select('id,name,time_zone,display_color_index').eq('artist_business_id', businessId).eq('is_active', true).order('display_color_index'),
+      client.from('mova_locations').select('id,name,time_zone,display_color_index').eq('artist_business_id', businessId).eq('is_active', true).order('created_at'),
       client.from('mova_artist_profiles').select('display_name,handle,is_published').eq('artist_business_id', businessId).maybeSingle(),
       conciergeEnabled ? client.functions.invoke<{ data?: { quotes?: QuoteNeed[] } }>('concierge-artist', { body: { action: 'home-needs' }, headers: { 'x-mova-artist-business-id': businessId } }) : Promise.resolve({ data: null, error: null }),
       seatFillerEnabled ? client.functions.invoke<{ data?: { slots?: SlotNeed[] } }>('slot-campaign', { body: { action: 'home-needs' }, headers: { 'x-mova-artist-business-id': businessId } }) : Promise.resolve({ data: null, error: null }),
@@ -175,7 +176,6 @@ export function HomeAppointments({ onOpenSettings }: { onOpenSettings: () => voi
   }, [businessId, client, i18n.resolvedLanguage, t]);
 
   const locationById = useMemo(() => new Map(locations.map((location) => [location.id, location])), [locations]);
-  const locationIndexById = useMemo(() => new Map(locations.map((location, index) => [location.id, index % 2])), [locations]);
   const todayKeyByZone = useMemo(() => new Map(locations.map((location) => [location.time_zone, dateKey(new Date(), location.time_zone)])), [locations]);
   const todayItems = items.filter((item) => {
     if (item.status !== 'confirmed' && item.status !== 'completed') return false;
@@ -246,7 +246,7 @@ export function HomeAppointments({ onOpenSettings }: { onOpenSettings: () => voi
         const time = new Intl.DateTimeFormat(i18n.resolvedLanguage, { hour: 'numeric', minute: '2-digit', timeZone: location?.time_zone }).format(new Date(item.starts_at));
         const isNow = item.status === 'confirmed' && new Date(item.starts_at).getTime() <= now && new Date(item.ends_at).getTime() > now;
         return <Link className="mova-home__appointment" to={operatorUrl(businessId, `appointments/${displayId('AID',item.appointment_number)}`)} key={item.id}>
-          <time>{time}</time><span className="mova-home__appointment-bar" data-location={locationIndexById.get(item.location_id) ?? 0} aria-hidden="true" />
+          <time>{time}</time><span className="mova-home__appointment-bar" data-location-color={locationColorIndex(location?.display_color_index)} aria-hidden="true" />
         <span className="mova-home__appointment-copy"><strong>{item.service_names?.join(' + ')||item.service_name_snapshot}</strong><small>{item.client_name}{location ? ` · ${location.name}` : ''}</small></span>
           {isNow && <StatusChip status="confirmed">{t('homeAppointments.now')}</StatusChip>}
         </Link>;

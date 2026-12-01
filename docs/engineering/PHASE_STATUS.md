@@ -17,6 +17,14 @@
 
 ## Current audit work log
 
+- 2026-12-01 · Production release. Applied and verified migrations 0137 (private stylist names) and 0138 (preserve location color). Redeployed location-save v26 with its existing JWT gateway setting. The web release includes the Rebooking Pipeline, location controls, stylist names, Google connections and calendar privacy copy, Settings header, and dropdown updates. Local verification covered 1,591 database assertions and 23 Edge Function tests.
+
+- 2026-11-30 · Rebooking Pipeline (screen 32, F08) · DONE – AWAITING REVIEW. Added the bilingual explainer banner and upcoming due-date filters, with seven days by default. Overdue, contacted and rebooked groups remain available in every range. Show more reveals ten rows at a time within the existing server response. TC-SCR-32-01 checked the English banner at 320 px, all five ranges, overflow, Show more, and the saved URL after reload. All 17 focused browser checks, locale validation, lint, typecheck and the production build passed locally. Production release is pending.
+
+- 2026-11-30 · Location booking switch (screen 19, F03) · DONE – AWAITING REVIEW. Replaced the badge and footer action with the shared switch in each location header and right-aligned Edit hours & rules. The existing confirmation and server-side closeout guard still apply. TC-SCR-19-01 verified keyboard and pointer operation, the open-booking block, cancellation, saved state after reload, and alignment at 320 px. All 15 focused Chromium tests, typecheck, lint, and the local production build passed. Production release is pending.
+
+- 2026-11-30 · Location colors (screens 19 and 08) · DONE – AWAITING REVIEW. The existing location dot opens an eight-swatch picker in English and Spanish. The saved color appears on Home, Calendar and the appointment’s location marker. Migration 0138 and the location-save update preserve the picker selection when hours or rules are saved. Verified failed-save retry, selection persistence, focus return and Calendar color at 320 px in Chromium. All 18 focused browser checks, 1,591 database assertions and 23 Edge checks passed locally. Production release is pending.
+
 - 2026-11-30 Stylist Stripe Connect: migration 0133 adds an audited Rooted Beauty sandbox switch and persists Stripe mode and connected account on each checkout. The live Connect client verifies that its platform account matches the Jasmine Floyd subscription account. The local sandbox deposit, reschedule, balance checkout, fee verification, and partial refund passed. The deposit label failed first and passed its Chromium retest after correction. Hosted OAuth and the live pilot are blocked by Connect settings and rollout approval. [QA evidence](../../qa-artifacts/stripe-connect-modes/report.md)
 
 - 2026-11-24 Public stylist profile: each look has one booking action that opens the booking flow with every linked service selected. Availability requires one location that can host the full appointment. Deposit-only options show a locked booking button. Booking still accepts a service at its no-deposit locations. Moved Unsplash credit below the cover, removed the cover label, styled the m mark as a watermark, and grouped service duration and deposits to avoid duplicate location labels. Verified the local profile and booking flow on phone widths. Included in the November 24 public booking release.
@@ -706,3 +714,29 @@ The Google Calendar sync and private Apple Calendar feed now use the first booke
 Local Chromium verified the appointment screen opens directly for a signed-in stylist and that entering a sign-in code returns to the requested appointment. Calendar metadata, provider payload, and authorization regressions passed locally. The wider stylist-auth browser run also surfaced seven unrelated assertions using older signup, calculator, and sign-in copy or behavior.
 
 Production migration 0136 is recorded and the service-role RPC returned an empty result for an unknown business. Calendar sync run v30 and the calendar ICS feed v27 are active with their existing authentication settings. Live provider rendering remains unverified. The Google Calendar paragraph in the approved privacy policy describes service titles and times and needs a copy update to reflect the expanded sync fields.
+
+## 2026-11-30 Direct Google Business Profile connection
+
+Connections → Google opens the existing Connect Google screen when Business Profile permission is missing. Continue with Google requests Business Profile authorization. Once authorized, the Google row opens account, listing and reviews settings. The separate Google Calendar screen offers disconnection for calendar-only accounts, including those that no longer have calendar sync on their plan.
+
+The updated privacy policy lists the appointment fields in Google Calendar sync and the Apple Calendar subscription. It explains the sign-in requirement for the appointment link and how to reset the private Apple feed URL. The release is web-only.
+
+The build, lint, type checks, 518 Vitest cases, four static checks and 17 Chromium cases passed locally. Browser tests used simulated Google authorization and verified direct setup, connected settings, calendar-only disconnection after a downgrade, appointment links and the rendered policy.
+
+## 2026-11-30 Private stylist names on profile forms
+
+Onboarding and Edit profile now read and save the artist's first and last names in the existing private account-names table. Signup metadata fills the private fields for older accounts without a saved name row. The public display name remains a separate field. Admin stylist search, detail, the stylist CSV export, and Overview's stylist rows include the business owner's saved name. The service editor now says Price override (optional) and Duration override (optional).
+
+Local build, lint, type checks, 518 unit tests, four static checks, 23 Deno tests, 1,586 pgTAP assertions and 14 targeted Chromium cases passed. Tests verified onboarding, name-only profile edits after reload, the shortened labels, Admin Overview and CSV rendering, tenant isolation, and rollback when profile validation fails.
+
+Production needs migration 0137 before the web release. This update does not change Edge Functions.
+
+## 2026-11-30 Settings profile card
+
+Removed the business number from the stylist's Settings profile card on screen 16. Business-number routing still uses the selected workspace. The web build, lint, type checks and two targeted Chromium tests passed locally.
+
+## 2026-11-30 Shared dropdown spacing
+
+Native single-select dropdowns now use a shared chevron with a 16 px inset and space reserved for the selected text. Compact booking rules use a 12 px inset. The appointment and public booking screens use the same shared arrow. The browser provides arrows in forced-colors mode and retains its listbox styling.
+
+The web build, lint, type checks and 23 local Chromium tests passed. Verified dropdown spacing and selection in scheduling, public booking, Google Calendar settings, and the admin guide editor. The local run enabled the Concierge test flag to exercise the existing mocked Concierge cases. This change is web-only.

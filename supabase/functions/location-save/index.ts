@@ -22,7 +22,7 @@ Deno.serve(withSystemRequestLogging('location-save', async(request)=>{
   if(body.calendar_ownership==='external'&&body.booking_mode!=='request')return respond({code:'EXTERNAL_CALENDAR_REQUIRES_REQUEST_MODE'},422);
   let doorCodeHex='';
   try{if(typeof body.door_code==='string'&&body.door_code.trim())doorCodeHex=await encryptDoorCode(body.door_code.trim());}catch(error){return respond({code:error instanceof Error?error.message:'DOOR_CODE_ENCRYPTION_FAILED'},503);}
-  const {data,error}=await actor.client.rpc('mova_save_location',{p_artist_business_id:actor.businessId,p_location_id:body.location_id??null,p_name:body.name,p_location_type:body.location_type,p_booking_mode:body.booking_mode,p_calendar_ownership:body.calendar_ownership,p_payment_collector:body.payment_collector,p_time_zone:body.time_zone,p_address:body.address??{},p_display_color_index:body.display_color_index??0,p_hours:body.hours,p_policies:{...body.policies,client_details:body.client_details??{},door_code_encrypted_hex:doorCodeHex},p_exceptions:body.exceptions});
+  const {data,error}=await actor.client.rpc('mova_save_location',{p_artist_business_id:actor.businessId,p_location_id:body.location_id??null,p_name:body.name,p_location_type:body.location_type,p_booking_mode:body.booking_mode,p_calendar_ownership:body.calendar_ownership,p_payment_collector:body.payment_collector,p_time_zone:body.time_zone,p_address:body.address??{},p_display_color_index:body.display_color_index??null,p_hours:body.hours,p_policies:{...body.policies,client_details:body.client_details??{},door_code_encrypted_hex:doorCodeHex},p_exceptions:body.exceptions});
   if(error)return respond({code:error.message||'LOCATION_SAVE_FAILED'},422);
   return respond({id:data});
 }));

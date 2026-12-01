@@ -52,7 +52,10 @@ test.describe('guides writer', () => {
     await page.getByLabel('Title', { exact: true }).fill('Booth rent is only one line on the bill');
     await page.getByRole('button', { name: 'From title' }).click();
     await page.getByLabel(/^Summary/).fill('What a stylist pays beyond the booth rent, and how to plan for it.');
-    await page.getByLabel('Category').selectOption('Money');
+    const category = page.getByRole('combobox', { name: 'Category' });
+    await expect(category).toHaveCSS('background-image', /data:image\/svg\+xml/);
+    await expect(category).toHaveCSS('padding-inline-end', '40px');
+    await category.selectOption('Money');
     await page.getByRole('textbox', { name: 'Guide body' }).click();
     await page.keyboard.type('Most stylists count only the booth rent. Supplies, insurance and card fees add up.');
 

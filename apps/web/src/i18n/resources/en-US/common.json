@@ -57,8 +57,8 @@
     "salonCollects": "Salon collects",
     "instantBookingShort": "instant booking",
     "requestToBookShort": "request to book",
-    "overridePrice": "Price override (USD, optional)",
-    "overrideDuration": "Duration override (minutes, optional)",
+    "overridePrice": "Price override (optional)",
+    "overrideDuration": "Duration override (optional)",
     "save": "Save",
     "saveService": "Save service",
     "cancel": "Cancel",
@@ -134,6 +134,8 @@
       "social": "Start each link with https://.",
       "summary": "Check the highlighted contact details, then save again."
     },
+    "stylistNamesPrivate": "Your name is visible to you and Mova admins. Clients see your public display name.",
+    "stylistNamesLoadError": "We couldn’t load your name. Please try again.",
     "nameClientsSee": "Name clients see",
     "handlePrefix": "mova-beauty.co/a/",
     "handleWarning": "Changing it breaks links and QR codes you've already shared.",
@@ -301,7 +303,6 @@
       "profileLabel": "Profile",
       "noLocations": "No Business Profile locations were found on this Google account.",
       "permissionNeeded": "Connect Business Profile to use your listing and reviews.",
-      "grantPermission": "Allow Business Profile",
       "listingLink": "Listing & services",
       "listingNever": "Not synced yet",
       "synced": "Synced {{time}}",
@@ -1067,8 +1068,18 @@
     "board": {
       "dueIn_one": "Due in {{count}} day",
       "dueIn_other": "Due in {{count}} days",
-      "sendsTomorrow": "Sends tomorrow",
-      "sendsToday": "Sends today",
+      "pipelineHowTitle": "How does the Rebooking Pipeline work?",
+      "pipelineHow": "Mova uses visit history to estimate who’s due back and tracks reminders and rebookings.",
+      "upcomingFilter": "Upcoming reminders",
+      "ranges": { "24h": "24 hours", "3d": "3 days", "7d": "7 days", "14d": "14 days", "28plus": "28+ days" },
+      "broadRange": "Includes due dates more than 28 days away.",
+      "overdueGroup": "Overdue",
+      "pastDue": "Past due",
+      "dueTomorrow": "Due tomorrow",
+      "dueToday": "Due today",
+      "noUpcomingInRange": "No reminders due in this range.",
+      "showMore": "Show more",
+      "showMoreGroup": "Show more in {{group}}",
       "overdue_one": "{{count}} day past due",
       "overdue_other": "{{count}} days past due",
       "remindersMonth": "Reminders this month",
@@ -2173,6 +2184,22 @@
     "linkCopied": "Calendar link copied. Keep it private."
   },
   "locations": {
+    "color": {
+      "title": "Location color",
+      "change": "Change color for {{name}}. Current color: {{color}}",
+      "saving": "Saving color…",
+      "error": "Couldn’t save the color. Try again.",
+      "names": {
+        "hunter": "Hunter green",
+        "peach": "Peach",
+        "teal": "Teal",
+        "sage": "Sage",
+        "clay": "Clay",
+        "ochre": "Ochre",
+        "slateBlue": "Slate blue",
+        "plum": "Plum"
+      }
+    },
     "title": "Locations & hours",
     "loading": "Loading your locations…",
     "identityError": "Sign in to manage locations.",
@@ -2218,8 +2245,8 @@
       "artist": "Stylist",
       "salon": "Salon"
     },
-    "disableBooking": "Turn off booking",
-    "enableBooking": "Turn booking on",
+    "bookingSwitch": "Booking",
+    "bookingSwitchFor": "Booking at {{name}}",
     "disableTitle": "Turn off bookings here?",
     "enableTitle": "Turn bookings back on?",
     "disableIntro": "Clients will no longer be able to book at {{name}}. First close out every open booking at this location.",
@@ -2440,7 +2467,6 @@
       "error": "We couldn't create your account. Check your details and try again.",
       "firstName": "First name",
       "lastName": "Last name",
-      "namesPrivate": "Only you see your name. Clients see your display name and link.",
       "nameRequired": "Enter your first and last name.",
       "freeTitleTrial": "30 days of AI + Growth, free"
     },
@@ -3752,6 +3778,7 @@
       "syncHint": "New and changed appointments, in about a minute",
       "eventDetails": "What shows on the event",
       "eventDetailsHint": "Shows the first service, location, appointment status, client type, deposit status, and a link to the appointment.",
+      "disconnectBody": "Disconnecting stops calendar sync and removes Mova’s access to your Google Calendar.",
       "clientName": "+ client name",
       "locations": "Locations included",
       "footnoteStart": "Stopping calendar sync keeps your Google listing and reviews connected. To remove Google completely, use"

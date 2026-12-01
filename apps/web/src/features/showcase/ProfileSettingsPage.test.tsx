@@ -7,6 +7,8 @@ import { ProfileSettingsPage } from './ProfileSettingsPage';
 
 const mocks = vi.hoisted(() => ({
   profile: { current: { display_name: 'Nia Flores', bio: 'Color specialist', specialties: ['Color'], handle: 'nia-flores', preferred_locale: 'en-US' as const, profile_photo_path: null as string | null, cover_photo_path: null as string | null } },
+  names: { current: { first_name: 'Nia', last_name: 'Flores' } },
+  auth: { getSession: vi.fn() },
   from: vi.fn(), select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(), order: vi.fn(),
   storage: { from: vi.fn() }, createSignedUrl: vi.fn(), uploadToSignedUrl: vi.fn(),
   functions: { invoke: vi.fn() }, rpc: vi.fn(),
@@ -48,12 +50,16 @@ describe('profile settings edit', () => {
 
   beforeAll(async () => { await i18nReady; });
   beforeEach(() => {
+    mocks.names.current = { first_name: 'Nia', last_name: 'Flores' };
+    mocks.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'stylist-a' } } } });
     mocks.profile.current = { display_name: 'Nia Flores', bio: 'Color specialist', specialties: ['Color'], handle: 'nia-flores', preferred_locale: 'en-US', profile_photo_path: null, cover_photo_path: null, contact_phone: '+1 404 555 0100', contact_email: 'nia@example.com', website_url: null, social_links: {} };
     mocks.maybeSingle.mockImplementation(async () => ({ data: mocks.profile.current, error: null }));
     mocks.order.mockResolvedValue({ data: [], error: null });
     mocks.eq.mockReturnValue({ eq: mocks.eq, maybeSingle: mocks.maybeSingle, order: mocks.order });
     mocks.select.mockReturnValue({ eq: mocks.eq });
-    mocks.from.mockReturnValue({ select: mocks.select });
+    mocks.from.mockImplementation((table: string) => table === 'mova_account_names'
+      ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: mocks.names.current, error: null }) }) }) }
+      : { select: mocks.select });
     mocks.createSignedUrl.mockImplementation(async (path: string) => ({ data: { signedUrl: `https://images.mova.invalid/${path}` }, error: null }));
     mocks.uploadToSignedUrl.mockResolvedValue({ data: {}, error: null });
     mocks.storage.from.mockReturnValue({ createSignedUrl: mocks.createSignedUrl, uploadToSignedUrl: mocks.uploadToSignedUrl });
@@ -62,12 +68,11 @@ describe('profile settings edit', () => {
       mocks.profile.current.profile_photo_path = 'profile/profile-photo.png';
       return { data: { data: { processed: true } }, error: null };
     });
-    mocks.rpc.mockImplementation(async (name: string, payload: Record<string, unknown>) => {
-      if (name === 'mova_update_artist_contact') {
-        mocks.profile.current = { ...mocks.profile.current, contact_phone: String(payload.p_contact_phone), contact_email: String(payload.p_contact_email), website_url: payload.p_website_url ? String(payload.p_website_url) : null, social_links: payload.p_social_links as Record<string, string> };
-        return { data: [{ handle: 'nia-flores' }], error: null };
-      }
-      mocks.profile.current = { ...mocks.profile.current, display_name: String(payload.p_display_name), bio: String(payload.p_bio), specialties: payload.p_specialties as string[] };
+    mocks.rpc.mockImplementation(async (_name: string, payload: Record<string, unknown>) => {
+      const contact = payload.p_contact as { phone: string; email: string; website: string; social: Record<string, string> };
+      mocks.names.current = { first_name: String(payload.p_first_name), last_name: String(payload.p_last_name) };
+      mocks.profile.current = { ...mocks.profile.current, display_name: String(payload.p_display_name), bio: String(payload.p_bio), specialties: payload.p_specialties as string[],
+        contact_phone: contact.phone, contact_email: contact.email, website_url: contact.website || null, social_links: contact.social };
       return { data: [], error: null };
     });
     originalCreateObjectURL = URL.createObjectURL;
@@ -87,10 +92,12 @@ describe('profile settings edit', () => {
   it('TC-F01-PROFILE-01 edits public fields and photo through the owner-scoped save path', async () => {
     const view = mount();
     mounted.push(view);
-    await waitFor(() => view.host.querySelector('.mova-form-stack input:not([type="file"])') !== null);
+    await waitFor(() => view.host.querySelector('.mova-form-stack input[autocomplete="family-name"]') !== null);
 
     act(() => {
-      setValue(view.host.querySelector('.mova-form-stack input:not([type="file"])') as HTMLInputElement, 'Nia Updated');
+      const publicName = Array.from(view.host.querySelectorAll('label')).find(label => label.textContent?.includes('Name clients see'));
+      setValue(publicName?.querySelector('input') as HTMLInputElement, 'Nia Updated');
+      setValue(view.host.querySelector('input[autocomplete="family-name"]') as HTMLInputElement, 'O’Connor');
       setValue(view.host.querySelector('textarea') as HTMLTextAreaElement, 'Updated bio for clients.');
     });
     act(() => { (Array.from(view.host.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Braids') as HTMLButtonElement).click(); });
@@ -105,10 +112,11 @@ describe('profile settings edit', () => {
     });
     await waitFor(() => view.host.querySelector('[role="status"]')?.textContent === 'Profile updated.');
 
-    expect(mocks.rpc).toHaveBeenCalledWith('mova_update_artist_profile', expect.objectContaining({
-      p_artist_business_id: 'artist-a', p_display_name: 'Nia Updated', p_bio: 'Updated bio for clients.', p_specialties: ['Color', 'Braids'],
+    expect(mocks.rpc).toHaveBeenCalledWith('mova_update_artist_profile_with_names', expect.objectContaining({
+      p_artist_business_id: 'artist-a', p_display_name: 'Nia Updated', p_bio: 'Updated bio for clients.', p_specialties: ['Color', 'Braids'], p_first_name: 'Nia', p_last_name: 'O’Connor',
     }));
-    expect(mocks.rpc).toHaveBeenCalledWith('mova_update_artist_contact', expect.objectContaining({ p_artist_business_id: 'artist-a', p_contact_phone: '+1 404 555 0100', p_contact_email: 'nia@example.com', p_social_links: {} }));
+    expect(mocks.names.current.last_name).toBe('O’Connor');
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
     expect(mocks.functions.invoke).toHaveBeenCalledWith('photo-upload-url', expect.objectContaining({ body: expect.objectContaining({ kind: 'profile', size: 15, contentType: 'image/png', artist_business_id: 'artist-a' }) }));
     expect(mocks.uploadToSignedUrl).toHaveBeenCalled();
     expect(mocks.functions.invoke).toHaveBeenCalledWith('photo-process', expect.objectContaining({ body: { path: 'profile/profile-photo.png', kind: 'profile', zoom: 1 } }));
@@ -137,8 +145,8 @@ describe('profile settings edit', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     await waitFor(() => view.host.querySelector('[role="status"]')?.textContent === 'Profile updated.');
-    expect(mocks.rpc).toHaveBeenCalledWith('mova_update_artist_contact', expect.objectContaining({
-      p_contact_phone: '+1 404 555 0111', p_website_url: 'https://nia.example', p_social_links: { instagram: 'https://instagram.com/nia.flores' },
+    expect(mocks.rpc).toHaveBeenCalledWith('mova_update_artist_profile_with_names', expect.objectContaining({
+      p_contact: expect.objectContaining({ phone: '+1 404 555 0111', website: 'https://nia.example', social: { instagram: 'https://instagram.com/nia.flores' } }),
     }));
   });
 });

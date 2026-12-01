@@ -48,6 +48,9 @@ DM Sans 700 13–14, `--ink-primary`, underlined only where inline in body copy.
 ### TextArea
 As TextField, minimum 96 high (bio on 02, review comment on 39). A character counter appears where a limit exists (1,000 on 39).
 
+### Native dropdown
+Use a native single-selection `<select>` with a visible label. The shared CSS in `apps/web/src/styles.css` places the chevron 16 px from the trailing edge and reserves room for it. Compact booking-rule fields use a 12 px inset. Use the shared style for new fields. Native listboxes and forced-colors mode use the browser styling.
+
 ### Toggle
 - Track 52 × 32 radius 16; knob 24 white.
 - On: `--forest` track (on light surfaces) or `--sage` (on `--forest` surfaces). Off: `--line-control` track.

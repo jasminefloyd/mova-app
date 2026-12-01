@@ -5,9 +5,9 @@ import { ForecastMethod } from './ForecastMethod';
 import { SlotCampaigns } from './SlotCampaigns';
 import './revenue-board.css';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
-import {Link,useNavigate} from 'react-router';
+import {Link,useNavigate,useSearchParams} from 'react-router';
 import {useTranslation} from 'react-i18next';
-import {Button,Card,EmptyState,ErrorState,Icon,ScreenHeader,TextField,Toggle,type IconName} from '../../components';
+import {Button,Card,Chip,EmptyState,ErrorState,Icon,ScreenHeader,TextField,Toggle,type IconName} from '../../components';
 import {operatorUrl} from '../../app/operator-url';
 import { conciergeEnabled, isConciergeReviewBusiness, rebookingAutopilotEnabled, seatFillerEnabled } from '../../lib/env';
 import {useArtistBusiness} from '../settings/useArtistBusiness';
@@ -137,6 +137,7 @@ export function RevenueDetailPage({mode}:{mode:DetailMode}){
  const templateEditor=(type:string,locale:'en-US'|'es-US')=>{const item=templates.find(row=>row.type===type&&row.locale===locale);return <form className="mova-concierge-form" key={locale} onSubmit={(event:FormEvent)=>{event.preventDefault();void submitTemplate(type,locale);}}><label>{t(locale==='en-US'?'revenue.languageEnglish':'revenue.languageSpanish')}<textarea required maxLength={2000} placeholder={t('revenue.templateBodyRequired')} defaultValue={item?.body??''} onChange={event=>setEditing(current=>({...current,[`${type}:${locale}`]:event.currentTarget.value}))}/></label><span>{item?.status==='approved'?t('revenue.templateStatus.approved'):item?.status==='paused'?t('revenue.templateStatus.paused'):t('revenue.templateStatus.needsApproval')}</span><Button type="submit">{t('revenue.saveTemplate')}</Button></form>;};
  const money=(minor:number|null)=>minor===null?'—':new Intl.NumberFormat(i18n.resolvedLanguage,{style:'currency',currency:'USD',minimumFractionDigits:minor%100===0?0:2}).format(minor/100);
  return <main className="mova-page mova-revenue-page"><ScreenHeader onBack={()=>navigate(operatorUrl(businessId,'growth'))} backLabel={t('settings.close')}/><h1>{title}</h1>
+ {mode==='pipeline'&&<PipelineIntro/>}
  {(loading||error)?loading?<p role="status" aria-busy="true">{t('revenue.loading')}</p>:<ErrorState title={t('revenue.error')} retryLabel={t('revenue.retry')} onRetry={()=>void load()}/>:<>
  {mode==='pipeline'&&<PipelineView data={data} money={money} onRefresh={()=>void run({action:'refresh-pipeline'})}/>}
  {mode==='winback'&&<WinbackView data={data} onSend={(id,offer)=>void run({action:'send-winback',opportunity_id:id,...(offer?{offer}:{})})}/>}
@@ -149,22 +150,110 @@ export function RevenueDetailPage({mode}:{mode:DetailMode}){
  </main>;
 }
 
-type Pipeline=RevenueData['pipeline'][number];
-const DAY=86_400_000;
-/** Board 32: three stats, then Due / Contacted / Rebooked groups of client rows with when Mova will send. */
-function PipelineView({data,money,onRefresh}:{data:RevenueData|null;money:(minor:number|null)=>string;onRefresh:()=>void}){const{t}=useTranslation();
- const pipeline=data?.pipeline??[];const bookedValue=(data?.decisions??[]).filter(d=>d.action==='rebooked').reduce((sum,d)=>sum+(d.value_minor??0),0);
- const weeks=(iso:string)=>Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/(7*DAY)));
- const dueText=(item:Pipeline)=>{const days=Math.round((new Date(item.next_due_at).getTime()-Date.now())/DAY);return days>1?t('revenue.board.dueIn',{count:days}):days===1?t('revenue.board.sendsTomorrow'):days===0?t('revenue.board.sendsToday'):t('revenue.board.overdue',{count:-days});};
- const groups=([['due',(i:Pipeline)=>['due','no_reply','ineligible'].includes(i.status)],['contacted',(i:Pipeline)=>i.status==='contacted'],['rebooked',(i:Pipeline)=>i.status==='rebooked']] as const);
- return <>
-  <div className="mova-revenue-stats"><div><strong>{data?.counts.contacted??0}</strong><span>{t('revenue.board.remindersMonth')}</span></div><div><strong>{data?.counts.rebooked??0}</strong><span>{t('revenue.rebooked')}</span></div><div className="is-accent"><strong>{money(bookedValue)}</strong><span>{t('revenue.board.bookedFrom')}</span></div></div>
-  {pipeline.length?groups.map(([group,match])=>{const rows=pipeline.filter(match);return <section key={group} className="mova-revenue-group"><h2 className="mova-overline">{t(`revenue.${group}`)} · {rows.length}</h2>{rows.length?<ul className="mova-revenue-rows">{rows.map(item=><li key={item.id} className="mova-revenue-row mova-revenue-row--plain">
-   <span className="mova-revenue-row__copy"><strong>{item.client?.display_name??'—'}</strong><small>{group==='due'?t('revenue.board.sinceVisit',{count:weeks(item.last_visit_at)}):group==='contacted'?t('revenue.board.contacted',{count:weeks(item.last_visit_at)}):t('revenue.board.rebookedRow')}</small></span>
-   <span className="mova-revenue-row__aside">{group==='due'?(item.status==='ineligible'?t('revenue.status.ineligible'):dueText(item)):group==='contacted'?t('revenue.board.noBookingYet'):<span className="mova-revenue-chip">{t('revenue.rebooked')}</span>}</span>
-  </li>)}</ul>:<p className="mova-revenue-footnote">{t('revenue.groupEmpty')}</p>}</section>}):<EmptyState title={t('revenue.empty')} detail={t('revenue.noHistory')}/>}
-  <button type="button" className="mova-revenue-method-link" onClick={onRefresh}>{t('revenue.refresh')}</button>
- </>;}
+type Pipeline = RevenueData['pipeline'][number];
+const DAY = 86_400_000;
+const PIPELINE_RANGES = { '24h': 1, '3d': 3, '7d': 7, '14d': 14, '28plus': Infinity } as const;
+type PipelineRange = keyof typeof PIPELINE_RANGES;
+type PipelineGroup = 'overdue' | 'due' | 'contacted' | 'rebooked';
+const PIPELINE_PAGE_SIZE = 10;
+
+function PipelineIntro() {
+  const { t } = useTranslation();
+  return <Card className="mova-pipeline-intro">
+    <h2><span><Icon name="refresh" size={17} /></span>{t('revenue.board.pipelineHowTitle')}</h2>
+    <p>{t('revenue.board.pipelineHow')}</p>
+  </Card>;
+}
+
+function localCalendarDay(date: Date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY;
+}
+
+/** Board 32: the upcoming range narrows Due while overdue and activity remain separately available. */
+function PipelineView({ data, money, onRefresh }: { data: RevenueData | null; money: (minor: number | null) => string; onRefresh: () => void }) {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const [visibleByGroup, setVisibleByGroup] = useState<Partial<Record<PipelineGroup, number>>>({});
+  const requestedRange = params.get('due');
+  const range: PipelineRange = requestedRange && Object.hasOwn(PIPELINE_RANGES, requestedRange) ? requestedRange as PipelineRange : '7d';
+  const now = new Date();
+  const cutoff = now.getTime() + PIPELINE_RANGES[range] * DAY;
+  const pipeline = data?.pipeline ?? [];
+  const groups: Record<PipelineGroup, Pipeline[]> = { overdue: [], due: [], contacted: [], rebooked: [] };
+  for (const item of pipeline) {
+    if (item.status === 'contacted' || item.status === 'rebooked') {
+      groups[item.status].push(item);
+    } else if (['due', 'no_reply', 'ineligible'].includes(item.status)) {
+      const due = Date.parse(item.next_due_at);
+      if (due < now.getTime()) groups.overdue.push(item);
+      else if (due <= cutoff) groups.due.push(item);
+    }
+  }
+  const bookedValue = (data?.decisions ?? []).filter((decision) => decision.action === 'rebooked')
+    .reduce((sum, decision) => sum + (decision.value_minor ?? 0), 0);
+
+  const dueText = (item: Pipeline) => {
+    if (item.status === 'ineligible') return t('revenue.status.ineligible');
+    const days = localCalendarDay(new Date(item.next_due_at)) - localCalendarDay(now);
+    if (days === 0) return t(Date.parse(item.next_due_at) < now.getTime() ? 'revenue.board.pastDue' : 'revenue.board.dueToday');
+    if (days === 1) return t('revenue.board.dueTomorrow');
+    return days > 1 ? t('revenue.board.dueIn', { count: days }) : t('revenue.board.overdue', { count: -days });
+  };
+
+  return <>
+    <div className="mova-revenue-stats">
+      <div><strong>{data?.counts.contacted ?? 0}</strong><span>{t('revenue.board.remindersMonth')}</span></div>
+      <div><strong>{data?.counts.rebooked ?? 0}</strong><span>{t('revenue.rebooked')}</span></div>
+      <div className="is-accent"><strong>{money(bookedValue)}</strong><span>{t('revenue.board.bookedFrom')}</span></div>
+    </div>
+    <div className="mova-pipeline-filters" role="group" aria-label={t('revenue.board.upcomingFilter')}>
+      <p>{t('revenue.board.upcomingFilter')}</p>
+      <div className="mova-chip-row">
+        {(Object.keys(PIPELINE_RANGES) as PipelineRange[]).map((option) =>
+          <Chip key={option} selected={range === option} onClick={() => {
+            if (option === range) return;
+            setVisibleByGroup((current) => ({ ...current, due: PIPELINE_PAGE_SIZE }));
+            const next = new URLSearchParams(params);
+            next.set('due', option);
+            setParams(next, { replace: true, preventScrollReset: true });
+          }}>{t(`revenue.board.ranges.${option}`)}</Chip>
+        )}
+      </div>
+      {range === '28plus' && <p className="mova-revenue-footnote">{t('revenue.board.broadRange')}</p>}
+    </div>
+    {pipeline.length ? (['overdue', 'due', 'contacted', 'rebooked'] as const).map((group) => {
+      const rows = groups[group];
+      if (group === 'overdue' && !rows.length) return null;
+      const visible = visibleByGroup[group] ?? PIPELINE_PAGE_SIZE;
+      const title = group === 'overdue' ? t('revenue.board.overdueGroup') : t(`revenue.${group}`);
+      const isDue = group === 'due' || group === 'overdue';
+      return <section key={group} className="mova-revenue-group" aria-labelledby={`pipeline-${group}`}>
+        <h2 id={`pipeline-${group}`} className="mova-overline" aria-live={group === 'due' ? 'polite' : undefined}>{title} · {rows.length}</h2>
+        {rows.length ? <ul className="mova-revenue-rows">
+          {rows.slice(0, visible).map((item) => {
+            const weeks = Math.max(0, Math.round((now.getTime() - Date.parse(item.last_visit_at)) / (7 * DAY)));
+            return <li key={item.id} className="mova-revenue-row mova-revenue-row--plain">
+              <span className="mova-revenue-row__copy">
+                <strong>{item.client?.display_name ?? '—'}</strong>
+                <small>{isDue ? t('revenue.board.sinceVisit', { count: weeks }) : group === 'contacted' ? t('revenue.board.contacted', { count: weeks }) : t('revenue.board.rebookedRow')}</small>
+              </span>
+              <span className="mova-revenue-row__aside">
+                {isDue ? dueText(item) : group === 'contacted' ? t('revenue.board.noBookingYet') : <span className="mova-revenue-chip">{t('revenue.rebooked')}</span>}
+              </span>
+            </li>;
+          })}
+        </ul> : <p className="mova-revenue-footnote">{t(group === 'due' ? 'revenue.board.noUpcomingInRange' : 'revenue.groupEmpty')}</p>}
+        {rows.length > visible && <Button
+          variant="secondary"
+          className="mova-pipeline-more"
+          aria-label={t('revenue.board.showMoreGroup', { group: title })}
+          onClick={() => setVisibleByGroup((current) => ({ ...current, [group]: visible + PIPELINE_PAGE_SIZE }))}
+        >{t('revenue.board.showMore')}</Button>}
+      </section>;
+    }) : <EmptyState title={t('revenue.empty')} detail={t('revenue.noHistory')} />}
+    <button type="button" className="mova-revenue-method-link" onClick={onRefresh}>{t('revenue.refresh')}</button>
+  </>;
+}
 /** Board 33: clients past their usual return; Review opens the message card. Sending is a tap, and stays off until messaging is live. */
 function WinbackView({data,onSend}:{data:RevenueData|null;onSend:(id:string,offer:string)=>void}){const{t,i18n}=useTranslation();const[open,setOpen]=useState<string|null>(null);const[offer,setOffer]=useState('');
  const live=Boolean(data?.outboundEnabled);const rows=data?.winback??[];

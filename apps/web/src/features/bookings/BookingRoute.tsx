@@ -248,19 +248,16 @@ export function BookingRoute() {
       <h2>{t('booking.selectedServices')}</h2>
       {selectedLook && <p>{t('booking.fromLook', { look: selectedLook.alt_text })}</p>}
       {service ? serviceList : <p role="status">{t('booking.emptyServices')}</p>}
-      <div className="mova-booking__add-service">
-        <select ref={addServiceSelect} className="mova-input" value="" aria-label={t('booking.addService')}
-          disabled={atServiceLimit || !availableServices.length} onChange={event => {
-            const id = event.currentTarget.value;
-            if (availableServices.some(item => item.id === id) && !atServiceLimit) {
-              changeServices([...selectedServices.map(item => item.id), id]);
-            }
-          }}>
-          <option value="" disabled>{t(atServiceLimit ? 'booking.serviceLimit' : availableServices.length ? 'booking.addService' : 'booking.allServicesAdded')}</option>
-          {availableServices.map(item => <option value={item.id} key={item.id}>{item.name} · {formatDuration(item.duration_minutes)}</option>)}
-        </select>
-        <Icon name="chevron" size={16} />
-      </div>
+      <select ref={addServiceSelect} className="mova-input mova-booking__add-service" value="" aria-label={t('booking.addService')}
+        disabled={atServiceLimit || !availableServices.length} onChange={event => {
+          const id = event.currentTarget.value;
+          if (availableServices.some(item => item.id === id) && !atServiceLimit) {
+            changeServices([...selectedServices.map(item => item.id), id]);
+          }
+        }}>
+        <option value="" disabled>{t(atServiceLimit ? 'booking.serviceLimit' : availableServices.length ? 'booking.addService' : 'booking.allServicesAdded')}</option>
+        {availableServices.map(item => <option value={item.id} key={item.id}>{item.name} · {formatDuration(item.duration_minutes)}</option>)}
+      </select>
       {service && serviceTotal}
       {slot && Boolean(selectedPricing?.deposit) && <p>{depositLabel}</p>}
     </Card>}

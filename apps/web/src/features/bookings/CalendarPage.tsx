@@ -8,6 +8,7 @@ import { operatorUrl } from '../../app/operator-url';
 import { displayId } from '../../lib/display-ids';
 import { OfflineBanner } from '../../pwa/OfflineBanner';
 import { BLOCK_REASONS } from '../scheduling/rules';
+import { locationColorIndex } from '../locations/location-colors';
 
 type Location = { id: string; name: string; time_zone: string; booking_mode: string; calendar_ownership: string; payment_collector: string; display_color_index: number };
 type Appointment = { id: string; appointment_number:number; location_id: string; service_name_snapshot: string; service_names?:string[]; client_name: string; status: string; starts_at: string; ends_at: string };
@@ -29,10 +30,6 @@ function addDays(key: string, amount: number) {
   const value = new Date(`${key}T12:00:00`);
   value.setDate(value.getDate() + amount);
   return dateKey(value);
-}
-
-function colorClass(index: number) {
-  return `mova-calendar__location-chip--${index % 2 === 0 ? 'one' : 'two'}`;
 }
 
 function localMinute(value: string, zone: string) {
@@ -100,7 +97,7 @@ export function CalendarPage() {
     to.setDate(to.getDate() + 90);
     const [locationRows, appointmentRows, blockRows] = await Promise.all([
       client.from('mova_locations').select('id,name,time_zone,booking_mode,calendar_ownership,payment_collector,display_color_index')
-        .eq('artist_business_id', businessId).eq('is_active', true).order('display_color_index').order('name'),
+        .eq('artist_business_id', businessId).eq('is_active', true).order('created_at').order('name'),
       client.from('mova_appointments').select('id,appointment_number,location_id,service_name_snapshot,client_name,status,starts_at,ends_at')
         .eq('artist_business_id', businessId).gte('starts_at', start.toISOString()).lt('starts_at', to.toISOString())
         .in('status', ['pending_artist', 'pending_payment', 'confirmed', 'completed']).order('starts_at').limit(300),
@@ -125,7 +122,6 @@ export function CalendarPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const locationIndexById = useMemo(() => new Map(locations.map((location, index) => [location.id, index])), [locations]);
   const visibleLocations = locations.filter((location) => locationId === 'all' || location.id === locationId);
   const locationById = useMemo(() => new Map(locations.map((location) => [location.id, location])), [locations]);
   const eventsOnDay = <T extends { location_id: string; starts_at: string; ends_at: string }>(items: T[], key: string) =>
@@ -179,12 +175,12 @@ export function CalendarPage() {
         const location = locationById.get(item.location_id);
         const { top, height } = position(span, firstHour);
         const compact = height < 56;
-        const color = colorClass(locationIndexById.get(item.location_id) ?? 0);
         const formatTime = new Intl.DateTimeFormat(i18n.resolvedLanguage, { hour: 'numeric', minute: '2-digit', timeZone: zone });
         const startTime = formatTime.format(new Date(item.starts_at));
         const endTime = formatTime.format(new Date(item.ends_at));
         const name = item.service_names?.join(' + ') || item.service_name_snapshot;
-        return <Link key={item.id} className={`mova-calendar__event ${color}${compact ? ' mova-calendar__event--compact' : ''}`}
+        return <Link key={item.id} className={`mova-calendar__event${compact ? ' mova-calendar__event--compact' : ''}`}
+          data-location-color={locationColorIndex(location?.display_color_index)}
           aria-label={`${name}, ${item.client_name}, ${startTime}–${endTime}, ${location?.name ?? ''}, ${t(`booking.status.${item.status}`)}`}
           style={{ top, height, left: `calc(${leftGutter}px + ${column} * (${eventColumn}))`, right: 'auto', width: `calc(${eventColumn}${columns > 1 ? ' - 2px' : ''})` }}
           to={operatorUrl(businessId, `appointments/${displayId('AID', item.appointment_number)}`)}>
@@ -216,7 +212,7 @@ export function CalendarPage() {
       <div className="mova-calendar__filters" role="group" aria-label={t('calendar.locationFilter')}>
         <button className={`mova-chip${locationId === 'all' ? ' is-selected' : ''}`} type="button" aria-pressed={locationId === 'all'} onClick={() => setLocationId('all')}>{t('calendar.allLocations')}</button>
         {locations.map((location) => <button key={location.id} className={`mova-chip${locationId === location.id ? ' is-selected' : ''}`} type="button" aria-pressed={locationId === location.id} onClick={() => setLocationId(location.id)}>
-          <span className={`mova-calendar__location-dot ${colorClass(locationIndexById.get(location.id) ?? 0)}`} aria-hidden="true" />{location.name}
+          <span className="mova-calendar__location-dot" data-location-color={locationColorIndex(location.display_color_index)} aria-hidden="true" />{location.name}
         </button>)}
       </div>
     </header>

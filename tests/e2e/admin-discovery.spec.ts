@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { mockAdminApi } from './admin-session';
 
@@ -8,6 +9,8 @@ test('Overview reports corrected rates, activation, subscriptions, and Discovery
   const landing = { kind: 'landing', label: '/calculator', sessions: 10, visitors: 8, signups: 2, converted: 2 };
   const ad = { ...landing, kind: 'campaign', label: 'aig_pp_search / pricepilot', sessions: 14 };
   const traffic = { visitors: 8, sessions: 14, identified_sessions: 12, new_users: 6, returning_users: 2, page_views: 18, signup_clicks: 3, signups: 2, converted: 2 };
+  const stylist = { business_id: 'sample-business', bid: 42, name: 'Rooted Beauty', business_name: 'Rooted Beauty Studio',
+    first_name: 'Zoë', last_name: 'Díaz', completed: 8, processed_minor: 20000 };
   const overviewPeriods: unknown[] = [];
   const subscriptionPeriods: unknown[] = [];
   const trafficPeriods: unknown[] = [];
@@ -16,8 +19,13 @@ test('Overview reports corrected rates, activation, subscriptions, and Discovery
     rpc: {
       mova_admin_overview_for_period: body => {
         overviewPeriods.push(body);
-        return { current, prior: current, weekly_active: [], top_stylists: [], needs_nudge: { quiet: 0, items: [] }, language: { en_us: 0, es_us: 0 } };
+        return { current, prior: current, weekly_active: [], top_stylists: [stylist], needs_nudge: { quiet: 0, items: [] }, language: { en_us: 0, es_us: 0 } };
       },
+      mova_admin_stylists: () => ({
+        stylists: [{ ...stylist, id: stylist.business_id, handle: 'rooted-beauty', status_key: 'active', stripe_status: 'not_connected',
+          plan_name: 'Free', fee_bps: 150, done_30d: 8, last_booking_at: null }],
+        total: 1, counts: { all: 1, active: 1, onboarding: 0, quiet: 0, restricted: 0, suspended: 0 },
+      }),
       mova_admin_activation: () => [{ cohort: '2026-11-01', verified: 4, published: 3, published_hours: 12, booked: 2, booked_hours: 30, completed: 1, completed_hours: 72 }],
       mova_admin_subscription_summary_for_period: body => {
         subscriptionPeriods.push(body);
@@ -43,6 +51,7 @@ test('Overview reports corrected rates, activation, subscriptions, and Discovery
   await expect(page.locator('.kpi').filter({ hasText: 'No-show rate' })).toContainText('20.0%');
   await expect(page.getByText('Stylists with a booking created that week')).toBeVisible();
   await expect(page.getByText('12 hr median')).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Rooted Beauty Studio' })).toContainText('Zoë Díaz');
   await expect(page.locator('.kpi').filter({ hasText: 'Monthly recurring revenue' })).toContainText('$19');
   await expect(page.getByRole('heading', { name: 'Growth funnel' })).toHaveCount(0);
   await expect(page.getByText('Returning visitors', { exact: true })).toHaveCount(0);
@@ -83,6 +92,15 @@ test('Overview reports corrected rates, activation, subscriptions, and Discovery
   for (const periods of [overviewPeriods, subscriptionPeriods]) {
     await expect.poll(() => periods).toContainEqual(custom);
   }
+  await page.setViewportSize({ width: 1240, height: 900 });
+  await page.getByRole('link', { name: 'All stylists' }).click();
+  await expect(page.getByRole('cell', { name: 'Zoë Díaz', exact: true })).toBeVisible();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  const csv = await readFile(await (await downloadPromise).path(), 'utf8');
+  expect(csv).toContain('Stylist,First name,Last name,Business');
+  expect(csv).toContain('Rooted Beauty,Zoë,Díaz,Rooted Beauty Studio');
+
 });
 
 test('changing the Discovery range replaces every section with data for that range', async ({ page }) => {

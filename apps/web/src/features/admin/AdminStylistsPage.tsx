@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { adminErrorText, adminRpc, type StylistList, type StylistStatusKey } from './admin-api';
-import { downloadText, formatCount, formatFeeBps, formatRelativeDay, toCsv } from './admin-format';
+import { downloadText, formatCount, formatFeeBps, formatRelativeDay, stylistAccountName, stylistNameCsvCell, toCsv } from './admin-format';
 import { Empty, ErrorNote, Loading, PageHead, Pill, Segmented, type PillTone } from './AdminPrimitives';
 
 type Filter = 'all' | 'active' | 'onboarding' | 'quiet' | 'restricted' | 'suspended';
@@ -25,8 +25,8 @@ export default function AdminStylistsPage() {
 
   const counts = list.data?.counts;
   function exportCsv() {
-    const rows = (list.data?.stylists ?? []).map((row) => [row.name, row.business_name, `BID-${row.bid}`, statusLabel[row.status_key], row.plan_name, stripeLabel(row.stripe_status), formatFeeBps(row.fee_bps), row.done_30d, row.last_booking_at ?? '']);
-    downloadText(`mova-stylists-${filter}.csv`, toCsv(['Stylist', 'Business', 'BID', 'Status', 'Plan', 'Stripe', 'Fee', 'Done (30d)', 'Last booking'], rows));
+    const rows = (list.data?.stylists ?? []).map((row) => [row.name, stylistNameCsvCell(row.first_name), stylistNameCsvCell(row.last_name), row.business_name, `BID-${row.bid}`, statusLabel[row.status_key], row.plan_name, stripeLabel(row.stripe_status), formatFeeBps(row.fee_bps), row.done_30d, row.last_booking_at ?? '']);
+    downloadText(`mova-stylists-${filter}.csv`, toCsv(['Stylist', 'First name', 'Last name', 'Business', 'BID', 'Status', 'Plan', 'Stripe', 'Fee', 'Done (30d)', 'Last booking'], rows));
   }
   const options: { value: Filter; label: string; count?: number | undefined }[] = [
     { value: 'all', label: 'All', count: counts?.all },
@@ -56,12 +56,13 @@ export default function AdminStylistsPage() {
         <div className="tbl-wrap admin-record-list">
           <table className="tbl">
             <thead>
-              <tr className="th"><th>Stylist</th><th>Status</th><th>Plan</th><th>Stripe</th><th>Fee</th><th className="num">Done (30d)</th><th>Last booking</th></tr>
+              <tr className="th"><th>Stylist</th><th>Account name</th><th>Status</th><th>Plan</th><th>Stripe</th><th>Fee</th><th className="num">Done (30d)</th><th>Last booking</th></tr>
             </thead>
             <tbody>
               {list.data.stylists.map((row) => (
                 <tr key={row.id} className="tr">
                   <td><Link to={`/admin/stylists/${row.id}`}><strong>{row.name}</strong></Link><div className="small muted">{row.business_name} · BID-{row.bid}</div></td>
+                  <td>{stylistAccountName(row) || '—'}</td>
                   <td><Pill tone={statusTone[row.status_key]}>{statusLabel[row.status_key]}</Pill></td>
                   <td>{row.plan_name}</td>
                   <td><Pill tone={stripeTone(row.stripe_status)}>{stripeLabel(row.stripe_status)}</Pill></td>
@@ -83,7 +84,7 @@ export default function AdminStylistsPage() {
       ) : null}
       {list.data && list.data.stylists.length > 0 ? <div className="admin-mobile-list">{list.data.stylists.map((row) => (
         <Link key={row.id} className="admin-record" to={`/admin/stylists/${row.id}`}>
-          <span><strong>{row.name}</strong><small>{row.business_name} · BID-{row.bid}</small></span>
+          <span><strong>{row.name}</strong><small>{row.business_name} · BID-{row.bid}</small>{stylistAccountName(row) && <small>{stylistAccountName(row)}</small>}</span>
           <span className="admin-record__aside"><Pill tone={statusTone[row.status_key]}>{statusLabel[row.status_key]}</Pill></span>
           <small>{row.plan_name} · {formatFeeBps(row.fee_bps)} · {formatCount(row.done_30d)} done · {row.last_booking_at ? formatRelativeDay(row.last_booking_at) : 'No bookings'}</small>
         </Link>

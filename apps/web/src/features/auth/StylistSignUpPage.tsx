@@ -135,7 +135,7 @@ export default function StylistSignUpPage() {
               <input id="stylist-signup-last" name="family-name" autoComplete="family-name" required maxLength={80} value={lastName} onChange={(event) => setLastName(event.currentTarget.value)} />
             </div>
           </div>
-          <p className="stylist-auth__hint">{t('stylistAuth.signUp.namesPrivate')}</p>
+          <p className="stylist-auth__hint">{t('settings.stylistNamesPrivate')}</p>
           <div className="stylist-auth__field">
             <label htmlFor="stylist-signup-email">{t('stylistAuth.signUp.email')}</label>
             <input id="stylist-signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(event) => setEmail(event.currentTarget.value)} />

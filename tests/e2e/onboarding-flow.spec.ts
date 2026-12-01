@@ -19,6 +19,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), { key: `sb-${projectRef}-auth-token`, value: session });
 
   let claimed = false;
+  let privateName: { first_name: string; last_name: string } | null = null;
   let profile = { display_name: '', handle: '', bio: '', specialties: [] as string[], preferred_locale: 'en-US', search_index_enabled: true };
   let progress = { current_step: 'profile', completed_steps: [] as string[], form_data: {} as Record<string, unknown> };
   const services: Array<Record<string, unknown>> = [];
@@ -38,14 +39,17 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
 
     if (table === 'mova_check_artist_handle') return json([{ available: true, reason: null }]);
-    if (table === 'mova_claim_artist_profile') {
+    if (table === 'mova_account_names') return json(privateName ? [privateName] : []);
+    if (table === 'mova_claim_artist_profile_with_names') {
+      const { p_first_name, p_last_name } = route.request().postDataJSON();
+      privateName = { first_name: p_first_name, last_name: p_last_name };
       claimed = true;
       profile = { display_name: 'Rooted Beauty Test', handle: 'rooted-beauty-qa', bio: 'Healthy hair and protective styles.', specialties: ['Silk press'], preferred_locale: 'en-US', search_index_enabled: true };
       progress = { ...progress, current_step: 'photo', form_data: { ...profile } };
       writes.push({ name: table, body: route.request().postDataJSON() });
       return json([{ artist_business_id: businessId, handle: profile.handle }]);
     }
-    if (table === 'mova_update_artist_profile') {
+    if (table === 'mova_update_artist_profile_with_names') {
       writes.push({ name: table, body: route.request().postDataJSON() });
       return json(null);
     }
@@ -104,7 +108,11 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
 
   await page.goto('/onboarding/profile');
   await expect(page.getByRole('heading', { level: 1, name: 'Your artist profile' })).toBeVisible();
-  await page.getByLabel('Display name').fill('Rooted Beauty Test');
+  await expect(page.getByLabel('First name')).toHaveValue('Ari');
+  await expect(page.getByLabel('Last name')).toHaveValue('Monroe');
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('');
+  await page.getByLabel('Last name').fill('O’Connor');
+  await page.getByLabel('Display name', { exact: true }).fill('Rooted Beauty Test');
   await page.getByLabel('Your link').fill('rooted-beauty-qa');
   await page.getByLabel('Add a specialty').fill('Silk press');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
@@ -115,6 +123,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
   await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Add a profile photo' })).toBeVisible();
+  expect(privateName).toEqual({ first_name: 'Ari', last_name: 'O’Connor' });
   await page.getByRole('button', { name: 'Later' }).click();
 
   // Step 4 · Where you work: the full Settings location editor, inside onboarding.
@@ -139,6 +148,8 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
   await page.getByLabel('Duration', { exact: true }).fill('90');
   await page.getByLabel('Buffer', { exact: true }).fill('15');
   await page.getByLabel('Price', { exact: true }).fill('150');
+  await expect(page.getByLabel('Price override (optional)', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Duration override (optional)', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save service' }).click();
   await expect(page.getByRole('button', { name: 'Add another service' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -156,7 +167,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
   await expect(page).toHaveURL(/\/onboarding\/welcome$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Mova, Ari' })).toBeVisible({ timeout: 8000 });
   await expect(page.getByRole('link', { name: 'mova-beauty.co/a/rooted-beauty-qa' })).toBeVisible();
-  expect(writes.map(({ name }) => name)).toEqual(expect.arrayContaining(['mova_claim_artist_profile', 'location-save', 'mova_services', 'payment-settings', 'mova_publish_artist_profile']));
+  expect(writes.map(({ name }) => name)).toEqual(expect.arrayContaining(['mova_claim_artist_profile_with_names', 'location-save', 'mova_services', 'payment-settings', 'mova_publish_artist_profile']));
   await page.getByRole('button', { name: 'Go to Settings' }).click();
   await expect(page).toHaveURL(/\/BID-1\/settings\/?$/);
 });

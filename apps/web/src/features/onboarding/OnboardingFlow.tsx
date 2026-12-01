@@ -10,6 +10,7 @@ import { useLocale } from '../../app/LocaleProvider';
 import { LocationNewPage } from '../scheduling/LocationNewPage';
 import { ServiceSettingsPage } from '../services/ServiceSettingsPage';
 import { PaymentSettingsPage } from '../money/PaymentSettingsPage';
+import { StylistNameFields, emptyStylistName, loadStylistName, stylistNamePayload } from '../settings/StylistNameFields';
 import { WelcomeStep } from './WelcomeStep';
 import './onboarding.css';
 
@@ -48,7 +49,10 @@ export function OnboardingFlow() {
   const [locations, setLocations] = useState<LocationSummary[]>([]);
   const [addingLocation, setAddingLocation] = useState(false);
   const [addingService, setAddingService] = useState(false);
-  const [firstName, setFirstName] = useState('');
+  const [name, setName] = useState(emptyStylistName);
+  const [nameLoaded, setNameLoaded] = useState(false);
+  const [nameLoadError, setNameLoadError] = useState(false);
+  const [nameLoadAttempt, setNameLoadAttempt] = useState(0);
   const [setupLoaded, setSetupLoaded] = useState(false);
   // Where to resume is decided once per visit; after that the stylist moves forward with the buttons.
   const resumed = useRef(false);
@@ -84,12 +88,16 @@ export function OnboardingFlow() {
       // Onboarding needs a stylist account. Signed-out visitors start at sign-up.
       if (!session) { navigate('/signup', { replace: true }); return; }
       setSignedIn(true);
-      const meta = session.user.user_metadata as Record<string, unknown> | undefined;
-      const first = typeof meta?.first_name === 'string' ? meta.first_name.trim() : '';
-      const last = typeof meta?.last_name === 'string' ? meta.last_name.trim() : '';
-      setFirstName(first);
-      // The private name only seeds the public display name; the stylist can change it.
-      if (first || last) setDisplayName((current) => current || `${first} ${last}`.trim());
+      try {
+        const savedName = await loadStylistName(supabase, session.user);
+        if (!active) return;
+        setName(savedName);
+        setNameLoadError(false);
+        setNameLoaded(true);
+      } catch {
+        if (!active) return;
+        setNameLoadError(true);
+      }
       const { data: membership } = await supabase.from('mova_artist_memberships')
         .select('artist_business_id').eq('user_id', session.user.id).eq('status', 'active').limit(1).maybeSingle();
       if (!active || !membership) return;
@@ -141,7 +149,7 @@ export function OnboardingFlow() {
       }
     })();
     return () => { active = false; };
-  }, [location.pathname, navigate, supabase]);
+  }, [location.pathname, navigate, supabase, nameLoadAttempt]);
 
   const refreshSetup = useCallback(async () => {
     if (!supabase || !businessId) return;
@@ -219,12 +227,14 @@ export function OnboardingFlow() {
   };
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setError(''); setLoading(true);
+    event.preventDefault();
+    if (!nameLoaded || !name.firstName.trim() || !name.lastName.trim()) return;
+    setError(''); setLoading(true);
     if (!supabase) { setError(t('onboarding.configurationError')); setLoading(false); return; }
     try {
       if (!businessId) {
-        const { data, error: claimError } = await supabase.rpc('mova_claim_artist_profile', {
-          p_display_name: displayName, p_handle: handle, p_specialties: specialties, p_bio: bio, p_preferred_locale: locale,
+        const { data, error: claimError } = await supabase.rpc('mova_claim_artist_profile_with_names', {
+          p_display_name: displayName, p_handle: handle, p_specialties: specialties, p_bio: bio, p_preferred_locale: locale, ...stylistNamePayload(name),
         });
         if (claimError) throw claimError;
         const claimed = Array.isArray(data) ? data[0] : data;
@@ -236,9 +246,9 @@ export function OnboardingFlow() {
         window.sessionStorage.setItem('mova_active_artist_business_display_id', displayId('BID', business.business_number));
         setBusinessId(claimed.artist_business_id);
       } else {
-        const { error: profileError } = await supabase.rpc('mova_update_artist_profile', {
+        const { error: profileError } = await supabase.rpc('mova_update_artist_profile_with_names', {
           p_artist_business_id: businessId, p_display_name: displayName, p_handle: handle,
-          p_specialties: specialties, p_bio: bio, p_preferred_locale: locale,
+          p_specialties: specialties, p_bio: bio, p_preferred_locale: locale, ...stylistNamePayload(name),
         });
         if (profileError) throw profileError;
       }
@@ -315,7 +325,7 @@ export function OnboardingFlow() {
 
   // Step 1 is the account step, now on /signup, so onboarding starts at 2.
   const current = stepOrder.indexOf(step) + 2;
-  if (step === 'welcome') return <WelcomeStep name={firstName || displayName} handle={handle} locationName={locations[0]?.name ?? ''}
+  if (step === 'welcome') return <WelcomeStep name={name.firstName || displayName} handle={handle} locationName={locations[0]?.name ?? ''}
     onSettings={() => openWorkspacePath('settings')} onHome={() => openWorkspacePath('')} />;
   const previous = ({ photo: 'profile', location: 'photo', services: 'location', payments: 'services' } as Partial<Record<Step, Step>>)[step];
   return <div className="mova-onboarding-page">
@@ -335,7 +345,10 @@ export function OnboardingFlow() {
       {step === 'profile' && <form className="mova-form-stack" onSubmit={saveProfile}>
         <h1>{t('onboarding.profileTitle')}</h1>
         <p>{t('onboarding.profileDescription')}</p>
-        <TextField label={t('onboarding.displayName')} autoComplete="name" required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.currentTarget.value)} />
+        {nameLoaded ? <StylistNameFields name={name} onChange={setName} />
+          : nameLoadError ? <div role="alert"><p>{t('settings.stylistNamesLoadError')}</p><Button type="button" variant="secondary" onClick={() => { setNameLoadError(false); setNameLoadAttempt((attempt) => attempt + 1); }}>{t('settings.retry')}</Button></div>
+            : <p role="status">{t('settings.loading')}</p>}
+        <TextField label={t('onboarding.displayName')} required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.currentTarget.value)} />
         <TextField label={t('onboarding.handleLabel')} required minLength={3} maxLength={30} pattern="[a-z0-9-]{3,30}" value={handle} onChange={(event) => { setHandle(event.currentTarget.value.toLowerCase()); setHandleMessage(''); setHandleAvailable(false); }} hint={`mova-beauty.co/a/${handle || ':handle'}`} />
         {handleMessage && <p role="status" aria-live="polite">{handleMessage}</p>}
         <fieldset className="mova-specialty-fieldset"><legend>{t('onboarding.specialties')} · {t('onboarding.upToFive')}</legend>
@@ -344,7 +357,7 @@ export function OnboardingFlow() {
         </fieldset>
         <TextArea label={t('onboarding.bio')} maxLength={500} value={bio} onChange={(event) => setBio(event.currentTarget.value)} />
         {error && <p role="alert">{error}</p>}
-        <Button type="submit" loading={loading} disabled={!handleAvailable || specialties.length < 1}>{t('onboarding.continue')}</Button>
+        <Button type="submit" loading={loading} disabled={!nameLoaded || !name.firstName.trim() || !name.lastName.trim() || !handleAvailable || specialties.length < 1}>{t('onboarding.continue')}</Button>
       </form>}
 
       {step === 'photo' && <div className="mova-form-stack">
