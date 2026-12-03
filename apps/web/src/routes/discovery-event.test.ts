@@ -35,6 +35,15 @@ it('only forwards allowed discovery fields from marketing pages', async () => {
   expect((await call({ ...data, campaign: 'unknown-campaign', source: 'shop', medium: 'sample' })).status).toBe(204);
   expect(fetchStub).toHaveBeenLastCalledWith('https://db.invalid/rest/v1/rpc/mova_record_website_traffic_event',
     expect.objectContaining({ body: expect.stringContaining('"p_campaign":"","p_content":""') }));
+  expect((await call({ ...data, campaign: 'stylist_signup_search', content: 'independent' })).status).toBe(204);
+  expect(fetchStub).toHaveBeenLastCalledWith('https://db.invalid/rest/v1/rpc/mova_record_website_traffic_event',
+    expect.objectContaining({ body: expect.stringContaining('"p_campaign":"stylist_signup_search","p_content":"independent"') }));
+  expect((await call({ ...data, campaign: 'stylist_signup_search', content: 'pricepilot' })).status).toBe(204);
+  expect(fetchStub).toHaveBeenLastCalledWith('https://db.invalid/rest/v1/rpc/mova_record_website_traffic_event',
+    expect.objectContaining({ body: expect.stringContaining('"p_campaign":"stylist_signup_search","p_content":""') }));
+  expect((await call({ ...data, campaign: 'constructor', content: '' })).status).toBe(204);
+  expect(fetchStub).toHaveBeenLastCalledWith('https://db.invalid/rest/v1/rpc/mova_record_website_traffic_event',
+    expect.objectContaining({ body: expect.stringContaining('"p_campaign":"","p_content":""') }));
 });
 
 it('decodes and forwards city and state alongside the country, with missing or invalid values left blank', async () => {

@@ -1,4 +1,4 @@
-import { discoveryLabel, discoveryPath, PRICEPILOT_CAMPAIGN, PRICEPILOT_CONTENT, type DiscoveryEvent } from './discovery-contract';
+import { adCampaign, discoveryLabel, discoveryPath, type DiscoveryEvent } from './discovery-contract';
 
 const key = 'mova_discovery_visit';
 const visitorKey = 'mova_discovery_browser';
@@ -36,8 +36,7 @@ function activeVisit(path: string): Visit | undefined {
   }
   const now = Date.now();
   const params = new URLSearchParams(window.location.search);
-  const campaign = params.get('utm_campaign') === PRICEPILOT_CAMPAIGN ? PRICEPILOT_CAMPAIGN : '';
-  const content = campaign && params.get('utm_content') === PRICEPILOT_CONTENT ? PRICEPILOT_CONTENT : '';
+  const { campaign, content } = adCampaign(params.get('utm_campaign'), params.get('utm_content'));
   const newCampaign = campaign && (campaign !== visit?.campaign || content !== (visit?.content ?? ''));
   if (!visit || !(now - visit.seenAt < visitTimeout) || newCampaign) {
     let host = '';

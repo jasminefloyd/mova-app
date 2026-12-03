@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs } from 'react-router';
-import { discoveryEvent, PRICEPILOT_CAMPAIGN, PRICEPILOT_CONTENT } from '../features/website/discovery-contract';
+import { adCampaign, discoveryEvent } from '../features/website/discovery-contract';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return new Response(null, { status: 405 });
@@ -12,8 +12,7 @@ export async function action({ request }: ActionFunctionArgs) {
   const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
   if (!url || !key) return new Response(null, { status: 503 });
   const d = event.data;
-  const campaign = d.campaign === PRICEPILOT_CAMPAIGN ? d.campaign : '';
-  const content = campaign && d.content === PRICEPILOT_CONTENT ? d.content : '';
+  const { campaign, content } = adCampaign(d.campaign, d.content);
   const referrer = d.referrer ?? '';
   const { device, browser } = clientDimensions(request.headers.get('user-agent') ?? '');
   const geography = visitorGeography(request.headers);
