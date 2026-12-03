@@ -742,3 +742,9 @@ Removed the business number from the stylist's Settings profile card on screen 1
 Native single-select dropdowns now use a shared chevron with a 16 px inset and space reserved for the selected text. Compact booking rules use a 12 px inset. The appointment and public booking screens use the same shared arrow. The browser provides arrows in forced-colors mode and retains its listbox styling.
 
 The web build, lint, type checks and 23 local Chromium tests passed. Verified dropdown spacing and selection in scheduling, public booking, Google Calendar settings, and the admin guide editor. The local run enabled the Concierge test flag to exercise the existing mocked Concierge cases. This change is web-only.
+
+## 2026-12-02 Live Stripe Connect rollout
+
+Installed and verified the live Connect OAuth and webhook settings in production Supabase. Stripe confirmed that the Connect and subscription billing credentials both resolve to the Jasmine Floyd platform account. The enabled live webhook lists Checkout completion, expiration and refund events. The live Connect flag is on with the pilot restriction unset. Rooted Beauty retains its sandbox routing.
+
+This was a configuration change. The existing payment functions were active, and Supabase makes the new secrets available without a function redeploy. Verification covered configuration and webhook registration. A live OAuth connection, signed webhook delivery and payment are still unverified.
