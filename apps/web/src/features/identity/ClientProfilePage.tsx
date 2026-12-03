@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState, ErrorState, Sheet, TextField, Toggle } from '../../components';
 import { createMovaSupabaseClient } from '../../lib/supabase';
 import { clientProfilesEnabled, publicEnv, walletClientCardEnabled } from '../../lib/env';
+import { useAuthCaptcha } from '../auth/use-auth-captcha';
 import { QrCode } from './QrCode';
 
 type Stylist = { business_id: string; name: string; handle: string; consents: { appointment_updates: boolean; reminders: boolean; offers: boolean; email_reminders?: boolean; email_offers?: boolean; push_reminders?: boolean; push_offers?: boolean } };
@@ -21,6 +22,7 @@ export function ClientProfilePage() {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const captcha = useAuthCaptcha();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteStep, setDeleteStep] = useState<'confirm' | 'code'>('confirm');
   const [deleteCode, setDeleteCode] = useState('');
@@ -88,19 +90,20 @@ export function ClientProfilePage() {
     catch { setError(true); } finally { setBusy(false); }
   };
   const beginDelete = async () => {
-    if (!data) return;
+    if (!data || !captcha.ready) return;
     setBusy(true);
     try {
       const client = createMovaSupabaseClient();
       const rawPhone = data.profile.verified_contacts?.find((contact) => contact.type === 'phone')?.value;
       const phone = rawPhone ? `+${rawPhone.replace(/\D/g, '')}` : undefined;
       const email = data.profile.verified_contacts?.find((contact) => contact.type === 'email')?.value;
-      const result = phone ? await client.auth.signInWithOtp({ phone, options: { shouldCreateUser: false } })
-        : email ? await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }) : null;
+      const options = { shouldCreateUser: false, ...(captcha.token ? { captchaToken: captcha.token } : {}) };
+      const result = phone ? await client.auth.signInWithOtp({ phone, options })
+        : email ? await client.auth.signInWithOtp({ email, options }) : null;
       if (!result) throw new Error('VERIFIED_CONTACT_REQUIRED');
       if (result.error) throw result.error;
       setDeleteStep('code');
-    } catch { setError(true); } finally { setBusy(false); }
+    } catch { setError(true); } finally { captcha.reset(); setBusy(false); }
   };
   const confirmDelete = async () => {
     if (!data || deleteCode.length !== 6) return;
@@ -195,7 +198,7 @@ export function ClientProfilePage() {
     <footer className="mova-client-profile__footer"><button type="button" onClick={() => setEditing((value) => !value)}>{editing ? t('identity.cancel') : t('identity.editDetails')}</button><span> · </span><button type="button" disabled={busy} onClick={() => void exportData()}>{t('privacy.exportMyData')}</button><span> · </span><button type="button" disabled={busy} onClick={() => void signOut()}>{t('settings.signOut')}</button><span> · </span><button type="button" disabled={busy} onClick={() => { setDeleteStep('confirm'); setDeleteCode(''); setDeleteOpen(true); }}>{t('identity.deleteProfile')}</button></footer>
     {error && <p role="alert">{t('identity.profileSaveError')}</p>}
     <Sheet open={deleteOpen} title={t('identity.deleteConfirmTitle')} closeLabel={t('identity.cancel')} onClose={() => setDeleteOpen(false)}>
-      <div className="mova-client-profile__delete-confirm"><p>{t('identity.deleteConfirmBody')}</p>{deleteStep==='confirm'?<Button type="button" loading={busy} onClick={() => void beginDelete()}>{t('identity.sendDeleteCode')}</Button>:<><p>{t('identity.deleteCodeSent')}</p><TextField label={t('identity.code')} inputMode="numeric" autoComplete="one-time-code" value={deleteCode} onChange={(event) => setDeleteCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" required/><Button type="button" variant="destructive" loading={busy} disabled={deleteCode.length!==6} onClick={() => void confirmDelete()}>{t('identity.deleteProfile')}</Button><button className="mova-link-button" type="button" disabled={busy} onClick={() => { setDeleteCode(''); void beginDelete(); }}>{t('identity.resendDeleteCode')}</button></>}<Button type="button" variant="secondary" disabled={busy} onClick={() => setDeleteOpen(false)}>{t('identity.cancel')}</Button></div>
+      <div className="mova-client-profile__delete-confirm"><p>{t('identity.deleteConfirmBody')}</p>{captcha.challenge}{deleteStep==='confirm'?<Button type="button" loading={busy} disabled={!captcha.ready} onClick={() => void beginDelete()}>{t('identity.sendDeleteCode')}</Button>:<><p>{t('identity.deleteCodeSent')}</p><TextField label={t('identity.code')} inputMode="numeric" autoComplete="one-time-code" value={deleteCode} onChange={(event) => setDeleteCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" required/><Button type="button" variant="destructive" loading={busy} disabled={deleteCode.length!==6} onClick={() => void confirmDelete()}>{t('identity.deleteProfile')}</Button><button className="mova-link-button" type="button" disabled={busy || !captcha.ready} onClick={() => { setDeleteCode(''); void beginDelete(); }}>{t('identity.resendDeleteCode')}</button></>}<Button type="button" variant="secondary" disabled={busy} onClick={() => { captcha.reset(); setDeleteOpen(false); }}>{t('identity.cancel')}</Button></div>
     </Sheet>
   </main>;
 }

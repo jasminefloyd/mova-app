@@ -7,12 +7,13 @@ type Supabase = ReturnType<typeof createMovaSupabaseClient>;
  * returning stylists only receive a code if an account exists.
  */
 export async function sendStylistEmailCode(supabase: Supabase, options: {
-  email: string; create: boolean; firstName?: string; lastName?: string; locale?: string; discoveryVisit?: string;
+  email: string; create: boolean; firstName?: string; lastName?: string; locale?: string; discoveryVisit?: string; captchaToken?: string | undefined;
 }): Promise<{ ok: boolean; unknownAccount?: boolean }> {
   const { error } = await supabase.auth.signInWithOtp({
     email: options.email.trim(),
     options: {
       shouldCreateUser: options.create,
+      ...(options.captchaToken ? { captchaToken: options.captchaToken } : {}),
       ...(options.create ? { data: { first_name: options.firstName?.trim() ?? '', last_name: options.lastName?.trim() ?? '', preferred_locale: options.locale ?? 'en-US', mova_discovery_visit: options.discoveryVisit } } : {}),
     },
   });

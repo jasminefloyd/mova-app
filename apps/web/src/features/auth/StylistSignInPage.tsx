@@ -5,6 +5,7 @@ import { LocaleSwitcher } from '../../app/LocaleSwitcher';
 import { createMovaSupabaseClient } from '../../lib/supabase';
 import { CheckEmailPanel } from './CheckEmailPanel';
 import { sendStylistEmailCode } from './email-code';
+import { useAuthCaptcha } from './use-auth-captcha';
 import './stylist-auth.css';
 
 /** W9 · /login: stylist sign-in (existing accounts) with a passwordless one-time email code. Client sign-in lives at /signin. */
@@ -17,6 +18,7 @@ export default function StylistSignInPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const captcha = useAuthCaptcha();
   const navigate = useNavigate();
   const confirmPath = `/auth/confirm${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`;
 
@@ -39,8 +41,9 @@ export default function StylistSignInPage() {
   };
 
   const send = async () => {
-    if (!supabase) return false;
-    return (await sendStylistEmailCode(supabase, { email, create: false })).ok;
+    if (!supabase || !captcha.ready) return false;
+    try { return (await sendStylistEmailCode(supabase, { email, create: false, captchaToken: captcha.token })).ok; }
+    finally { captcha.reset(); }
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -66,7 +69,7 @@ export default function StylistSignInPage() {
     <div className="stylist-auth__rule" aria-hidden="true" />
 
     <div className="stylist-auth__column">
-      {sent ? <CheckEmailPanel email={email.trim()} message={t('stylistAuth.checkEmail.signInSent', { email: email.trim() })} onResend={send} onVerify={verify} onChangeEmail={() => setSent(false)} /> : <>
+      {sent ? <CheckEmailPanel email={email.trim()} message={t('stylistAuth.checkEmail.signInSent', { email: email.trim() })} onResend={send} resendChallenge={captcha.challenge} canResend={captcha.ready} onVerify={verify} onChangeEmail={() => { captcha.reset(); setSent(false); }} /> : <>
       <div className="stylist-auth__intro">
         <span className="stylist-auth__badge">{t('stylistAuth.signIn.badge')}</span>
         <h1 className="stylist-auth__title">{t('stylistAuth.signIn.title')}</h1>
@@ -79,7 +82,8 @@ export default function StylistSignInPage() {
           <input id="stylist-signin-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(event) => setEmail(event.currentTarget.value)} />
         </div>
         {error && <p className="stylist-auth__error" role="alert">{error}</p>}
-        <button className="stylist-auth__submit" type="submit" disabled={busy}>{t(busy ? 'stylistAuth.signIn.submitting' : 'stylistAuth.signIn.submit')}</button>
+        {captcha.challenge}
+        <button className="stylist-auth__submit" type="submit" disabled={busy || !captcha.ready}>{t(busy ? 'stylistAuth.signIn.submitting' : 'stylistAuth.signIn.submit')}</button>
       </form>
       </>}
 

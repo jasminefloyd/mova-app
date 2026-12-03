@@ -8,6 +8,7 @@ const publicEnvSchema = z.object({
   VITE_WALLET_CLIENT_CARD_ENABLED: z.enum(['true','false']).optional(),
   VITE_CONCIERGE_WEB_CHAT_ENABLED: z.enum(['true','false']).optional(),
   VITE_TRIAL_ENABLED: z.enum(['true','false']).optional(),
+  VITE_AUTH_HCAPTCHA_SITE_KEY: z.string().regex(/^[0-9a-f-]{20,64}$/i).optional(),
   VITE_HCAPTCHA_SITE_KEY: z.string().regex(/^[0-9a-f-]{20,64}$/i).optional(),
 });
 
@@ -18,6 +19,7 @@ const rawEnv = {
   VITE_WALLET_CLIENT_CARD_ENABLED: import.meta.env.VITE_WALLET_CLIENT_CARD_ENABLED || undefined,
   VITE_CONCIERGE_WEB_CHAT_ENABLED: import.meta.env.VITE_CONCIERGE_WEB_CHAT_ENABLED || undefined,
   VITE_TRIAL_ENABLED: import.meta.env.VITE_TRIAL_ENABLED || undefined,
+  VITE_AUTH_HCAPTCHA_SITE_KEY: import.meta.env.VITE_AUTH_HCAPTCHA_SITE_KEY || undefined,
   VITE_HCAPTCHA_SITE_KEY: import.meta.env.VITE_HCAPTCHA_SITE_KEY || undefined,
 };
 

@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 // O1: hCaptcha widget for public forms. Renders nothing until a site key is configured, and loads
-// hCaptcha's script only when it is about to be shown. The token goes to our Edge Function, which
-// checks it with hCaptcha.
+// hCaptcha's script only when it is about to be shown. The caller sends the token for server verification.
 type HCaptchaApi = {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
   reset: (id?: string) => void;
@@ -17,7 +16,10 @@ function loadScript(locale: string): Promise<HCaptchaApi> {
     const script = document.createElement('script');
     script.src = `https://js.hcaptcha.com/1/api.js?render=explicit&hl=${locale.startsWith('es') ? 'es' : 'en'}`;
     script.async = true;
-    script.onload = () => (window.hcaptcha ? resolve(window.hcaptcha) : reject(new Error('HCAPTCHA_MISSING')));
+    script.onload = () => {
+      if (window.hcaptcha) resolve(window.hcaptcha);
+      else { loading = null; reject(new Error('HCAPTCHA_MISSING')); }
+    };
     script.onerror = () => { loading = null; reject(new Error('HCAPTCHA_LOAD_FAILED')); };
     document.head.appendChild(script);
   });

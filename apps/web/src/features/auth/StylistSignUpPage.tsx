@@ -10,6 +10,7 @@ import { trialMarketingEnabled } from '../../lib/env';
 import { completeCalculatorSignup } from '../website/calculator-analytics';
 import { installGoogleTagManager, trackTagManagerSignup } from '../website/google-tag-manager';
 import { discoverySignupVisit, trackDiscoveryPage } from '../website/discovery-analytics';
+import { useAuthCaptcha } from './use-auth-captcha';
 import './stylist-auth.css';
 
 // Google can crawl the ad destination, and signup variants stay out of organic search.
@@ -33,6 +34,7 @@ export default function StylistSignUpPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const captcha = useAuthCaptcha();
   const [searchParams] = useSearchParams();
   const signupStartedAt = useRef<number | null>(null);
   const navigate = useNavigate();
@@ -58,12 +60,14 @@ export default function StylistSignUpPage() {
   };
 
   const send = async () => {
-    if (!supabase) return false;
+    if (!supabase || !captcha.ready) return false;
     const discoveryVisit = await discoverySignupVisit();
     const startedAt = Date.now();
-    const result = await sendStylistEmailCode(supabase, { email, create: true, firstName, lastName, locale: 'en-US', ...(discoveryVisit ? { discoveryVisit } : {}) });
-    if (result.ok) signupStartedAt.current ??= startedAt;
-    return result.ok;
+    try {
+      const result = await sendStylistEmailCode(supabase, { email, create: true, firstName, lastName, locale: 'en-US', captchaToken: captcha.token, ...(discoveryVisit ? { discoveryVisit } : {}) });
+      if (result.ok) signupStartedAt.current ??= startedAt;
+      return result.ok;
+    } finally { captcha.reset(); }
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -117,7 +121,7 @@ export default function StylistSignUpPage() {
             {[0, 1, 2, 3, 4, 5].map((index) => <span key={index} className={index === 0 ? 'is-current' : undefined} />)}
           </div>
           <span className="stylist-auth__step">{t('stylistAuth.signUp.step')}</span>
-          <CheckEmailPanel email={email.trim()} onResend={send} onVerify={verify} onChangeEmail={() => { signupStartedAt.current = null; setSent(false); }} />
+          <CheckEmailPanel email={email.trim()} onResend={send} resendChallenge={captcha.challenge} canResend={captcha.ready} onVerify={verify} onChangeEmail={() => { signupStartedAt.current = null; captcha.reset(); setSent(false); }} />
         </div> : <form className="stylist-auth__form-column" onSubmit={(event) => void submit(event)}>
           <div className="stylist-auth__progress" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map((index) => <span key={index} className={index === 0 ? 'is-current' : undefined} />)}
@@ -142,7 +146,8 @@ export default function StylistSignUpPage() {
           </div>
 
           {error && <p className="stylist-auth__error" role="alert">{error}</p>}
-          <button className="stylist-auth__submit" type="submit" disabled={busy}>{t(busy ? 'stylistAuth.signUp.submitting' : 'stylistAuth.signUp.submit')}</button>
+          {captcha.challenge}
+          <button className="stylist-auth__submit" type="submit" disabled={busy || !captcha.ready}>{t(busy ? 'stylistAuth.signUp.submitting' : 'stylistAuth.signUp.submit')}</button>
           <p className="stylist-auth__legal">{t('stylistAuth.signUp.legal')}</p>
 
           <div className="stylist-auth__aside"><p>{t('stylistAuth.signUp.haveAccount')} <Link className="stylist-auth__strong" to="/login">{t('stylistAuth.signUp.signIn')}</Link></p></div>

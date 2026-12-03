@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { isStandalone } from '../../pwa/device';
 
@@ -58,10 +58,12 @@ function CodeDigits({ value, onChange, onComplete, disabled }: { value: string; 
  * "Check your email" state after a passwordless one-time code is requested. The six-digit code is
  * the only sign-in method in both the browser and installed app.
  */
-export function CheckEmailPanel({ email, message, onResend, onVerify, onChangeEmail }: {
+export function CheckEmailPanel({ email, message, onResend, resendChallenge, canResend = true, onVerify, onChangeEmail }: {
   email: string;
   message?: string;
   onResend: () => Promise<boolean>;
+  resendChallenge?: ReactNode;
+  canResend?: boolean;
   onVerify?: (code: string) => Promise<boolean>;
   onChangeEmail: () => void;
 }) {
@@ -82,6 +84,7 @@ export function CheckEmailPanel({ email, message, onResend, onVerify, onChangeEm
   }, [wait]);
 
   const resend = async () => {
+    if (!canResend) return;
     setBusy(true); setResent(false); setFailed(false);
     const ok = await onResend();
     setBusy(false);
@@ -96,7 +99,7 @@ export function CheckEmailPanel({ email, message, onResend, onVerify, onChangeEm
     if (!ok) setInvalid(true);
   };
 
-  const resendButton = <button type="button" className="stylist-auth__secondary" disabled={busy || wait > 0} onClick={() => void resend()}>
+  const resendButton = <button type="button" className="stylist-auth__secondary" disabled={busy || wait > 0 || !canResend} onClick={() => void resend()}>
     {wait > 0 ? t('stylistAuth.checkEmail.resendIn', { seconds: wait }) : t('stylistAuth.checkEmail.resend')}
   </button>;
   const notices = <>
@@ -116,6 +119,7 @@ export function CheckEmailPanel({ email, message, onResend, onVerify, onChangeEm
     <p className="mova-code-entry__note">{t('signInCode.note')}</p>
     {notices}
     <button type="button" className="stylist-auth__submit" disabled={code.length !== CODE_LENGTH || verifying} onClick={() => void verify()}>{t('signInCode.submit')}</button>
+    {wait === 0 && resendChallenge}
     {resendButton}
     <button type="button" className="stylist-auth__text-button" onClick={onChangeEmail}>{t('signInCode.differentEmail')}</button>
   </section>;
@@ -132,6 +136,7 @@ export function CheckEmailPanel({ email, message, onResend, onVerify, onChangeEm
       {digits}
     </div>}
     {notices}
+    {wait === 0 && resendChallenge}
     {resendButton}
     <button type="button" className="stylist-auth__text-button" onClick={onChangeEmail}>{t('stylistAuth.checkEmail.different')}</button>
   </section>;

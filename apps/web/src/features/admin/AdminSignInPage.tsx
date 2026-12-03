@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAuthCaptcha } from '../auth/use-auth-captcha';
 import { adminRpc } from './admin-api';
 import { createMovaSupabaseClient } from '../../lib/supabase';
 import { currentAdminSession, deviceLabel, safeReturnTo, signOutAdmin } from './admin-session';
@@ -61,6 +62,7 @@ export default function AdminSignInPage() {
   const queryClient = useQueryClient();
   const returnTo = safeReturnTo(params.get('returnTo'));
   const supabase = useMemo(() => createMovaSupabaseClient(), []);
+  const captcha = useAuthCaptcha();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [code, setCode] = useState('');
@@ -81,12 +83,13 @@ export default function AdminSignInPage() {
 
   async function sendCode(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    if (!captcha.ready) return;
     setBusy(true);
     setMessage(null);
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { shouldCreateUser: false },
+        options: { shouldCreateUser: false, ...(captcha.token ? { captchaToken: captcha.token } : {}) },
       });
       if (error) {
         // Supabase may suppress unknown-account responses; keep the user-facing result generic.
@@ -96,7 +99,7 @@ export default function AdminSignInPage() {
       setMessage('If this email belongs to a System Admin, a six-digit sign-in code is on the way.');
     } catch {
       setMessage('Could not send the sign-in email. Check that this is your System Admin email and try again.');
-    } finally { setBusy(false); }
+    } finally { captcha.reset(); setBusy(false); }
   }
 
   async function submitEmailCode(event: FormEvent<HTMLFormElement>) {
@@ -143,7 +146,8 @@ export default function AdminSignInPage() {
               <input id="as-e" type="email" autoComplete="email" className="input" value={email} onChange={(event) => setEmail(event.target.value)} required />
             </div>
             {message ? <p className="error-text" role="status">{message}</p> : null}
-            <button type="submit" className="btn pri" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in code'}</button>
+            {captcha.challenge}
+            <button type="submit" className="btn pri" disabled={busy || !captcha.ready}>{busy ? 'Sending…' : 'Email me a sign-in code'}</button>
           </form>
         ) : (
           <form className="adm-signin-card" aria-labelledby="as-h" onSubmit={(event) => void submitEmailCode(event)}>
@@ -155,8 +159,9 @@ export default function AdminSignInPage() {
             </div>
             {message ? <p className="error-text" role="status">{message}</p> : null}
             <button type="submit" className="btn pri" disabled={busy || code.length !== 6}>{busy ? 'Verifying…' : 'Verify email'}</button>
-            <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void sendCode()}>{busy ? 'Sending…' : 'Resend code'}</button>
-            <button type="button" className="btn sm ghost" onClick={() => { setStep('email'); setCode(''); setMessage(null); }}>Change email</button>
+            {captcha.challenge}
+            <button type="button" className="btn sm ghost" disabled={busy || !captcha.ready} onClick={() => void sendCode()}>{busy ? 'Sending…' : 'Resend code'}</button>
+            <button type="button" className="btn sm ghost" onClick={() => { captcha.reset(); setStep('email'); setCode(''); setMessage(null); }}>Change email</button>
           </form>
         )}
         <p className="adm-signin-note">Every sign-in and action here is logged. Sessions end after 30 minutes idle.</p>

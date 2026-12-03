@@ -748,3 +748,9 @@ The web build, lint, type checks and 23 local Chromium tests passed. Verified dr
 Installed and verified the live Connect OAuth and webhook settings in production Supabase. Stripe confirmed that the Connect and subscription billing credentials both resolve to the Jasmine Floyd platform account. The enabled live webhook lists Checkout completion, expiration and refund events. The live Connect flag is on with the pilot restriction unset. Rooted Beauty retains its sandbox routing.
 
 This was a configuration change. The existing payment functions were active, and Supabase makes the new secrets available without a function redeploy. Verification covered configuration and webhook registration. A live OAuth connection, signed webhook delivery and payment are still unverified.
+
+## 2026-12-03 Signup abuse containment
+
+Banned two reported accounts and revoked their sessions with owner approval. Verified both bans and zero remaining sessions. Required email confirmation in production Supabase. Resend SMTP, the Mova sender, six-digit OTPs and both code templates were verified in production configuration. Actual inbox delivery remains unverified.
+
+Added optional hCaptcha for Auth code requests across stylist signup, stylist and client sign-in, admin sign-in, and client profile deletion verification. The browser site key goes in Vercel and the provider secret goes in Supabase Auth. The build, type checks, lint, 518 Vitest cases, four static checks and four local Chromium cases passed. The Chromium cases used simulated hCaptcha and Auth responses. Provider credentials are required before production enforcement and delivery verification.
