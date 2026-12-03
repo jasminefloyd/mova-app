@@ -754,3 +754,9 @@ This was a configuration change. The existing payment functions were active, and
 Banned two reported accounts and revoked their sessions with owner approval. Verified both bans and zero remaining sessions. Required email confirmation in production Supabase. Resend SMTP, the Mova sender, six-digit OTPs and both code templates were verified in production configuration. Actual inbox delivery remains unverified.
 
 Added optional hCaptcha for Auth code requests across stylist signup, stylist and client sign-in, admin sign-in, and client profile deletion verification. The browser site key goes in Vercel and the provider secret goes in Supabase Auth. The build, type checks, lint, 518 Vitest cases, four static checks and four local Chromium cases passed. The Chromium cases used simulated hCaptcha and Auth responses. Provider credentials are required before production enforcement and delivery verification.
+
+## 2026-12-03 Admin System Logs pagination
+
+System Logs now loads 30 rows per page. Previous and Next use a cursor with the timestamp and log ID, and changing a filter returns to page 1. CSV export still reads up to 1,000 matching rows across pages. Copy results still reads up to 200.
+
+The build, type checks, lint, 23 Deno tests, 1,609 pgTAP assertions and the targeted Chromium regression passed locally. The database tests cover duplicate timestamps and an exact final page. Chromium verified three pages, filter reset, and CSV contents using mocked admin data. Applied and verified production migrations 0140 (Ads reporting from main) and 0141 (log pagination). Verified the pagination RPC signature and Admin guard in production. Both migrations update database RPCs.

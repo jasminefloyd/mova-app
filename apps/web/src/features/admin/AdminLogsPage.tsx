@@ -7,6 +7,9 @@ import { adminErrorText, adminRpc, type SystemLogPage, type SystemLogRow } from 
 import { formatDateTime } from './admin-format';
 import { Empty, ErrorNote, Loading, PageHead, Pill, Segmented } from './AdminPrimitives';
 
+const PAGE_SIZE = 30;
+type LogCursor = Pick<SystemLogRow, 'id' | 'occurred_at'>;
+
 const sources = ['web', 'function', 'database', 'auth', 'webhook', 'job', 'provider'] as const;
 const cleanCell = (v: unknown) => String(v ?? '').replace(/[\r\n\t]+/g, ' ').trim();
 function rowText(row: SystemLogRow): string {
@@ -37,14 +40,21 @@ export default function AdminLogsPage() {
   const [requestId, setRequestId] = useState(searchParams.get('request_id') ?? '');
   const [text, setText] = useState('');
   const [submitted, setSubmitted] = useState({ stylist: initialStylist, userId: searchParams.get('user') ?? '', requestId: searchParams.get('request_id') ?? '', text: '' });
+  const [cursors, setCursors] = useState<LogCursor[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const from = useMemo(() => new Date(Date.now() - ({ '24h': 1, '7d': 7, '30d': 30 }[range] ?? 1) * 86_400_000).toISOString(), [range]);
-  const filters = { range, level, source, ...submitted };
-  const page = useQuery({ queryKey: ['admin', 'logs', filters], queryFn: () => adminRpc<SystemLogPage>('mova_admin_logs_search', {
+  const cursor = cursors.at(-1);
+  const filters = {
     p_from: from, p_to: null, p_level: level || null, p_source: source || null,
     p_stylist: submitted.stylist || null, p_business_id: null, p_user_id: submitted.userId || null,
-    p_request_id: submitted.requestId || null, p_search: submitted.text || null, p_limit: 200, p_before: null,
-  }) });
+    p_request_id: submitted.requestId || null, p_search: submitted.text || null,
+  };
+  const page = useQuery({
+    queryKey: ['admin', 'logs', filters, cursor],
+    queryFn: () => adminRpc<SystemLogPage>('mova_admin_logs_search', {
+      ...filters, p_limit: PAGE_SIZE, p_before: cursor?.occurred_at ?? null, p_before_id: cursor?.id ?? null,
+    }),
+  });
   const rows = page.data?.rows ?? [];
 
   async function recordAction(count: number, format: 'text' | 'csv' | 'view') {
@@ -55,15 +65,15 @@ export default function AdminLogsPage() {
     await recordAction(1, 'text');
   }
   async function copyResults() {
-    if (rows.length > 200) return;
-    await navigator.clipboard.writeText(rows.map(rowText).join('\n'));
-    await recordAction(rows.length, 'text');
+    const { rows: results } = await adminRpc<SystemLogPage>('mova_admin_logs_search', {
+      ...filters, p_limit: 200, p_before: null,
+    });
+    await navigator.clipboard.writeText(results.map(rowText).join('\n'));
+    await recordAction(results.length, 'text');
   }
   async function exportCsv() {
     const result = await adminRpc<SystemLogPage>('mova_admin_logs_search', {
-      p_from: from, p_to: null, p_level: level || null, p_source: source || null,
-      p_stylist: submitted.stylist || null, p_business_id: null, p_user_id: submitted.userId || null,
-      p_request_id: submitted.requestId || null, p_search: submitted.text || null, p_limit: 1000, p_before: null,
+      ...filters, p_limit: 1000, p_before: null,
     });
     const header = ['time', 'level', 'source', 'event', 'request_id', 'route_or_function', 'status', 'duration_ms', 'user_id', 'stylist', 'BID', 'client_id', 'error_code', 'message'];
     const csv = [header, ...result.rows.map((r) => [r.occurred_at, r.level, r.source, r.event_name, r.request_id, r.route_or_function, r.http_status, r.duration_ms, r.user_id, r.business_name, r.bid, r.client_id, r.error_code, r.message])].map((r) => r.map(csvCell).join(',')).join('\r\n');
@@ -71,16 +81,22 @@ export default function AdminLogsPage() {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'mova-system-logs.csv'; anchor.click(); URL.revokeObjectURL(url);
     await recordAction(result.rows.length, 'csv');
   }
+  function resetPagination() {
+    setCursors([]);
+    setSelected(null);
+  }
   function applyFilters(event: FormEvent) {
-    event.preventDefault(); setSubmitted({ stylist: stylist.trim(), userId: userId.trim(), requestId: requestId.trim(), text: text.trim() });
+    event.preventDefault();
+    resetPagination();
+    setSubmitted({ stylist: stylist.trim(), userId: userId.trim(), requestId: requestId.trim(), text: text.trim() });
   }
 
   return <>
-    <PageHead title="System logs" sub="Operational events from the app and platform. Sensitive payloads are excluded; full detail is available by request ID." actions={<><button className="btn sm ghost" type="button" onClick={() => void copyResults()} disabled={rows.length === 0 || rows.length > 200}>Copy results (up to 200)</button><button className="btn sm ghost" type="button" onClick={() => void exportCsv()}>Export CSV (up to 1,000)</button></>} />
+    <PageHead title="System logs" sub="Operational events from the app and platform. Sensitive payloads are excluded; full detail is available by request ID." actions={<><button className="btn sm ghost" type="button" onClick={() => void copyResults()} disabled={!page.data || (!cursor && rows.length === 0)}>Copy results (up to 200)</button><button className="btn sm ghost" type="button" onClick={() => void exportCsv()}>Export CSV (up to 1,000)</button></>} />
     <form className="card logs-filters" onSubmit={applyFilters}>
-      <div className="logs-range"><span className="lbl">Time range</span><Segmented label="Time range" value={range as '24h' | '7d' | '30d'} onChange={setRange} options={[{ value: '24h', label: '24h' }, { value: '7d', label: '7d' }, { value: '30d', label: '30d' }]} /></div>
-      <label><span className="lbl">Level</span><select className="input" value={level} onChange={(e) => setLevel(e.target.value)}><option value="">All levels</option><option>info</option><option>warning</option><option>error</option></select></label>
-      <label><span className="lbl">Source</span><select className="input" value={source} onChange={(e) => setSource(e.target.value)}><option value="">All sources</option>{sources.map((s) => <option key={s}>{s}</option>)}</select></label>
+      <div className="logs-range"><span className="lbl">Time range</span><Segmented label="Time range" value={range as '24h' | '7d' | '30d'} onChange={(value) => { setRange(value); resetPagination(); }} options={[{ value: '24h', label: '24h' }, { value: '7d', label: '7d' }, { value: '30d', label: '30d' }]} /></div>
+      <label><span className="lbl">Level</span><select className="input" value={level} onChange={(e) => { setLevel(e.target.value); resetPagination(); }}><option value="">All levels</option><option>info</option><option>warning</option><option>error</option></select></label>
+      <label><span className="lbl">Source</span><select className="input" value={source} onChange={(e) => { setSource(e.target.value); resetPagination(); }}><option value="">All sources</option>{sources.map((s) => <option key={s}>{s}</option>)}</select></label>
       <label><span className="lbl">Stylist or BID</span><input className="input" value={stylist} onChange={(e) => setStylist(e.target.value)} /></label>
       <label><span className="lbl">User ID</span><input className="input" value={userId} onChange={(e) => setUserId(e.target.value)} /></label>
       <label><span className="lbl">Request ID</span><input className="input" value={requestId} onChange={(e) => setRequestId(e.target.value)} /></label>
@@ -110,6 +126,19 @@ export default function AdminLogsPage() {
       <span className="row"><button className="btn sm" type="button" onClick={() => setSelected(selected === row.id ? null : row.id)}>{selected === row.id ? 'Hide' : 'Details'}</button><button className="btn sm" type="button" onClick={() => void copyOne(row)}>Copy</button></span>
       {selected === row.id ? <div className="logs-detail"><strong>Request:</strong> {row.request_id ?? '—'}<br /><strong>Error:</strong> {row.error_code ?? '—'}<br /><strong>Context:</strong> <code>{JSON.stringify(row.context)}</code></div> : null}
     </article>)}</div> : null}
-    <p className="small muted">Info logs are retained for 30 days. Warnings and errors are retained for 90 days. Search returns at most 200 rows; CSV pulls up to 1,000.</p>
+    {cursors.length > 0 || page.data?.has_more ? <nav className="row logs-pagination" aria-label="System logs pagination">
+      <span className="small muted" role="status">Page {cursors.length + 1}</span>
+      <button className="btn sm ghost" type="button" disabled={!cursor} onClick={() => {
+        setSelected(null);
+        setCursors((history) => history.slice(0, -1));
+      }}>Previous</button>
+      <button className="btn sm ghost" type="button" disabled={!page.data?.has_more || !rows.length} onClick={() => {
+        const last = rows.at(-1);
+        if (!last) return;
+        setSelected(null);
+        setCursors((history) => [...history, { id: last.id, occurred_at: last.occurred_at }]);
+      }}>Next</button>
+    </nav> : null}
+    <p className="small muted">Info logs are retained for 30 days. Warnings and errors are retained for 90 days. CSV pulls up to 1,000 matching logs.</p>
   </>;
 }

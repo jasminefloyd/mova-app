@@ -278,6 +278,7 @@
 .adm .logs-filters label { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
 .adm .logs-filters .logs-search { flex: 1 1 220px; }
 .adm .logs-filters .input { min-width: 0; }
+.adm .logs-pagination { justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
 .adm .logs-table-wrap { overflow-x: auto; border: 1px solid var(--line-subtle); border-radius: var(--radius-m); background: var(--surface); }
 .adm .logs-table { min-width: 980px; margin: 0; }
 .adm .logs-table .row { gap: 6px; }
