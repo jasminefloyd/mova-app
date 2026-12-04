@@ -131,21 +131,22 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
     if (error) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
     const config = marketingEmailConfig((name) => Deno.env.get(name));
     const [{ data: profile, error: profileError }, { data: sender, error: senderError }] = await Promise.all([
-      db.from('mova_artist_profiles').select('is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
+      db.from('mova_artist_profiles').select('is_published,display_name,marketing_postal_address').eq('artist_business_id', actor.businessId).maybeSingle(),
       config ? db.rpc('mova_artist_email_sender', { p_artist_business_id: actor.businessId }) : { data: null, error: null },
     ]);
     if (profileError || senderError) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
     const address = config && profile?.is_published ? config.fromAddress : null;
+    const postalAddress = profile?.marketing_postal_address?.trim() || null;
     const emailSender = address ? { address, reply_to: sender?.reply_to ?? null } : null;
     const channels = {} as Record<Channel, { plan: boolean; platform: boolean; ready: boolean }>;
     for (const channel of Object.keys(channelSpec) as Channel[]) {
       const spec = channelSpec[channel];
       const plan = await planFeatureEnabled(actor.businessId, spec.feature);
       const platform = await platformSwitchEnabled(spec.platform);
-      const ready = channel === 'email' && plan && platform && Boolean(emailSender);
+      const ready = channel === 'email' && plan && platform && Boolean(emailSender && postalAddress);
       channels[channel] = { plan, platform, ready };
     }
-    return respond({ campaigns: campaigns ?? [], channels, sms_supported: false, delivery_enabled: channels.email.ready, email_sender: emailSender });
+    return respond({ campaigns: campaigns ?? [], channels, sms_supported: false, delivery_enabled: channels.email.ready, email_sender: emailSender, email_display_name: profile?.display_name ?? null, marketing_postal_address: postalAddress });
   }
 
   if (body.action === 'preview') {
@@ -247,7 +248,7 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
     const [{ data: draft, error }, { data: profile, error: profileError }] = await Promise.all([
       db.from('mova_marketing_campaigns').select('id,status,updated_at,goal,audience,mova_marketing_campaign_channels(id,channel)')
         .eq('artist_business_id', actor.businessId).eq('id', body.id).maybeSingle(),
-      db.from('mova_artist_profiles').select('is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
+      db.from('mova_artist_profiles').select('is_published,marketing_postal_address').eq('artist_business_id', actor.businessId).maybeSingle(),
     ]);
     if (error || profileError) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
     if (!draft) return respond({ code: 'CAMPAIGN_NOT_FOUND' }, 404);
@@ -256,6 +257,7 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
     if (!profile?.is_published) {
       return respond({ code: 'MARKETING_SENDER_UNAVAILABLE' }, 409);
     }
+    if (!profile.marketing_postal_address?.trim()) return respond({ code: 'MARKETING_POSTAL_ADDRESS_REQUIRED' }, 409);
     const [email] = draft.mova_marketing_campaign_channels;
     if (draft.mova_marketing_campaign_channels.length !== 1 || email?.channel !== 'email') return respond({ code: 'MARKETING_EMAIL_ONLY' }, 422);
 

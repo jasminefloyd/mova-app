@@ -9,8 +9,9 @@ async function mock(page: Page, rpcError: string | null = null) {
   const calls: Record<string, unknown>[] = [];
   let savedSearch = { search_index_enabled: false, search_title: '', search_description: '' };
   let replyToEmail = '';
+  let mailingAddress = '';
   let savedName = { first_name: 'Nia', last_name: 'Flores' };
-  await page.route('**/rest/v1/mova_artist_profiles?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ ...profile, ...savedSearch, reply_to_email: replyToEmail || null }) }));
+  await page.route('**/rest/v1/mova_artist_profiles?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ ...profile, ...savedSearch, reply_to_email: replyToEmail || null, marketing_postal_address: mailingAddress || null }) }));
   await page.route('**/rest/v1/mova_portfolio_items?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify([{ media_path: 'x/1.jpg', is_published: true, sort_order: 0 }, { media_path: 'x/2.jpg', is_published: false, sort_order: 1 }]) }));
   await page.route('**/storage/v1/object/sign/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ signedURL: '/object/sign/fixture.jpg?token=x' }) }));
   await page.route('**/rest/v1/mova_account_names?*', (route) => route.fulfill({ status: 200, json: savedName, headers }));
@@ -20,6 +21,7 @@ async function mock(page: Page, rpcError: string | null = null) {
     calls.push(body);
     if (!rpcError) {
       if (typeof body.p_contact?.reply_to_email === 'string') replyToEmail = body.p_contact.reply_to_email;
+      if (typeof body.p_contact?.marketing_postal_address === 'string') mailingAddress = body.p_contact.marketing_postal_address;
       savedName = { first_name: body.p_first_name, last_name: body.p_last_name };
       if (body.p_search) savedSearch = {
         search_index_enabled: body.p_search.enabled, search_title: body.p_search.title, search_description: body.p_search.description,
@@ -90,6 +92,21 @@ test('Reply-To saves with the profile and can be cleared independently of the pu
   await page.reload();
   await expect(replyTo).toHaveValue('');
   expect(calls[1]?.p_contact).toMatchObject({ email: 'studio@example.invalid', reply_to_email: '' });
+});
+
+test('a marketing mailing address can be saved from the focused profile field', async ({ page }) => {
+  await openOperatorPage(page, '/');
+  const calls = await mock(page);
+  await page.goto('/BID-1/settings/profile#marketing-mailing-address');
+  const field = page.getByLabel(/^Marketing mailing address/);
+  await expect(field).toBeFocused();
+  const address = 'PO Box 100\nAtlanta, GA 30301\nUSA';
+  await field.fill(address);
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByText('Profile updated.')).toBeVisible();
+  await page.reload();
+  await expect(field).toHaveValue(address);
+  expect(calls[0]?.p_contact).toMatchObject({ marketing_postal_address: address });
 });
 
 test('TC-PROFILE-16C-02 greys out other specialties at five', async ({ page }) => {

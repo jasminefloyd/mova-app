@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button, Card, EmptyState, ErrorState, Icon, OfflineBanner, ScreenHeader, Sheet, StatusChip, TextArea, TextField } from '../../components';
 import { operatorUrl } from '../../app/operator-url';
 import { LockCard } from '../billing/PlanGate';
@@ -12,7 +12,7 @@ type Goal = 'fill_opening' | 'rebook' | 'rebooking_reminder' | 'offer' | 'showca
 type Segment = 'booked_service' | 'recent_180' | 'consented_clients' | 'lapsed_60' | 'due_rebook';
 type Campaign = { id: string; name: string; goal: string; status: string; created_at: string; scheduled_at?: string | null; mova_marketing_campaign_channels?: Array<{ channel: Channel; status: string; error_code: string | null }> };
 type ChannelGate = { plan: boolean; platform: boolean; ready: boolean };
-type Status = { campaigns: Campaign[]; channels: Record<Channel, ChannelGate>; delivery_enabled: boolean; email_sender?: { address: string; reply_to?: string | null } | null };
+type Status = { campaigns: Campaign[]; channels: Record<Channel, ChannelGate>; delivery_enabled: boolean; email_display_name?: string | null; marketing_postal_address?: string | null; email_sender?: { address: string; reply_to?: string | null } | null };
 type SampleClient = { id: string; display_name: string; last_visit_at: string | null };
 type Preview = { eligible: number | null; considered?: number; capped?: boolean; ready: boolean; reason: string | null; sample_clients?: SampleClient[] };
 type Opening = { id: string; starts_at: string; service_name_snapshot: string; location_name: string; service_id: string; location_id: string };
@@ -107,7 +107,10 @@ export default function MarketingPage() {
     ?? 'email';
   const selectedPreview = previews[activePreviewChannel];
   const eligibleCount = selectedPreview?.eligible ?? null;
-  const canDeliverEmail = Boolean(status?.channels.email.ready && selected.length === 1 && selected[0] === 'email');
+  const postalAddress = status?.marketing_postal_address;
+  const needsPostalAddress = Boolean(status?.channels.email.plan && !postalAddress);
+  const mailingAddressPath = `${operatorUrl(businessId, 'settings/profile')}#marketing-mailing-address`;
+  const canDeliverEmail = Boolean(postalAddress && status?.channels.email.ready && selected.length === 1 && selected[0] === 'email');
   const goalLabel = t(`marketing.goalName.${goal}`, { defaultValue: t('marketing.goalName.fill_opening') });
   const channelTitle = (channel: Channel) => t(`marketing.channel.${channel}`, { defaultValue: channel === 'social' ? 'Instagram & Facebook' : channel === 'web_push' ? 'Web push' : channel[0]!.toUpperCase() + channel.slice(1) });
 
@@ -190,7 +193,7 @@ export default function MarketingPage() {
     finally { setBusy(false); }
   };
 
-  const saveCampaign = async (deliver = false) => {
+  const saveCampaign = async (deliver = false, goToMailingAddress = false) => {
     if (!businessId || !selected.length || (segment === 'booked_service' && !serviceId)) { setMessage(t('marketing.validation')); return; }
     const when = new Date(scheduledAt);
     if (deliver && (!canDeliverEmail || (sendMode === 'schedule' && (!Number.isFinite(when.getTime()) || when <= new Date())))) {
@@ -203,6 +206,7 @@ export default function MarketingPage() {
         audience: { segment, ...(serviceId ? { service_id: serviceId } : {}), ...(opening ? { location_id: opening.location_id } : {}) },
         channels: selected.map((channel) => ({ channel, content: channel === 'email' ? { subject, text: copy, cta: 'Book this opening', ...(opening ? { scheduled_local: opening.starts_at } : {}) } : channel === 'social' ? { social_captions: captions, social_destinations: socialDestinations } : { text: copy, cta: 'Book this opening' } })) });
       setEditingId(campaign.id);
+      if (goToMailingAddress) { navigate(mailingAddressPath); return; }
       if (deliver) {
         await call(client, businessId, { action: sendMode === 'schedule' ? 'schedule' : 'send', id: campaign.id,
           ...(sendMode === 'schedule' ? { scheduled_at: when.toISOString() } : {}) });
@@ -262,7 +266,8 @@ export default function MarketingPage() {
         const action = !gate.plan ? (channel === 'wallet' ? t('marketing.channelAction.aiGrowth') : t('marketing.channelAction.pro')) : gate.ready ? t('marketing.channelAction.ready') : !gate.platform ? t('marketing.channelAction.paused') : channel === 'social' ? t('marketing.channelAction.connect') : t('marketing.channelAction.setup');
         return <article className="mova-marketing-channel-card" key={channel}><span className="mova-marketing-icon">{channelIcon[channel]}</span><span className="mova-marketing-channel-copy"><strong>{t(`marketing.channelName.${channel}`)}</strong><small>{t(`marketing.channelSetup.${channel}`)}</small></span><StatusChip status={gate.plan ? 'confirmed' : 'pending'}>{action}</StatusChip></article>;
       })}</div>
-      <Card className="mova-marketing-email-setup"><h2>{t('marketing.emailSetup')}</h2><div><span>{t('marketing.senderName')}</span><strong>{businessName || t('marketing.notSet')}</strong></div><div><span>{t('marketing.senderAddress')}</span><strong>{status.email_sender?.address ?? t('marketing.notSet')}</strong></div><div><span>{t('marketing.replyTo')}</span><strong>{status.email_sender?.reply_to || t('marketing.notSet')}</strong></div><div><span>{t('marketing.postalAddress')}</span><strong>{status.email_sender ? t('marketing.addressConfigured') : t('marketing.needsVerification')}</strong></div></Card>
+      <Card className="mova-marketing-email-setup"><h2>{t('marketing.emailSetup')}</h2><div><span>{t('marketing.senderName')}</span><strong>{status.email_display_name || businessName || t('marketing.notSet')}</strong></div><div><span>{t('marketing.senderAddress')}</span><strong>{status.email_sender?.address ?? t('marketing.notSet')}</strong></div><div><span>{t('marketing.replyTo')}</span><strong>{status.email_sender?.reply_to || t('marketing.notSet')}</strong></div><div><span>{t('marketing.postalAddress')}</span><strong>{postalAddress ? t('marketing.addressConfigured') : t('marketing.notSet')}</strong></div></Card>
+      {needsPostalAddress && <p className="mova-marketing-delivery-note">{t('marketing.addressNeeded')} <Link to={mailingAddressPath}>{t('marketing.addAddress')}</Link></p>}
       <p className="mova-marketing-reassurance mova-marketing-email-note">{t('marketing.emailUnsubscribeNote')}</p>
     </>}
 
@@ -294,7 +299,7 @@ export default function MarketingPage() {
           <small className="mova-marketing-character-count">{copy.length} characters</small>
         </>}
         <div className="mova-marketing-tone-actions">{[[t('marketing.toneWarmer'),'warmer'],[t('marketing.toneShorter'),'shorter'],[t('marketing.toneFormal'),'formal']].map(([label,key])=><button type="button" key={key} onClick={() => setCopy((text) => key === 'shorter' ? text.split(/[.!?]/)[0] + '.' : text)}>{label}</button>)}</div>
-          <Card className="mova-marketing-email-preview"><span className="mova-marketing-eyebrow">{t('marketing.preview')}</span><strong>{messageChannel === 'social' ? t('marketing.instagramPost') : subject}</strong><p>{(messageChannel === 'social' ? captions.instagram ?? '' : copy).replace('{first name}', t('marketing.previewGreeting')).slice(0, 118)}{(messageChannel === 'social' ? (captions.instagram ?? '').length : copy.length) > 118 ? '…' : ''}</p><button type="button">{goal === 'rebook' || goal === 'rebooking_reminder' ? t('marketing.rebookNow') : t('marketing.bookNow')}</button></Card>
+          <Card className="mova-marketing-email-preview"><span className="mova-marketing-eyebrow">{t('marketing.preview')}</span><strong>{messageChannel === 'social' ? t('marketing.instagramPost') : subject}</strong><p>{(messageChannel === 'social' ? captions.instagram ?? '' : copy).replace('{first name}', t('marketing.previewGreeting')).slice(0, 118)}{(messageChannel === 'social' ? (captions.instagram ?? '').length : copy.length) > 118 ? '…' : ''}</p><button type="button">{goal === 'rebook' || goal === 'rebooking_reminder' ? t('marketing.rebookNow') : t('marketing.bookNow')}</button>{messageChannel === 'email' && postalAddress && <p className="mova-marketing-footer-address">{status.email_display_name || businessName}{'\n'}{postalAddress}</p>}</Card>
       </>}
 
       {step === 4 && <>
@@ -302,7 +307,10 @@ export default function MarketingPage() {
         <div className="mova-marketing-review-list">{[{key:'goal',label:t('marketing.reviewGoal'),value:goalLabel},{key:'who',label:t('marketing.reviewWho'),value:`${eligibleCount ?? '—'} ${t('marketing.clients')} · ${segment === 'booked_service' ? t('marketing.bookedThisService') : segment === 'recent_180' ? t('marketing.visitedSixMonths') : segment === 'due_rebook' ? t('marketing.segment.due_rebook') : segment === 'lapsed_60' ? t('marketing.segment.lapsed_60') : t('marketing.optedIn')}`},{key:'message',label:t('marketing.reviewMessage'),value:`“${subject}”`}].map((item)=><div key={item.key}><span><small>{item.label}</small><strong>{item.value}</strong></span><button type="button" onClick={() => setStep(item.key === 'goal' ? 1 : item.key === 'who' ? 2 : 3)}>{t('marketing.edit')}</button></div>)}</div>
         <section className="mova-marketing-final-channels"><h2>{t('marketing.whereItGoes')}</h2>{channels.filter((channel) => status.channels[channel].plan).map((channel) => <div key={channel}><span><strong>{channel === 'social' ? t('marketing.instagram') : channelTitle(channel)}</strong><small>{channel === 'email' ? t('marketing.channelEmailClients', { count: eligibleCount ?? 0 }) : status.channels[channel].platform ? t('marketing.connected') : t('marketing.connectFirst')}</small></span>{channel === 'email' ? <button type="button" role="switch" aria-checked={selected.includes(channel)} className={`mova-marketing-switch${selected.includes(channel) ? ' is-on' : ''}`} onClick={() => setSelected((items) => items.includes(channel) ? items.filter((item) => item !== channel) : [...items, channel])}><span /></button> : <button type="button" className="mova-marketing-connect" disabled={!status.channels[channel].platform}>{status.channels[channel].platform ? t('marketing.connected') : t('marketing.connect')}</button>}</div>)}</section>
         <section className="mova-marketing-when"><h2>{t('marketing.when')}</h2><div className="mova-marketing-tabs"><button type="button" disabled={!canDeliverEmail} aria-pressed={sendMode === 'now'} onClick={() => setSendMode('now')}>{t('marketing.sendNow')}</button><button type="button" disabled={!canDeliverEmail} aria-pressed={sendMode === 'schedule'} onClick={() => setSendMode('schedule')}>{t('marketing.schedule')}</button></div>{sendMode === 'schedule' && canDeliverEmail && <TextField label={t('marketing.dateTime')} type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} />}</section>
-        <p className="mova-marketing-delivery-note">{canDeliverEmail ? t('marketing.localTime') : t('marketing.safetyTitle')}</p>
+        {needsPostalAddress && selected.includes('email')
+          ? <div className="mova-marketing-address-note"><p className="mova-marketing-delivery-note">{t('marketing.addressNeeded')}</p>
+            <Button variant="ghost" disabled={busy || !online} onClick={() => void saveCampaign(false, true)}>{t('marketing.saveDraftAndAddAddress')}</Button></div>
+          : <p className="mova-marketing-delivery-note">{canDeliverEmail ? t('marketing.localTime') : t('marketing.safetyTitle')}</p>}
         {message && <p className="mova-marketing-message" role="status">{message}</p>}
       </>}
 

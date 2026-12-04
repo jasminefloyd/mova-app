@@ -3,15 +3,12 @@ import { marketingEmailConfig, marketingUnsubscribeToken, renderMarketingEmail }
 Deno.test('marketing is gated and Resend receives a stylist sender and one-click unsubscribe headers', async () => {
   const settings: Record<string, string> = {
     MOVA_MARKETING_LIVE_EMAIL: 'true', MOVA_EMAIL_PROVIDER: 'resend',
-    MOVA_MARKETING_EMAIL_FROM_DOMAIN: 'mova-beauty.co', MOVA_EMAIL_POSTAL_ADDRESS: '100 Sample St, Suite 2',
+    MOVA_MARKETING_EMAIL_FROM_DOMAIN: 'mova-beauty.co',
     MOVA_MARKETING_UNSUBSCRIBE_SECRET: 'qa-only-synthetic-secret-at-least-32-bytes',
     SUPABASE_URL: 'https://supabase.example.invalid', RESEND_WEBHOOK_SECRET: 'synthetic',
     RESEND_API_KEY: 're_CampaignTest00000001',
   };
   const env = (name: string) => settings[name];
-  if (marketingEmailConfig(name => name === 'MOVA_EMAIL_POSTAL_ADDRESS' ? undefined : env(name))) {
-    throw new Error('Marketing allowed without a mailing address');
-  }
   if (marketingEmailConfig(name => name === 'MOVA_MARKETING_EMAIL_FROM_DOMAIN' ? undefined : env(name))) {
     throw new Error('Marketing allowed without its own domain');
   }
@@ -21,12 +18,13 @@ Deno.test('marketing is gated and Resend receives a stylist sender and one-click
   }
   const oneClickUrl = `https://supabase.example.invalid/functions/v1/email-unsubscribe?token=${token}`;
   const unsubscribeUrl = `https://mova.example.invalid/unsubscribe/${token}?type=marketing`;
+  const postalAddress = 'PO Box 100\nAtlanta, GA 30301';
   const email = renderMarketingEmail({
     subject: 'An opening', body: 'Hi {first name}! <img src=x>', name: 'Jasmine Floyd', business: 'Rooted Beauty',
-    postalAddress: settings.MOVA_EMAIL_POSTAL_ADDRESS, bookingUrl: 'https://mova.example.invalid/a/rooted-beauty/book',
+    postalAddress: postalAddress, bookingUrl: 'https://mova.example.invalid/a/rooted-beauty/book',
     unsubscribeUrl, oneClickUrl, spanish: false,
   });
-  if (!email.text.includes('Hi Jasmine') || email.html.includes('<img') || !email.text.includes(unsubscribeUrl) || !email.text.includes(settings.MOVA_EMAIL_POSTAL_ADDRESS)) {
+  if (!email.text.includes('Hi Jasmine') || email.html.includes('<img') || !email.text.includes(unsubscribeUrl) || !email.text.includes(postalAddress)) {
     throw new Error('Unsafe or incomplete marketing email');
   }
   const provider = marketingEmailConfig(env, async (_input, init) => {

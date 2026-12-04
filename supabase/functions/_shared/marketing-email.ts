@@ -8,13 +8,12 @@ type Env = (key: string) => string | undefined;
 const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 export function marketingEmailConfig(env: Env, fetcher: typeof fetch = fetch) {
   if (env('MOVA_MARKETING_LIVE_EMAIL') !== 'true' || env('MOVA_EMAIL_PROVIDER') !== 'resend') return null;
-  const address = env('MOVA_EMAIL_POSTAL_ADDRESS')?.trim();
   const domain = env('MOVA_MARKETING_EMAIL_FROM_DOMAIN')?.trim().toLowerCase();
   const key = env('MOVA_MARKETING_EMAIL_RESEND_API_KEY') || env('RESEND_API_KEY');
   const secret = env('MOVA_MARKETING_UNSUBSCRIBE_SECRET');
   const base = (env('MOVA_EMAIL_PUBLIC_BASE_URL') || 'https://mova-beauty.co').replace(/\/$/, '');
   const edge = env('SUPABASE_URL')?.replace(/\/$/, '');
-  if (!address || !domain || !domainPattern.test(domain) || !key || !secret || secret.length < 32
+  if (!domain || !domainPattern.test(domain) || !key || !secret || secret.length < 32
     || !edge?.startsWith('https://') || !base.startsWith('https://') || !env('RESEND_WEBHOOK_SECRET')) return null;
   const fromAddress = `hello@${domain}`;
   const cost = Number(env('MOVA_EMAIL_COST_MICROS'));
@@ -24,7 +23,7 @@ export function marketingEmailConfig(env: Env, fetcher: typeof fetch = fetch) {
       fromAddress,
       costMicros: Number.isSafeInteger(cost) && cost > 0 ? cost : undefined,
     }, (input, init) => fetcher(input, { ...init, signal: AbortSignal.timeout(10_000) }));
-    return { address, fromAddress, secret, base, edge, provider };
+    return { fromAddress, secret, base, edge, provider };
   } catch {
     return null;
   }
@@ -83,7 +82,7 @@ export async function deliverMarketingEmail(db: WorkerDb, env: Env, deliveryId: 
 
   const [{ data: available, error: accountError }, { data: profile, error: profileError }, { data: client, error: clientError }, { data: sender, error: senderError }] = await Promise.all([
     db.rpc('mova_account_available', { p_business: businessId }),
-    db.from('mova_artist_profiles').select('handle,display_name,is_published').eq('artist_business_id', businessId).maybeSingle(),
+    db.from('mova_artist_profiles').select('handle,display_name,is_published,marketing_postal_address').eq('artist_business_id', businessId).maybeSingle(),
     db.from('mova_clients').select('display_name,preferred_locale,email_normalized').eq('artist_business_id', businessId).eq('id', delivery.client_id).maybeSingle(),
     db.rpc('mova_artist_email_sender', { p_artist_business_id: businessId }),
   ]);
@@ -91,6 +90,8 @@ export async function deliverMarketingEmail(db: WorkerDb, env: Env, deliveryId: 
   if (!available || !profile?.is_published) {
     return finish('suppressed', 'MARKETING_SENDER_UNAVAILABLE');
   }
+  const postalAddress = profile.marketing_postal_address?.trim();
+  if (!postalAddress) return finish('suppressed', 'MARKETING_POSTAL_ADDRESS_REQUIRED');
   const to = client?.email_normalized?.trim().toLowerCase();
   if (!client || !to || await hash(to) !== delivery.email_address_hash) return finish('suppressed', 'CONTACT_CHANGED');
   const token = await marketingUnsubscribeToken(config.secret, deliveryId);
@@ -98,7 +99,7 @@ export async function deliverMarketingEmail(db: WorkerDb, env: Env, deliveryId: 
   const locale = client.preferred_locale === 'es-US' ? 'es-US' : 'en-US';
   const rendered = renderMarketingEmail({
     subject: campaign.content.subject, body: campaign.content.text, name: client.display_name, business: profile.display_name,
-    postalAddress: config.address, bookingUrl, unsubscribeUrl: `${config.base}/unsubscribe/${token}?type=marketing`,
+    postalAddress, bookingUrl, unsubscribeUrl: `${config.base}/unsubscribe/${token}?type=marketing`,
     oneClickUrl: `${config.edge}/functions/v1/email-unsubscribe?token=${token}`, spanish: locale === 'es-US',
   });
   const idempotencyKey = `marketing-email:${deliveryId}`;

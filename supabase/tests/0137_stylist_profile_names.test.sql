@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(21);
 
 insert into auth.users(id, email, email_confirmed_at, raw_user_meta_data) values
   ('ad370000-0000-4000-8000-000000000001', 'name-admin@example.invalid', now(), '{}'),
@@ -43,12 +43,28 @@ select lives_ok($$select public.mova_update_artist_profile_with_names(
   'Example Studio', 'example-studio-name-test', '{Braids}', '', 'en-US', 'Zoë', 'Díaz',
   '{"phone":"2125550100","email":"studio@example.invalid","social":{},"reply_to_email":""}')$$,
   'Clearing Reply-To restores the existing sign-up email fallback');
+select lives_ok($$select public.mova_update_artist_profile_with_names(
+  (select artist_business_id from public.mova_artist_memberships limit 1),
+  'Example Studio', 'example-studio-name-test', '{Braids}', '', 'en-US', 'Zoë', 'Díaz',
+  '{"phone":"2125550100","email":"studio@example.invalid","social":{},"marketing_postal_address":" PO Box 100, Atlanta, GA 30301 "}')$$,
+  'Profile saves the campaign mailing address with the other fields');
+select is((select marketing_postal_address from public.mova_artist_profiles), 'PO Box 100, Atlanta, GA 30301',
+  'The address is trimmed and kept in the private profile column');
+select throws_ok($$select public.mova_set_marketing_postal_address(
+  (select artist_business_id from public.mova_artist_memberships limit 1), repeat('a',501))$$, '22023',
+  'MARKETING_POSTAL_ADDRESS_INVALID', 'Overlong addresses are rejected');
+select set_config('mova_test.artist_business_id', (select artist_business_id::text from public.mova_artist_memberships limit 1), true);
 reset role;
 
 -- Add a published no-bookings fixture to the report without invoking send jobs.
 update public.mova_artist_profiles set is_published = true, published_at = now() where handle = 'example-studio-name-test';
 select set_config('request.jwt.claims', '{"sub":"ad370000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1"}', true);
 set local role authenticated;
+select is((select count(marketing_postal_address) from public.mova_artist_profiles), 0::bigint,
+  'Another account cannot read the marketing mailing address');
+select throws_ok($$select public.mova_set_marketing_postal_address(
+  current_setting('mova_test.artist_business_id')::uuid, 'Another address')$$,
+  '42501', 'ARTIST_ACCESS_DENIED', 'Another account cannot edit the marketing address');
 select is((select count(*) from public.mova_account_names), 0::bigint, 'Another account cannot read the stylist name');
 select throws_ok($$select public.mova_admin_stylists('all', 'Zoë Díaz')$$,
   '42501', 'PLATFORM_ADMIN_REQUIRED', 'Private name search requires an admin');

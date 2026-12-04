@@ -145,3 +145,6 @@
   .mova-marketing-wizard-actions { position: sticky; width: 100%; border: 0; padding: 8px 0; }
   .mova-marketing-page--campaign { padding-bottom: 36px; }
 }
+
+.mova-marketing-email-preview .mova-marketing-footer-address { white-space: pre-line; overflow-wrap: anywhere; border-top: 1px solid var(--line-subtle); padding-top: 8px; }
+.mova-marketing-address-note { display: grid; justify-items: start; gap: 4px; }

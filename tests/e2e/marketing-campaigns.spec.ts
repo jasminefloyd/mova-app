@@ -2,10 +2,11 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { openOperatorPage } from './operator-session';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-mova-artist-business-id', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const mailingAddress = 'PO Box 100\nAtlanta, GA 30301\nUSA';
 const enabledChannels = { email: { plan: true, platform: false, ready: false }, social: { plan: true, platform: false, ready: false }, web_push: { plan: true, platform: false, ready: false }, wallet: { plan: true, platform: false, ready: false } };
 const campaign = { id: 'campaign-1', name: 'Rebooking reminder', goal: 'rebooking_reminder', status: 'draft', created_at: '2026-11-14T12:00:00Z', audience: { segment: 'due_rebook' }, mova_marketing_campaign_channels: [{ channel: 'email', content: { subject: 'Time for your next visit', text: 'Hi {first name}, it may be time to book your next visit.' }, status: 'draft' }] };
 
-async function mockMarketing(page: Page, options: { campaigns?: unknown[]; free?: boolean; emailReady?: boolean } = {}) {
+async function mockMarketing(page: Page, options: { campaigns?: unknown[]; free?: boolean; emailReady?: boolean; postalAddress?: string | null } = {}) {
   const actions: Array<Record<string, unknown>> = [];
   await page.route('**/functions/v1/marketing-campaign', async (route: Route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
@@ -13,7 +14,7 @@ async function mockMarketing(page: Page, options: { campaigns?: unknown[]; free?
     actions.push(body);
     let data: unknown = {};
     if (body.action === 'status') data = { campaigns: options.campaigns ?? [], channels: options.free ? Object.fromEntries(Object.keys(enabledChannels).map((key) => [key, { plan: false, platform: false, ready: false }])) : options.emailReady ? { ...enabledChannels, email: { plan: true, platform: true, ready: true } } : enabledChannels,
-      delivery_enabled: Boolean(options.emailReady), email_sender: options.emailReady ? { address: 'hello@mova-beauty.co' } : null };
+      delivery_enabled: Boolean(options.emailReady), marketing_postal_address: options.postalAddress === undefined ? mailingAddress : options.postalAddress, email_sender: options.emailReady ? { address: 'hello@mova-beauty.co' } : null };
     if (body.action === 'preview') {
       const eligible = body.segment === 'lapsed_60' ? 5 : body.segment === 'due_rebook' ? 2 : body.segment === 'booked_service' ? 4 : 12;
       data = { channel: body.channel, segment: body.segment, eligible, considered: 15, ready: false, reason: 'CHANNEL_ROLLOUT_DISABLED', sample_clients: body.include_sample ? [{ id: 'client-1', display_name: 'Simone A.', last_visit_at: '2026-10-01T12:00:00Z' }] : [] };
@@ -90,13 +91,30 @@ test('MKT-05 cancelling a draft uses the in-app confirmation sheet', async ({ pa
 });
 
 
+test('marketing without an address can keep a draft and opens the profile address field', async ({ page }) => {
+  await openOperatorPage(page, '/');
+  const actions = await mockMarketing(page, { campaigns: [campaign], emailReady: true, postalAddress: null });
+  await page.goto('/BID-1/growth/marketing');
+  await page.getByRole('button', { name: 'Edit draft' }).click();
+  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Send now', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Schedule', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Save draft and add address' }).click();
+  await expect(page).toHaveURL(/settings\/profile#marketing-mailing-address$/);
+  expect(actions.filter(request => request.action === 'save')).toHaveLength(1);
+  expect(actions.some(request => request.action === 'send' || request.action === 'schedule')).toBe(false);
+});
+
 for (const action of ['send', 'schedule'] as const) {
   test(`marketing can ${action} a saved email draft when delivery is ready`, async ({ page }) => {
     await openOperatorPage(page, '/');
     const actions = await mockMarketing(page, { campaigns: [campaign], emailReady: true });
     await page.goto('/BID-1/growth/marketing');
     await page.getByRole('button', { name: 'Edit draft' }).click();
-    for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Continue' }).click();
+    for (let step = 0; step < 3; step++) {
+      if (step === 2) await expect(page.locator('.mova-marketing-footer-address')).toContainText('PO Box 100');
+      await page.getByRole('button', { name: 'Continue' }).click();
+    }
     if (action === 'schedule') {
       await page.getByRole('button', { name: 'Schedule', exact: true }).click();
       const tomorrow = await page.evaluate(() => {
