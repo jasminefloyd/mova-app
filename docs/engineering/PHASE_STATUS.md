@@ -776,3 +776,49 @@ The owner approved the production rollout. Applied and recorded 0142 and 0143 in
 ## 2026-12-03 Homepage phone mockup alignment
 
 Bottom-aligned the existing Home screenshot inside the front hero phone frame. Verified in Chromium at 320, 390 and 1,440 px that the white nav meets the frame, with the original image file and aspect ratio preserved. Seventeen existing website cases also passed. The calculator breakdown assertion failed in both the updated and baseline stylesheets.
+
+## 2026-12-04 Mova Help rollout and draft review
+
+Applied and recorded production migrations 0144 through 0147. Deployed help-chat v1 and concierge-artist v36. Both reported active and returned HTTP 200 on preflight. The existing Concierge review uses concierge-artist, and artistClient is the authentication helper bundled into both. Vercel already served main commit 1117bf3, and the Admin Support route responded. Verified that the account context RPC is service-role only and that the Admin article RPC denies anonymous execution.
+
+Set live mode and 20,000,000 micros ($20) in the ignored local .env. The production Mova Help switch remains off. The current cap checks recorded spend before calling the model, which means in-flight requests can exceed the threshold. All 31 Deno tests and 13 Help UI and unit tests passed. The local database suite could not start because the local Postgres cluster's base database was missing its PG_VERSION file.
+
+Read all 29 production draft records and compared each field with the source. All matched. The migration validated all article bodies, and zero articles are published. This is a content review against the current UI, server implementation and observed production feature switches. It does not certify live email, card, calendar or AI provider workflows.
+
+| Draft slug | Editorial status | Finding or change needed |
+|---|---|---|
+| getting-started-setup | Revise | “Only you see your name” is too broad. The name is private from clients and visible to authorized Mova admins. |
+| sign-in-code | Ready | Matches email-code sign-in, resend and workspace selection. |
+| install-the-app | Ready | The browser installation instructions match Mova's install flow. |
+| turn-on-notifications | Revise | Qualify push on supported devices and when configured. Include the Google review alert when it is available. |
+| booking-requests | Revise | Keep the response and expiry steps. Remove the instruction that stylists set Request expiry in the location editor. Confirmation delivery depends on enabled notifications. |
+| instant-vs-request | Revise | Use the visible names Instant booking and Request to book. Explain that an instant booking with a required deposit confirms after checkout. |
+| locations-and-hours | Revise | Use the five visible location types, and list the controls actually shown. The current editor exposes days and hours, buffer, notice and book-ahead. It does not expose date exceptions, cancellation notice, request expiry, parking or entry fields. Explain address visibility after booking. |
+| turn-off-a-location | Revise | Start with the booking switch on the location card. Explain the open-booking check and re-enable flow. |
+| salon-bookings-not-showing | Ready | Correctly distinguishes Mova bookings and outbound calendar feeds from appointments in external calendars. |
+| add-an-appointment | Revise | Remove Book again as an entry point. It is disabled on the client profile. Keep Calendar → + → New appointment and the multi-service steps. |
+| block-time | Ready | Checks match the calendar sheet, weekly repeat and existing appointment warning. |
+| running-late-and-changes | Revise | Mark complete records the visit. It does not guarantee a review email. Running late requires an eligible next visit and an available delivery channel. |
+| connect-stripe | Revise | Cash can still be recorded if enabled, but deposit-required bookings can be unavailable before card payments are ready. Mention the separate deposit and pay-link switches. Apple Pay and Google Pay depend on Stripe Checkout eligibility. |
+| how-deposits-work | Revise | A percent deposit must be greater than zero and no more than 100%. Use the off switch for no deposit. Mention Stripe readiness and that a paid deposit can still lead to a booking request at a request location. |
+| get-paid-at-the-chair | Revise | Use the live text button label or describe it generically. Text requires a saved mobile number. Share or Copy link is the fallback. Note that pay links and pay QR can be disabled separately from deposits. |
+| refunds | Revise | Start from an appointment with an eligible Stripe payment. The refund control is payment-based and not limited to completed visits. Review the amount, destination and confirmation before submitting. |
+| payouts-and-fees | Ready | Verified 1.5%, 1.0% and 0.75% in the production plan catalog. Stripe supplies payout information for an active connection. Money is an estimate. |
+| client-notes | Revise | Say notes are private to the business. For next time appears on the relevant next appointment when selected. Pinned notes appear before every appointment. |
+| add-and-import-clients | Ready | Matches the new client and CSV preview flow, duplicate handling and default consent. |
+| export-or-delete-client | Revise | The actions are in the client's Edit sheet. Distinguish deleting the business's client record and private notes or photos from deleting the customer's Mova login or all historical appointment records. |
+| review-requests | Revise | Automatic review-request email setup is unavailable in the current handler. Keep the completed-visit and consent explanation for future delivery and document how the Google link is saved. |
+| reply-to-reviews | Revise | First-reply email depends on live email setup and a postal address. Public visibility and Google replies require the respective settings. Suggest a reply appears only when the AI provider is configured. |
+| concierge-setup | Revise | Name the AI Revenue Center and use the Setup destination. Mention AI + Growth, the stylist web chat switch and that a limited review inbox cannot enable sending. |
+| pricepilot | Ready | The overview, suggestion labels and confirmation match. Verified 50 checks per month for AI + Growth in the production plan catalog. |
+| seat-filler | Revise | The production Seat Filler switch is off. Describe manual approval as the manual flow, and distinguish optional autopilot when enabled. Keep texting and consent prerequisites. |
+| share-your-link-and-qr | Ready | Steps, share actions and public profile URL pattern match. |
+| edit-your-page | Revise | Settings opens the profile editor directly. A look can link to multiple services, and Book this look adds those services together. |
+| plans-and-trial | Revise | Prices and fees match production. State that the trial is for eligible new stylists, include the one-day reminder as well as the seven-day reminder, and explain what happens at renewal if they keep AI + Growth or choose Free. |
+| export-or-close-account | Ready | The Settings path, export option and immediate Free versus end-of-period paid access match. |
+
+### Draft corrections and production release
+
+Revised all 20 drafts flagged above. Migration 0148 validates the revised bodies and applies the changes only to untouched starter drafts. The local rehearsal preserved a published article, an explicitly reviewed draft, and an admin-edited draft. A fresh local Postgres database ran all 1,669 database assertions successfully. Type checks, 31 Edge Function tests and 13 Help UI and unit tests passed.
+
+Applied and recorded 0148 in production. Compared the stored copy with all 20 revisions and verified that the nine other articles retained their content. All 29 remain drafts for the owner to publish. The web release ships from GitHub main. The article correction is a data-only migration.
