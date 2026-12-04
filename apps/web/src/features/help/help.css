@@ -1,0 +1,90 @@
+/* Mova Help (design: canvas page "Help Assistant", boards 01–08). Tokens only. */
+.mova-help { display: flex; flex-direction: column; gap: var(--space-3); }
+.mova-help__stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.mova-help__back { align-self: flex-start; min-height: var(--tap-min); padding: 0; border: 0; background: transparent; color: var(--botanical); font: inherit; font-weight: 700; cursor: pointer; }
+.mova-help__lede, .mova-help__meta { margin: 0; color: var(--ink-muted); font-size: var(--fs-caption); }
+.mova-help__greeting { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-l); line-height: 1.15; letter-spacing: -.02em; }
+.mova-help__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-m); line-height: 1.2; }
+.mova-help__label { margin: 0; color: var(--ink-muted); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.mova-help__section { display: flex; flex-direction: column; gap: var(--space-2); }
+.mova-help__note { margin: 0; padding: var(--space-3); border-radius: var(--radius-l); background: color-mix(in srgb, var(--mint) 45%, var(--surface)); color: var(--botanical); font-size: var(--fs-body-s); }
+
+.mova-help__ask { display: flex; gap: var(--space-2); align-items: center; }
+.mova-help__ask .mova-input { flex: 1; min-height: var(--tap-min); border-radius: var(--radius-pill); }
+.mova-help__send { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border: 0; border-radius: var(--radius-pill); background: var(--forest); color: var(--ink-inverse); cursor: pointer; }
+.mova-help__send:disabled { opacity: .45; cursor: not-allowed; }
+
+.mova-help__list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mova-help__row { display: flex; width: 100%; min-height: var(--tap-min); flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); color: var(--ink-primary); text-align: left; font: inherit; cursor: pointer; }
+.mova-help__row strong { font-size: var(--fs-body); }
+.mova-help__row span { color: var(--ink-muted); font-size: var(--fs-caption); }
+.mova-help__topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.mova-help__topic { display: flex; min-height: 72px; flex-direction: column; gap: 4px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); color: var(--ink-primary); text-align: left; font: inherit; cursor: pointer; }
+.mova-help__topic strong { font-size: var(--fs-body-s); }
+.mova-help__topic span { color: var(--ink-muted); font-size: var(--fs-micro); }
+.mova-help__person { align-self: center; min-height: var(--tap-min); border: 0; background: transparent; color: var(--botanical); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+.mova-help__article .mova-help__body { font-size: var(--fs-body); line-height: 1.5; }
+.mova-help__body :is(h2, h3) { margin: var(--space-4) 0 var(--space-2); font-family: var(--font-display); font-size: var(--fs-display-s); }
+.mova-help__body :is(p, ul, ol) { margin: 0 0 var(--space-3); }
+.mova-help__body :is(ul, ol) { padding-left: 1.3em; }
+.mova-help__body li + li { margin-top: 6px; }
+.mova-help__body img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-l); }
+.mova-help__body aside { margin: 0 0 var(--space-3); padding: var(--space-3); border-radius: var(--radius-l); background: var(--accent-warm); }
+.mova-help__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mova-help__actions .mova-button { width: auto; }
+
+.mova-help__helpful { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); font-size: var(--fs-caption); }
+.mova-help__thumb { display: grid; width: var(--tap-min); height: var(--tap-min); place-items: center; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-primary); cursor: pointer; }
+
+.mova-help__chat { display: flex; flex-direction: column; gap: var(--space-3); }
+.mova-help__thread { display: flex; flex-direction: column; gap: var(--space-3); }
+.mova-help__me { align-self: flex-end; max-width: 82%; margin: 0; padding: var(--space-2) var(--space-4); border-radius: 18px 18px 4px 18px; background: var(--forest); color: var(--ink-inverse); }
+.mova-help__answer { display: flex; gap: var(--space-2); align-items: flex-start; }
+.mova-help__answer-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: var(--space-2); }
+.mova-help__answer-body p { margin: 0; }
+.mova-help__mark { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: var(--radius-s); background: var(--forest); color: var(--peach); }
+.mova-help__checked { align-self: flex-start; padding: 3px 10px; border: 1px solid var(--mint); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--mint) 45%, var(--surface)); color: var(--botanical); font-size: var(--fs-micro); font-weight: 700; }
+.mova-help__steps { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mova-help__steps li { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-body-s); }
+.mova-help__steps li > span:first-child { display: grid; flex: none; width: 22px; height: 22px; place-items: center; border-radius: var(--radius-pill); background: var(--accent-warm-strong); color: var(--forest); font-size: var(--fs-micro); font-weight: 700; }
+.mova-help__snippet { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); }
+.mova-help__snippet figcaption { color: var(--ink-muted); font-size: var(--fs-micro); font-weight: 700; }
+.mova-help__snippet img { display: block; width: 100%; height: auto; border-radius: var(--radius-m); }
+.mova-help__snippet p { color: var(--ink-muted); font-size: var(--fs-caption); }
+.mova-help__sources { color: var(--ink-muted); font-size: var(--fs-caption); }
+.mova-help__sources button { padding: 0; border: 0; background: transparent; color: var(--botanical); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.mova-help__secondary { background: var(--surface); color: var(--ink-primary); border: 1px solid var(--line); }
+.mova-help__thinking { margin: 0; color: var(--ink-muted); font-size: var(--fs-body-s); }
+.mova-help__problem { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-l); background: var(--accent-warm); }
+.mova-help__problem p { margin: 0; }
+
+.mova-help__file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mova-help__sent { align-items: center; text-align: center; }
+.mova-help__check { display: grid; width: 64px; height: 64px; place-items: center; border-radius: var(--radius-pill); background: var(--mint); color: var(--forest); }
+
+/* Screen tip (board 01). */
+.mova-help-tip { position: fixed; z-index: 30; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); left: var(--space-4); display: flex; max-width: 430px; gap: var(--space-3); margin: 0 auto; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-raised); }
+.mova-help-tip p { margin: 4px 0 var(--space-2); color: var(--ink-muted); font-size: var(--fs-body-s); }
+.mova-help-tip .mova-help__mark { width: 34px; height: 34px; border-radius: var(--radius-m); }
+.has-tab-bar ~ .mova-help-tip, .mova-artist-view.has-tab-bar + .mova-help-tip { bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+/* "Show me" walkthrough (board 04). The page stays usable: only the card takes taps. */
+.mova-walkthrough { position: fixed; z-index: 60; inset: 0; pointer-events: none; }
+.mova-walkthrough__dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--forest) 55%, transparent); }
+.mova-walkthrough__spot { position: absolute; border-radius: var(--radius-l); box-shadow: 0 0 0 3px var(--accent-warm-strong), 0 0 0 4000px color-mix(in srgb, var(--forest) 60%, transparent); transition: all var(--motion-base, .25s) var(--easing, ease); }
+.mova-walkthrough__card { position: absolute; right: var(--space-4); bottom: calc(var(--space-6) + env(safe-area-inset-bottom)); left: var(--space-4); display: flex; max-width: 430px; flex-direction: column; gap: var(--space-2); margin: 0 auto; padding: var(--space-4); border-radius: var(--radius-xl); background: var(--forest); color: var(--ink-inverse); box-shadow: var(--shadow-sheet); pointer-events: auto; outline: none; }
+.mova-walkthrough__card.is-top { top: calc(var(--space-6) + env(safe-area-inset-top)); bottom: auto; }
+.mova-walkthrough__card strong { font-family: var(--font-display); font-size: var(--fs-display-s); }
+.mova-walkthrough__card p { margin: 0; color: color-mix(in srgb, var(--ink-inverse) 85%, var(--forest)); font-size: var(--fs-body-s); }
+.mova-walkthrough__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.mova-walkthrough__step { color: var(--peach); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.mova-walkthrough__exit { min-height: var(--tap-min); border: 0; background: transparent; color: var(--ink-inverse); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.mova-walkthrough__dots { display: flex; gap: 5px; }
+.mova-walkthrough__dots i { width: 7px; height: 7px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink-inverse) 35%, transparent); }
+.mova-walkthrough__dots i.is-on { width: 18px; background: var(--peach); }
+.mova-walkthrough__buttons { display: flex; gap: var(--space-2); }
+.mova-walkthrough__btn { min-height: 40px; padding: 0 var(--space-4); border: 1px solid color-mix(in srgb, var(--ink-inverse) 40%, transparent); border-radius: var(--radius-pill); background: transparent; color: var(--ink-inverse); font: inherit; font-weight: 600; cursor: pointer; }
+.mova-walkthrough__btn.is-primary { border-color: var(--peach); background: var(--peach); color: var(--forest); }
+.mova-walkthrough__btn:disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .mova-walkthrough__spot { transition: none; } }

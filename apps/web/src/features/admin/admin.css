@@ -163,6 +163,11 @@
 .adm .cover span { background: color-mix(in srgb, var(--forest) 70%, transparent); padding: 4px 8px; border-radius: 8px; }
 .adm .sticky { position: sticky; top: 20px; }
 .adm .editor-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.adm .chip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.adm .chip-grid label { min-height: 32px; }
+.adm .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 48px; gap: 8px; align-items: center; }
+.adm .bar-row .bar { height: 8px; border-radius: 4px; background: var(--line-subtle); overflow: hidden; }
+.adm .bar-row .bar i { display: block; height: 100%; background: currentColor; }
 .adm .preview { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
 .adm .preview h2 { margin: 0; font-family: Manrope, sans-serif; font-weight: 800; font-size: 22px; }
 .adm .preview blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--peach); color: var(--ink-secondary); }

@@ -106,6 +106,16 @@ const messages: Record<string, string> = {
   REPLY_INVALID: 'Write a reply of up to 4000 characters.',
   BACKGROUND_JOB_NOT_FOUND: 'That job no longer exists.',
   JOB_NOT_REQUEUEABLE: 'Only dead, failed or stuck jobs can be requeued.',
+  ARTICLE_NOT_FOUND: 'That article no longer exists.',
+  TOPIC_INVALID: 'Choose one of the listed topics.',
+  SCREENS_INVALID: 'Choose up to 8 screens from the list.',
+  KEYWORDS_INVALID: 'Use up to 20 search words, each up to 60 characters.',
+  APP_PATH_INVALID: 'Choose a “Take me there” screen from the list.',
+  SORT_ORDER_INVALID: 'Use an order between 0 and 10000.',
+  BODY_EMPTY: 'Write the article before publishing it.',
+  UNPUBLISH_BEFORE_DELETE: 'Published articles cannot be deleted. Unpublish it first.',
+  STATUS_INVALID: 'That status is not available.',
+  PERIOD_INVALID: 'Choose 7, 30 or 90 days.',
   UNKNOWN: 'Something went wrong. Try again.',
   LOG_LEVEL_INVALID: 'Choose a valid log level.',
   LOG_SOURCE_INVALID: 'Choose a valid log source.',
@@ -206,7 +216,7 @@ export type SupportList = {
   counts: { all: number; new: number; in_progress: number; waiting_on_stylist: number; resolved: number };
 };
 
-export type Switch = { key: 'autopilot' | 'concierge' | 'seat_filler' | 'zelle' | 'reviews' | 'spanish' | 'tap_to_pay' | 'marketing_email' | 'marketing_social' | 'marketing_web_push' | 'marketing_wallet' | 'trial_enabled'; enabled: boolean; reason: string | null; updated_at: string; updated_by: string | null };
+export type Switch = { key: 'autopilot' | 'concierge' | 'seat_filler' | 'zelle' | 'reviews' | 'spanish' | 'tap_to_pay' | 'marketing_email' | 'marketing_social' | 'marketing_web_push' | 'marketing_wallet' | 'trial_enabled' | 'mova_help'; enabled: boolean; reason: string | null; updated_at: string; updated_by: string | null };
 
 export type Health = {
   checked_at: string;

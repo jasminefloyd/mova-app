@@ -4,7 +4,7 @@ import { adminRpc, type Health, type SupportList } from './admin-api';
 import { initials } from './admin-format';
 import { signOutAdmin } from './admin-session';
 
-type NavIcon = 'overview' | 'stylists' | 'inbox' | 'fees' | 'blog' | 'flags' | 'health' | 'logs' | 'activity';
+type NavIcon = 'overview' | 'stylists' | 'inbox' | 'fees' | 'blog' | 'help' | 'helpUsage' | 'flags' | 'health' | 'logs' | 'activity';
 type NavItem = { to: string; label: string; icon: NavIcon; end?: boolean; badge?: 'inbox' | 'health' };
 
 // A0: line icons from the board's set, drawn in currentColor so they follow the nav's light/dark states.
@@ -14,6 +14,8 @@ const paths: Record<NavIcon, string> = {
   inbox: 'M3 13h5l1.5 3h5l1.5-3h5M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z',
   fees: 'M19 5 5 19M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M16.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3',
   blog: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01',
+  helpUsage: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   flags: 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7M16 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
   health: 'M3 12h4l3-8 4 16 3-8h4',
   logs: 'M4 5h16v14H4zM8 10l2 2-2 2M12 14h4',
@@ -29,6 +31,8 @@ const items: NavItem[] = [
   { to: '/admin/inbox', label: 'Support inbox', icon: 'inbox', badge: 'inbox' },
   { to: '/admin/fees', label: 'Fees', icon: 'fees' },
   { to: '/admin/blog', label: 'Guides & blog', icon: 'blog' },
+  { to: '/admin/support', label: 'Support articles', icon: 'help' },
+  { to: '/admin/help', label: 'Help usage', icon: 'helpUsage' },
   { to: '/admin/flags', label: 'Feature switches', icon: 'flags' },
   { to: '/admin/health', label: 'System health', icon: 'health', badge: 'health' },
   { to: '/admin/logs', label: 'System logs', icon: 'logs' },

@@ -1082,7 +1082,13 @@
       "pipelineHowTitle": "How does the Rebooking Pipeline work?",
       "pipelineHow": "Mova uses visit history to estimate who’s due back and tracks reminders and rebookings.",
       "upcomingFilter": "Upcoming reminders",
-      "ranges": { "24h": "24 hours", "3d": "3 days", "7d": "7 days", "14d": "14 days", "28plus": "28+ days" },
+      "ranges": {
+        "24h": "24 hours",
+        "3d": "3 days",
+        "7d": "7 days",
+        "14d": "14 days",
+        "28plus": "28+ days"
+      },
       "broadRange": "Includes due dates more than 28 days away.",
       "overdueGroup": "Overdue",
       "pastDue": "Past due",
@@ -3809,5 +3815,166 @@
       "resetNote": "Resetting the link stops the old one working on every device. You’ll need to add the new one again.",
       "resetTitle": "Reset your private link?"
     }
+  },
+  "help": {
+    "open": "Help with this screen",
+    "title": "Mova Help",
+    "subtitle": "Answers from the Mova guide",
+    "subtitleAi": "Answers from the Mova guide and your account",
+    "close": "Close help",
+    "back": "Back",
+    "greeting": "What can I help with?",
+    "greetingName": "Hi {{name}}. What can I help with?",
+    "askLabel": "Ask Mova Help",
+    "askPlaceholder": "Ask anything, like “how do deposits work?”",
+    "searchPlaceholder": "Search help, like “deposits”",
+    "send": "Send",
+    "aboutScreen": "About {{screen}}",
+    "browse": "Browse by topic",
+    "popular": "Most read",
+    "articlesCount_one": "{{count}} article",
+    "articlesCount_other": "{{count}} articles",
+    "talkToPerson": "Talk to a person",
+    "loading": "Loading help",
+    "error": "Help didn't load.",
+    "retry": "Try again",
+    "offline": "You're offline. Help needs a connection.",
+    "empty": "Help articles are on their way. In the meantime, the Mova team can help.",
+    "resultsFor": "Results for “{{query}}”",
+    "noResults": "Nothing matched “{{query}}”. Try other words, or ask the Mova team.",
+    "updated": "Updated {{date}}",
+    "takeMeThere": "Take me there",
+    "showMe": "Show me",
+    "helpfulQuestion": "Was this helpful?",
+    "helpfulYes": "Yes, this helped",
+    "helpfulNo": "No, this didn't help",
+    "thanksFeedback": "Thanks. This helps us improve Mova Help.",
+    "related": "Related",
+    "fromGuide": "From the guide:",
+    "checkedAccount": "Checked your settings",
+    "thinking": "Looking that up…",
+    "followUp": "Ask a follow-up",
+    "unsureTitle": "I'm not sure about this one",
+    "unsureBody": "These articles may help, or the Mova team can look into it.",
+    "answerError": "Mova Help couldn't answer just now. Try again, or search the articles.",
+    "answersOff": "Answers are paused right now. Here's what the articles say.",
+    "limited": "You've asked a lot of questions this hour. Try again later, or search the articles.",
+    "snippetLabel": "From the guide",
+    "topics": {
+      "getting_started": "Getting started",
+      "booking_calendar": "Booking & calendar",
+      "payments": "Payments & payouts",
+      "clients": "Clients & notes",
+      "reviews": "Reviews",
+      "ai_growth": "AI & growth",
+      "account": "Your page, plan & account"
+    },
+    "screens": {
+      "home": "Home",
+      "calendar": "Calendar",
+      "appointment": "this appointment",
+      "get_paid": "Get paid",
+      "clients": "Clients",
+      "client": "this client",
+      "reviews": "Reviews",
+      "reports": "Reports",
+      "money": "Money",
+      "revenue": "the AI Revenue Center",
+      "concierge": "the Concierge",
+      "price_pilot": "PricePilot",
+      "marketing": "Marketing",
+      "settings": "Settings",
+      "profile": "your page",
+      "qr": "your QR code",
+      "services": "services and prices",
+      "locations": "locations and hours",
+      "payments": "payments",
+      "connections": "connections",
+      "plan": "your plan",
+      "notifications": "notifications",
+      "privacy": "privacy and data"
+    },
+    "handoff": {
+      "title": "Send to the Mova team",
+      "intro": "A person will pick this up. We've written up what you asked, so you won't have to explain it again.",
+      "summaryLabel": "What's going on",
+      "summaryStart": "My question: {{question}}",
+      "includeConversation": "Include this conversation",
+      "includeConversationHint": "So the team sees what Mova Help already said",
+      "addScreenshot": "Add a screenshot (optional)",
+      "screenshotAdded": "Screenshot added: {{name}}",
+      "screenshotInvalid": "Use a JPG, PNG or WebP image under 5 MB.",
+      "noSecrets": "Never send card numbers or passwords. The team never needs them.",
+      "attachedNote": "We'll also include the screen you came from, your device and your app version, never client details.",
+      "send": "Send to the Mova team",
+      "failed": "We couldn't send that. Try again.",
+      "limited": "You've sent a lot this hour. Try again later.",
+      "sentTitle": "Sent. We've got it.",
+      "sentBody": "A person on the Mova team will look at this and email you.",
+      "sentBodyEmail": "A person on the Mova team will look at this and email you at {{email}}.",
+      "backToMova": "Back to Mova",
+      "askSomethingElse": "Ask something else"
+    },
+    "walkthrough": {
+      "step": "Step {{current}} of {{total}}",
+      "next": "Next",
+      "back": "Back",
+      "done": "Done",
+      "exit": "Exit",
+      "label": "Walkthrough"
+    },
+    "tours": {
+      "requestToBook": {
+        "s1Title": "This is each place's booking mode",
+        "s1Body": "Instant confirms bookings right away. Request waits for you to accept each one.",
+        "s2Title": "Open the location",
+        "s2Body": "Tap a location's name to see its hours and rules.",
+        "s3Title": "Tap Edit hours & rules",
+        "s3Body": "Choose Instant or Request, then save. It only changes this location."
+      },
+      "turnOff": {
+        "s1Title": "Open the location",
+        "s1Body": "Tap the name of the place you want to stop booking.",
+        "s2Title": "Tap Edit hours & rules",
+        "s2Body": "The booking switch for this place is in there.",
+        "s3Title": "Turn off booking",
+        "s3Body": "Mova checks for open bookings first. It never cancels them for you."
+      },
+      "blockTime": {
+        "s1Title": "Tap +",
+        "s1Body": "It opens the add menu for your calendar.",
+        "s2Title": "Choose Block time",
+        "s2Body": "Add a private label, pick the time and the places, and save. Clients can't book it."
+      },
+      "newAppointment": {
+        "s1Title": "Tap +",
+        "s1Body": "It opens the add menu for your calendar.",
+        "s2Title": "Choose New appointment",
+        "s2Body": "Pick the client, location, services and time. Mova checks the time is free before you book."
+      },
+      "requests": {
+        "s1Title": "Open Requests",
+        "s1Body": "Every booking waiting for you is listed here.",
+        "s2Title": "Accept, suggest a time or decline",
+        "s2Body": "Check the salon's own book before you accept. Mova can't see it."
+      }
+    },
+    "tips": {
+      "ask": "Ask Mova Help",
+      "dismiss": "Not now",
+      "locations": {
+        "title": "Instant booking or requests?",
+        "body": "Mova Help can explain the difference and show you where to set it."
+      },
+      "services": {
+        "title": "Want deposits?",
+        "body": "Mova Help can walk you through setting a deposit on a service."
+      },
+      "payments": {
+        "title": "Taking cards?",
+        "body": "Mova Help can show you how to connect Stripe and what each switch does."
+      }
+    },
+    "settingsRow": "Help & support"
   }
 }

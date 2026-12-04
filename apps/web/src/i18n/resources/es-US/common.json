@@ -1082,7 +1082,13 @@
       "pipelineHowTitle": "¿Cómo funciona el seguimiento de reservas?",
       "pipelineHow": "Mova estima quién debe volver según sus visitas y registra recordatorios y nuevas reservas.",
       "upcomingFilter": "Próximos recordatorios",
-      "ranges": { "24h": "24 horas", "3d": "3 días", "7d": "7 días", "14d": "14 días", "28plus": "28+ días" },
+      "ranges": {
+        "24h": "24 horas",
+        "3d": "3 días",
+        "7d": "7 días",
+        "14d": "14 días",
+        "28plus": "28+ días"
+      },
       "broadRange": "Incluye fechas a más de 28 días.",
       "overdueGroup": "Vencidos",
       "pastDue": "Vencido",
@@ -3809,5 +3815,166 @@
       "resetNote": "Al restablecer el enlace, el anterior deja de funcionar en todos tus dispositivos. Tendrás que agregar el nuevo otra vez.",
       "resetTitle": "¿Restablecer tu enlace privado?"
     }
+  },
+  "help": {
+    "open": "Ayuda con esta pantalla",
+    "title": "Ayuda de Mova",
+    "subtitle": "Respuestas de la guía de Mova",
+    "subtitleAi": "Respuestas de la guía de Mova y tu cuenta",
+    "close": "Cerrar ayuda",
+    "back": "Atrás",
+    "greeting": "¿En qué te puedo ayudar?",
+    "greetingName": "Hola, {{name}}. ¿En qué te puedo ayudar?",
+    "askLabel": "Pregúntale a la Ayuda de Mova",
+    "askPlaceholder": "Pregunta lo que quieras, como “¿cómo funcionan los depósitos?”",
+    "searchPlaceholder": "Busca en la ayuda, como “depósitos”",
+    "send": "Enviar",
+    "aboutScreen": "Sobre {{screen}}",
+    "browse": "Explora por tema",
+    "popular": "Lo más leído",
+    "articlesCount_one": "{{count}} artículo",
+    "articlesCount_other": "{{count}} artículos",
+    "talkToPerson": "Hablar con una persona",
+    "loading": "Cargando la ayuda",
+    "error": "La ayuda no cargó.",
+    "retry": "Intentar de nuevo",
+    "offline": "Estás sin conexión. La ayuda necesita conexión.",
+    "empty": "Los artículos de ayuda vienen en camino. Mientras tanto, el equipo de Mova puede ayudarte.",
+    "resultsFor": "Resultados para “{{query}}”",
+    "noResults": "Nada coincide con “{{query}}”. Prueba otras palabras o pregúntale al equipo de Mova.",
+    "updated": "Actualizado el {{date}}",
+    "takeMeThere": "Llévame ahí",
+    "showMe": "Muéstrame",
+    "helpfulQuestion": "¿Te sirvió?",
+    "helpfulYes": "Sí, me sirvió",
+    "helpfulNo": "No, no me sirvió",
+    "thanksFeedback": "Gracias. Esto nos ayuda a mejorar la Ayuda de Mova.",
+    "related": "Relacionados",
+    "fromGuide": "De la guía:",
+    "checkedAccount": "Revisé tu configuración",
+    "thinking": "Buscando…",
+    "followUp": "Haz otra pregunta",
+    "unsureTitle": "No estoy segura de esto",
+    "unsureBody": "Estos artículos pueden ayudarte, o el equipo de Mova puede revisarlo.",
+    "answerError": "La Ayuda de Mova no pudo responder ahora. Inténtalo de nuevo o busca en los artículos.",
+    "answersOff": "Las respuestas están en pausa. Esto es lo que dicen los artículos.",
+    "limited": "Hiciste muchas preguntas esta hora. Inténtalo más tarde o busca en los artículos.",
+    "snippetLabel": "De la guía",
+    "topics": {
+      "getting_started": "Primeros pasos",
+      "booking_calendar": "Reservas y calendario",
+      "payments": "Pagos y depósitos a tu banco",
+      "clients": "Clientes y notas",
+      "reviews": "Reseñas",
+      "ai_growth": "IA y crecimiento",
+      "account": "Tu página, plan y cuenta"
+    },
+    "screens": {
+      "home": "Inicio",
+      "calendar": "el calendario",
+      "appointment": "esta cita",
+      "get_paid": "Cobrar",
+      "clients": "Clientes",
+      "client": "este cliente",
+      "reviews": "Reseñas",
+      "reports": "Reportes",
+      "money": "Dinero",
+      "revenue": "el Centro de Ingresos con IA",
+      "concierge": "el Concierge",
+      "price_pilot": "PricePilot",
+      "marketing": "Marketing",
+      "settings": "Configuración",
+      "profile": "tu página",
+      "qr": "tu código QR",
+      "services": "servicios y precios",
+      "locations": "lugares y horarios",
+      "payments": "pagos",
+      "connections": "conexiones",
+      "plan": "tu plan",
+      "notifications": "notificaciones",
+      "privacy": "privacidad y datos"
+    },
+    "handoff": {
+      "title": "Enviar al equipo de Mova",
+      "intro": "Una persona lo revisará. Ya escribimos lo que preguntaste, para que no tengas que explicarlo otra vez.",
+      "summaryLabel": "¿Qué está pasando?",
+      "summaryStart": "Mi pregunta: {{question}}",
+      "includeConversation": "Incluir esta conversación",
+      "includeConversationHint": "Para que el equipo vea lo que ya dijo la Ayuda de Mova",
+      "addScreenshot": "Agregar una captura de pantalla (opcional)",
+      "screenshotAdded": "Captura agregada: {{name}}",
+      "screenshotInvalid": "Usa una imagen JPG, PNG o WebP de menos de 5 MB.",
+      "noSecrets": "Nunca envíes números de tarjeta ni contraseñas. El equipo nunca los necesita.",
+      "attachedNote": "También incluiremos la pantalla de la que vienes, tu dispositivo y la versión de la app, nunca datos de clientes.",
+      "send": "Enviar al equipo de Mova",
+      "failed": "No pudimos enviarlo. Inténtalo de nuevo.",
+      "limited": "Enviaste mucho esta hora. Inténtalo más tarde.",
+      "sentTitle": "Enviado. Lo recibimos.",
+      "sentBody": "Una persona del equipo de Mova lo revisará y te escribirá.",
+      "sentBodyEmail": "Una persona del equipo de Mova lo revisará y te escribirá a {{email}}.",
+      "backToMova": "Volver a Mova",
+      "askSomethingElse": "Preguntar otra cosa"
+    },
+    "walkthrough": {
+      "step": "Paso {{current}} de {{total}}",
+      "next": "Siguiente",
+      "back": "Atrás",
+      "done": "Listo",
+      "exit": "Salir",
+      "label": "Recorrido guiado"
+    },
+    "tours": {
+      "requestToBook": {
+        "s1Title": "Este es el modo de reserva de cada lugar",
+        "s1Body": "Instantánea confirma las reservas de inmediato. Solicitud espera a que aceptes cada una.",
+        "s2Title": "Abre el lugar",
+        "s2Body": "Toca el nombre de un lugar para ver su horario y reglas.",
+        "s3Title": "Toca Editar horario y reglas",
+        "s3Body": "Elige Instantánea o Solicitud y guarda. Solo cambia este lugar."
+      },
+      "turnOff": {
+        "s1Title": "Abre el lugar",
+        "s1Body": "Toca el nombre del lugar donde quieres dejar de recibir reservas.",
+        "s2Title": "Toca Editar horario y reglas",
+        "s2Body": "Ahí está el interruptor de reservas de este lugar.",
+        "s3Title": "Desactiva las reservas",
+        "s3Body": "Mova revisa primero las reservas abiertas. Nunca las cancela por ti."
+      },
+      "blockTime": {
+        "s1Title": "Toca +",
+        "s1Body": "Abre el menú para agregar a tu calendario.",
+        "s2Title": "Elige Bloquear tiempo",
+        "s2Body": "Agrega una etiqueta privada, elige el horario y los lugares, y guarda. Los clientes no podrán reservarlo."
+      },
+      "newAppointment": {
+        "s1Title": "Toca +",
+        "s1Body": "Abre el menú para agregar a tu calendario.",
+        "s2Title": "Elige Nueva cita",
+        "s2Body": "Elige el cliente, el lugar, los servicios y la hora. Mova revisa que el horario esté libre antes de reservar."
+      },
+      "requests": {
+        "s1Title": "Abre Solicitudes",
+        "s1Body": "Aquí están todas las reservas que esperan tu respuesta.",
+        "s2Title": "Acepta, sugiere otra hora o rechaza",
+        "s2Body": "Revisa la agenda del salón antes de aceptar. Mova no puede verla."
+      }
+    },
+    "tips": {
+      "ask": "Pregúntale a la Ayuda de Mova",
+      "dismiss": "Ahora no",
+      "locations": {
+        "title": "¿Reserva instantánea o solicitudes?",
+        "body": "La Ayuda de Mova te explica la diferencia y te muestra dónde configurarlo."
+      },
+      "services": {
+        "title": "¿Quieres pedir depósitos?",
+        "body": "La Ayuda de Mova te guía para poner un depósito en un servicio."
+      },
+      "payments": {
+        "title": "¿Vas a aceptar tarjetas?",
+        "body": "La Ayuda de Mova te muestra cómo conectar Stripe y qué hace cada opción."
+      }
+    },
+    "settingsRow": "Ayuda y soporte"
   }
 }

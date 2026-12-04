@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ChangeEvent, type InputHTMLAttributes, type PropsWithChildren, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ChangeEvent, type InputHTMLAttributes, type PropsWithChildren, type ReactNode } from 'react';
 import './components.css';
 
 export type IconName = 'home' | 'calendar' | 'clients' | 'growth' | 'reviews' | 'reports' | 'back' | 'close' | 'check' | 'clock' | 'plus' | 'chevron' | 'info' | 'sparkle' | 'message' | 'lock' | 'refresh' | 'location' | 'send' | 'user' | 'preview' | 'more' | 'photo' | 'search' | 'globe' | 'qr' | 'card';
@@ -95,8 +95,9 @@ export function Card({ children, tone = 'default', className = '' }: PropsWithCh
   return <section className={`mova-card mova-card--${tone} ${className}`}>{children}</section>;
 }
 
-export function ListRow({ leading, title, subtitle, trailing, href }: { leading?: ReactNode; title: string; subtitle?: string; trailing?: ReactNode; href?: string }) {
+export function ListRow({ leading, title, subtitle, trailing, href, onClick }: { leading?: ReactNode; title: string; subtitle?: string; trailing?: ReactNode; href?: string; onClick?: () => void }) {
   const content = <>{leading && <span className="mova-list-row__leading">{leading}</span>}<span className="mova-list-row__copy"><strong>{title}</strong>{subtitle && <small>{subtitle}</small>}</span>{trailing && <span className="mova-list-row__trailing">{trailing}</span>}</>;
+  if (onClick) return <button type="button" className="mova-list-row mova-list-row--button" onClick={onClick}>{content}</button>;
   return href ? <a className="mova-list-row" href={href}>{content}</a> : <div className="mova-list-row">{content}</div>;
 }
 
@@ -188,8 +189,20 @@ export function HonestyBanner({ children, tone = 'inverse' }: PropsWithChildren<
   return <aside className={`mova-honesty mova-honesty--${tone}`}><Icon name="info" size={18} /><p>{children}</p></aside>;
 }
 
-export function ScreenHeader({ title, titleAsHeading = false, onBack, backLabel = 'Back', leadingIcon = 'back', trailing }: { title?: string; titleAsHeading?: boolean; onBack?: () => void; backLabel?: string; leadingIcon?: IconName; trailing?: ReactNode }) {
-  return <header className="mova-screen-header">{onBack ? <IconButton label={backLabel} icon={leadingIcon} onClick={onBack} /> : <span className="mova-screen-header__spacer" />}{title && (titleAsHeading ? <h1 className="mova-screen-header__title">{title}</h1> : <strong>{title}</strong>)}<span className="mova-screen-header__trailing">{trailing}</span></header>;
+/** Mova Help: the stylist shell provides this so every screen header can open help for that screen. */
+export type HelpLauncher = { open: () => void; label: string };
+export const HelpLauncherContext = createContext<HelpLauncher | null>(null);
+
+export function HelpButton({ className = '' }: { className?: string }) {
+  const launcher = useContext(HelpLauncherContext);
+  if (!launcher) return null;
+  return <button type="button" className={`mova-icon-button mova-help-button ${className}`.trim()} aria-label={launcher.label} onClick={launcher.open}>
+    <svg className="mova-help-button__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" /></svg>
+  </button>;
+}
+
+export function ScreenHeader({ title, titleAsHeading = false, onBack, backLabel = 'Back', leadingIcon = 'back', trailing, showHelp = true }: { title?: string; titleAsHeading?: boolean; onBack?: () => void; backLabel?: string; leadingIcon?: IconName; trailing?: ReactNode; showHelp?: boolean }) {
+  return <header className="mova-screen-header">{onBack ? <IconButton label={backLabel} icon={leadingIcon} onClick={onBack} /> : <span className="mova-screen-header__spacer" />}{title && (titleAsHeading ? <h1 className="mova-screen-header__title">{title}</h1> : <strong>{title}</strong>)}<span className="mova-screen-header__trailing">{showHelp ? <HelpButton /> : null}{trailing}</span></header>;
 }
 
 export function Sheet({ open, title, closeLabel = 'Close', onClose, children }: PropsWithChildren<{ open: boolean; title: string; closeLabel?: string; onClose: () => void }>) {

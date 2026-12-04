@@ -308,3 +308,9 @@
   .mova-spinner, .mova-skeleton { animation: none; }
   .mova-button, .mova-toggle__track, .mova-toggle__track span { transition: none; }
 }
+
+/* Mova Help button: in every stylist screen header and on Home. */
+.mova-help-button { color: var(--forest); }
+.mova-artist-view .mova-screen-header__trailing .mova-icon-button.mova-help-button, .mova-help-button.mova-help-button--filled { background: var(--mint); color: var(--forest); }
+.mova-screen-header__trailing { gap: 4px; }
+.mova-list-row--button { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }

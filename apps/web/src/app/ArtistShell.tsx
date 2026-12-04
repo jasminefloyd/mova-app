@@ -8,6 +8,7 @@ import { ShellFrame } from './ShellFrame';
 import { operatorUrl } from './operator-url';
 import { PlanProvider, usePlan } from '../features/billing/PlanProvider';
 import { offerTrialNow, TRIAL_OFFER_KEY } from '../features/billing/trial-offer';
+import { HelpProvider } from '../features/help/HelpProvider';
 
 export function ArtistShell() {
   const [queryClient] = useState(createArtistQueryClient);
@@ -23,6 +24,7 @@ export function ArtistShell() {
   const active = location.pathname === basePath || location.pathname === `${basePath}/` ? homePath : location.pathname;
   return <ShellFrame queryClient={queryClient} localeStorageKey={ARTIST_LOCALE_KEY} showBrandHeader={false} hasTabBar={isTabRoot}><PlanProvider>
     <TrialOffer businessId={businessId} />
+    <HelpProvider>
     <div className={isTabRoot ? 'mova-artist-view has-tab-bar' : 'mova-artist-view'}>
       <Outlet />
       {isTabRoot && <TabBar basePath={basePath} homePath={homePath} active={active} onNavigate={(path) => navigate(path)} labels={{
@@ -30,6 +32,7 @@ export function ArtistShell() {
         reviews: t('navigation.reviews'), reports: t('navigation.reports'),
       }} ariaLabel={t('navigation.ariaLabel')} />}
     </div>
+    </HelpProvider>
   </PlanProvider></ShellFrame>;
 }
 

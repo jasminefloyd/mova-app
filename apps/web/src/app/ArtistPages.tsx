@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Avatar, Button, Card, EmptyState, Icon, ListRow, ScreenHeader } from '../components';
+import { Avatar, Button, Card, EmptyState, HelpLauncherContext, Icon, ListRow, ScreenHeader } from '../components';
 import { HomeAppointments } from '../features/bookings/HomeAppointments';
 import { useArtistBusiness } from '../features/settings/useArtistBusiness';
 import { clearOfflineData } from '../pwa/offline-data';
@@ -41,6 +41,7 @@ export function SettingsPage() {
   const [signOutError, setSignOutError] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const help = useContext(HelpLauncherContext);
   const [publishing, setPublishing] = useState(false);
   const { summary: planSummary, loading: planLoading } = usePlan();
   const planName = (key: string) => t(`plan.names.${key}`, { defaultValue: key });
@@ -142,6 +143,7 @@ export function SettingsPage() {
       <ListRow title={t('settings.plan')} trailing={planTrailing} href={operatorUrl(businessId,'settings/plan')} />
       <ListRow title={t('settings.languageNotifications')} trailing={localeName} href={operatorUrl(businessId,'settings/notifications')} />
       <ListRow title={t('settings.privacyData')} href={operatorUrl(businessId,'settings/privacy')} />
+      {help && <ListRow title={t('help.settingsRow')} trailing={<Icon name="chevron" size={18}/>} onClick={help.open} />}
     </Card>
     <button type="button" className="mova-settings-feedback" onClick={()=>setFeedbackOpen(true)}><Icon name="message" size={16}/>{t('feedback.link')} <span>{t('feedback.linkAction')}</span></button>
     <FeedbackSheet open={feedbackOpen} onClose={()=>setFeedbackOpen(false)} />

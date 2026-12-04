@@ -14,6 +14,7 @@ const labels: Record<Switch['key'], { name: string; note: string }> = {
   tap_to_pay: { name: 'Tap to pay', note: 'Not built yet. It cannot be turned on.' },
   marketing_email: { name: 'Marketing email', note: 'Delivery stays unavailable until the sender identity, mailing address and consent/compliance review are complete.' },
   marketing_social: { name: 'Social publishing', note: 'Delivery stays unavailable until platform app review and account publishing connections are complete.' },
+  mova_help: { name: 'Mova Help answers', note: 'AI answers in the stylist Help sheet, from published support articles only. Articles and search keep working when this is off. Spend is capped each month.' },
   marketing_web_push: { name: 'Marketing web push', note: 'Delivery stays unavailable until VAPID, opt-in and preference controls are complete.' },
   marketing_wallet: { name: 'Wallet marketing', note: 'Only eligible Google Wallet reward notices may use this switch. Apple Wallet updates remain transactional.' },
   trial_enabled: { name: 'Free trial', note: 'New owners are offered 30 days of AI + Growth with a card on file. Turn on after the Stripe test-clock run passes, together with VITE_TRIAL_ENABLED for the website copy.' },
@@ -44,8 +45,8 @@ export default function AdminFlagsPage() {
 
   if (switches.isPending) return <Loading />;
   if (switches.isError || !switches.data) return <ErrorNote message={adminErrorText(switches.error)} />;
-  const emergency = switches.data.filter((sw) => ['autopilot', 'concierge', 'seat_filler'].includes(sw.key));
-  const product = switches.data.filter((sw) => !['autopilot', 'concierge', 'seat_filler'].includes(sw.key));
+  const emergency = switches.data.filter((sw) => ['autopilot', 'concierge', 'seat_filler', 'mova_help'].includes(sw.key));
+  const product = switches.data.filter((sw) => !['autopilot', 'concierge', 'seat_filler', 'mova_help'].includes(sw.key));
 
   function renderSwitches(items: Switch[]) {
     return <Card className="pad0"><ul className="list">{items.map((sw) => {

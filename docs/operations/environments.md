@@ -91,6 +91,19 @@ Owner decision: Concierge answers in the **portfolio chat only** at launch. Text
 
 `concierge-artist` saves any channel whose provider is not switched on (`MOVA_CONCIERGE_WEB_CHAT_ENABLED`, `MOVA_SMS_PROVIDER` + `MOVA_MESSAGING_LIVE_SMS`, `MOVA_MISSED_CALL_TEXTBACK_ENABLED`, `MOVA_META_CONNECT_ENABLED`) as off.
 
+## Mova Help (2026-12-04)
+
+Mova Help is the help sheet in the stylist app (the **?** button in screen headers, Home and Settings › Help). Articles, search, "Take me there", "Show me" walkthroughs and screen tips work as soon as migrations 0144–0147 are applied and articles are **published** in Admin › Support articles (the 29 starter articles load as drafts). AI answers are off by default.
+
+| Where | Setting | Default | Meaning |
+|---|---|---|---|
+| Admin › Feature switches | `mova_help` | off | Turns AI answers on or off for everyone. Off: Help shows search results instead. |
+| Edge Functions | `MOVA_HELP_AI` | `off` | `live` calls Claude (OpenAI fallback); `fake` is for local tests only. |
+| Edge Functions | `MOVA_HELP_CLAUDE_MODEL` / `MOVA_HELP_OPENAI_MODEL` | `MOVA_CLAUDE_MODEL` / `MOVA_OPENAI_MODEL` | Optional model override for Help. Uses the existing `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. |
+| Edge Functions | `MOVA_HELP_MONTHLY_CAP_MICROS` | `20000000` ($20) | Monthly spend cap for answers. Past it, Help falls back to search until next month. |
+
+Answers come only from published articles plus a read-only snapshot of the stylist's own settings (`mova_help_account_context`: plan, page, locations, services, Stripe status, payment and review settings; no client data). "Talk to a person" writes to the Support inbox. Deploy `help-chat` after applying the migrations. Usage, cost, gaps and hand-offs are in Admin › Help usage.
+
 ## Connections › Meta (CN-D1, 2026-11-24)
 
 Meta stays off until the owner switches it on after Meta approves the app (owner decision O6). Edge Function secrets:
