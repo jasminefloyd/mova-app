@@ -130,6 +130,8 @@
     "contactHint": "Los clientes ven esto en tu página pública y en búsquedas. El teléfono y el correo son obligatorios. Las redes sociales son opcionales.",
     "contactPhone": "Teléfono",
     "contactEmail": "Correo electrónico",
+    "profileReplyTo": "Correo de respuesta (opcional)",
+    "profileReplyToHint": "Las respuestas directas llegan a este correo. Déjalo en blanco para usar el correo con el que te registraste. El correo de tu perfil público no cambia.",
     "website": "Sitio web",
     "social": {
       "instagram": "Instagram",

@@ -130,6 +130,8 @@
     "contactHint": "Clients see these on your public page and in search. Phone and email are required. Social links are optional.",
     "contactPhone": "Phone",
     "contactEmail": "Email",
+    "profileReplyTo": "Reply-To email (optional)",
+    "profileReplyToHint": "Direct replies go here. Leave it blank to use your sign-up email. This setting does not change the email on your public profile.",
     "website": "Website",
     "social": {
       "instagram": "Instagram",

@@ -6,11 +6,6 @@ import { reserveSpend, type SpendDb } from './providers/spend.ts';
 
 type Env = (key: string) => string | undefined;
 const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
-export function marketingSenderAddress(handle: unknown, domain: string): string | null {
-  return typeof handle === 'string' && /^[a-z0-9][a-z0-9-]{2,29}$/.test(handle) && handle !== 'hello'
-    ? `${handle}@${domain}` : null;
-}
-
 export function marketingEmailConfig(env: Env, fetcher: typeof fetch = fetch) {
   if (env('MOVA_MARKETING_LIVE_EMAIL') !== 'true' || env('MOVA_EMAIL_PROVIDER') !== 'resend') return null;
   const address = env('MOVA_EMAIL_POSTAL_ADDRESS')?.trim();
@@ -21,14 +16,15 @@ export function marketingEmailConfig(env: Env, fetcher: typeof fetch = fetch) {
   const edge = env('SUPABASE_URL')?.replace(/\/$/, '');
   if (!address || !domain || !domainPattern.test(domain) || !key || !secret || secret.length < 32
     || !edge?.startsWith('https://') || !base.startsWith('https://') || !env('RESEND_WEBHOOK_SECRET')) return null;
+  const fromAddress = `hello@${domain}`;
   const cost = Number(env('MOVA_EMAIL_COST_MICROS'));
   try {
     const provider = new ResendEmailProvider({
       apiKey: key,
-      fromAddress: `marketing@${domain}`,
+      fromAddress,
       costMicros: Number.isSafeInteger(cost) && cost > 0 ? cost : undefined,
     }, (input, init) => fetcher(input, { ...init, signal: AbortSignal.timeout(10_000) }));
-    return { address, domain, secret, base, edge, provider };
+    return { address, fromAddress, secret, base, edge, provider };
   } catch {
     return null;
   }
@@ -92,8 +88,7 @@ export async function deliverMarketingEmail(db: WorkerDb, env: Env, deliveryId: 
     db.rpc('mova_artist_email_sender', { p_artist_business_id: businessId }),
   ]);
   if (accountError || profileError || clientError || senderError) throw new Error('MARKETING_DELIVERY_FAILED');
-  const fromAddress = marketingSenderAddress(profile?.handle, config.domain);
-  if (!available || !profile?.is_published || !fromAddress) {
+  if (!available || !profile?.is_published) {
     return finish('suppressed', 'MARKETING_SENDER_UNAVAILABLE');
   }
   const to = client?.email_normalized?.trim().toLowerCase();
@@ -109,7 +104,7 @@ export async function deliverMarketingEmail(db: WorkerDb, env: Env, deliveryId: 
   const idempotencyKey = `marketing-email:${deliveryId}`;
   const senderName = String(profile.display_name).replace(/[<>\r\n]/g, '').trim();
   const email: EmailSendInput = {
-    ...rendered, to, from: `${senderName} <${fromAddress}>`,
+    ...rendered, to, from: `${senderName} <${config.fromAddress}>`,
     ...(typeof sender?.reply_to === 'string' ? { replyTo: sender.reply_to } : {}),
     templateId: 'marketing_campaign', locale, idempotencyKey,
   };

@@ -1,6 +1,6 @@
 import { withSystemRequestLogging, writeSystemLog } from '../_shared/system-log.ts';
 import { artistClient, corsHeaders, respond, serviceClient } from '../_shared/booking.ts';
-import { marketingEmailConfig, marketingSenderAddress } from '../_shared/marketing-email.ts';
+import { marketingEmailConfig } from '../_shared/marketing-email.ts';
 import { planFeatureEnabled } from '../_shared/plan-feature.ts';
 import { platformSwitchEnabled } from '../_shared/platform-switch.ts';
 import { estimateCadence, rebookingWindow } from '../../../packages/domain/src/rebooking.ts';
@@ -131,11 +131,11 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
     if (error) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
     const config = marketingEmailConfig((name) => Deno.env.get(name));
     const [{ data: profile, error: profileError }, { data: sender, error: senderError }] = await Promise.all([
-      db.from('mova_artist_profiles').select('handle,is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
+      db.from('mova_artist_profiles').select('is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
       config ? db.rpc('mova_artist_email_sender', { p_artist_business_id: actor.businessId }) : { data: null, error: null },
     ]);
     if (profileError || senderError) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
-    const address = config && profile?.is_published ? marketingSenderAddress(profile.handle, config.domain) : null;
+    const address = config && profile?.is_published ? config.fromAddress : null;
     const emailSender = address ? { address, reply_to: sender?.reply_to ?? null } : null;
     const channels = {} as Record<Channel, { plan: boolean; platform: boolean; ready: boolean }>;
     for (const channel of Object.keys(channelSpec) as Channel[]) {
@@ -247,13 +247,13 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
     const [{ data: draft, error }, { data: profile, error: profileError }] = await Promise.all([
       db.from('mova_marketing_campaigns').select('id,status,updated_at,goal,audience,mova_marketing_campaign_channels(id,channel)')
         .eq('artist_business_id', actor.businessId).eq('id', body.id).maybeSingle(),
-      db.from('mova_artist_profiles').select('handle,is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
+      db.from('mova_artist_profiles').select('is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
     ]);
     if (error || profileError) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
     if (!draft) return respond({ code: 'CAMPAIGN_NOT_FOUND' }, 404);
     if (['scheduled','sending','sent','partial'].includes(draft.status)) return respond({ campaign: { id: draft.id, status: draft.status } });
     if (draft.status !== 'draft') return respond({ code: 'CAMPAIGN_NOT_EDITABLE' }, 409);
-    if (!profile?.is_published || !marketingSenderAddress(profile.handle, config.domain)) {
+    if (!profile?.is_published) {
       return respond({ code: 'MARKETING_SENDER_UNAVAILABLE' }, 409);
     }
     const [email] = draft.mova_marketing_campaign_channels;

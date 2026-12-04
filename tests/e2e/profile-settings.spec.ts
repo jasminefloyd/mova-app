@@ -8,8 +8,9 @@ const profile = { display_name: 'Rooted Beauty', bio: 'Healthy-hair specialist.'
 async function mock(page: Page, rpcError: string | null = null) {
   const calls: Record<string, unknown>[] = [];
   let savedSearch = { search_index_enabled: false, search_title: '', search_description: '' };
+  let replyToEmail = '';
   let savedName = { first_name: 'Nia', last_name: 'Flores' };
-  await page.route('**/rest/v1/mova_artist_profiles?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ ...profile, ...savedSearch }) }));
+  await page.route('**/rest/v1/mova_artist_profiles?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ ...profile, ...savedSearch, reply_to_email: replyToEmail || null }) }));
   await page.route('**/rest/v1/mova_portfolio_items?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify([{ media_path: 'x/1.jpg', is_published: true, sort_order: 0 }, { media_path: 'x/2.jpg', is_published: false, sort_order: 1 }]) }));
   await page.route('**/storage/v1/object/sign/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ signedURL: '/object/sign/fixture.jpg?token=x' }) }));
   await page.route('**/rest/v1/mova_account_names?*', (route) => route.fulfill({ status: 200, json: savedName, headers }));
@@ -18,6 +19,7 @@ async function mock(page: Page, rpcError: string | null = null) {
     const body = route.request().postDataJSON();
     calls.push(body);
     if (!rpcError) {
+      if (typeof body.p_contact?.reply_to_email === 'string') replyToEmail = body.p_contact.reply_to_email;
       savedName = { first_name: body.p_first_name, last_name: body.p_last_name };
       if (body.p_search) savedSearch = {
         search_index_enabled: body.p_search.enabled, search_title: body.p_search.title, search_description: body.p_search.description,
@@ -66,6 +68,28 @@ test('a private name edit persists after opening the profile again', async ({ pa
   await expect(page.getByLabel('Last name', { exact: true })).toHaveValue('O’Connor');
   await expect(page.getByLabel('Name clients see')).toHaveValue('Rooted Beauty');
   expect(calls[0]).toMatchObject({ p_first_name: 'Nia', p_last_name: 'O’Connor', p_display_name: 'Rooted Beauty' });
+});
+
+test('Reply-To saves with the profile and can be cleared independently of the public email', async ({ page }) => {
+  await openOperatorPage(page, '/');
+  const calls = await mock(page);
+  await page.goto('/BID-1/settings/profile');
+  const replyTo = page.getByLabel(/^Reply-To email/);
+  const save = page.getByRole('button', { name: 'Save profile' });
+  await replyTo.fill('invalid');
+  await expect(save).toBeDisabled();
+  await replyTo.fill('Bookings@Example.invalid');
+  await save.click();
+  await expect(page.getByText('Profile updated.')).toBeVisible();
+  await page.reload();
+  await expect(replyTo).toHaveValue('bookings@example.invalid');
+  expect(calls[0]?.p_contact).toMatchObject({ email: 'studio@example.invalid', reply_to_email: 'bookings@example.invalid' });
+  await replyTo.clear();
+  await save.click();
+  await expect(page.getByText('Profile updated.')).toBeVisible();
+  await page.reload();
+  await expect(replyTo).toHaveValue('');
+  expect(calls[1]?.p_contact).toMatchObject({ email: 'studio@example.invalid', reply_to_email: '' });
 });
 
 test('TC-PROFILE-16C-02 greys out other specialties at five', async ({ page }) => {

@@ -1,18 +1,14 @@
-import { marketingEmailConfig, marketingSenderAddress, marketingUnsubscribeToken, renderMarketingEmail } from './marketing-email.ts';
+import { marketingEmailConfig, marketingUnsubscribeToken, renderMarketingEmail } from './marketing-email.ts';
 
 Deno.test('marketing is gated and Resend receives a stylist sender and one-click unsubscribe headers', async () => {
   const settings: Record<string, string> = {
     MOVA_MARKETING_LIVE_EMAIL: 'true', MOVA_EMAIL_PROVIDER: 'resend',
-    MOVA_MARKETING_EMAIL_FROM_DOMAIN: 'mova.co', MOVA_EMAIL_POSTAL_ADDRESS: '100 Sample St, Suite 2',
+    MOVA_MARKETING_EMAIL_FROM_DOMAIN: 'mova-beauty.co', MOVA_EMAIL_POSTAL_ADDRESS: '100 Sample St, Suite 2',
     MOVA_MARKETING_UNSUBSCRIBE_SECRET: 'qa-only-synthetic-secret-at-least-32-bytes',
     SUPABASE_URL: 'https://supabase.example.invalid', RESEND_WEBHOOK_SECRET: 'synthetic',
     RESEND_API_KEY: 're_CampaignTest00000001',
   };
   const env = (name: string) => settings[name];
-  if (marketingSenderAddress('hello', 'mova.co') || marketingSenderAddress('-not-valid', 'mova.co')
-    || marketingSenderAddress('rooted-beauty', 'mova.co') !== 'rooted-beauty@mova.co') {
-    throw new Error('Marketing must use a valid profile address distinct from the system sender');
-  }
   if (marketingEmailConfig(name => name === 'MOVA_EMAIL_POSTAL_ADDRESS' ? undefined : env(name))) {
     throw new Error('Marketing allowed without a mailing address');
   }
@@ -36,12 +32,12 @@ Deno.test('marketing is gated and Resend receives a stylist sender and one-click
   const provider = marketingEmailConfig(env, async (_input, init) => {
     const request = init as { body?: string; headers?: Record<string, string> } | undefined;
     const body = JSON.parse(String(request?.body));
-    if (body.from !== 'Rooted Beauty <rooted-beauty@mova.co>' || body.reply_to !== 'owner@example.invalid') throw new Error('Wrong sender');
+    if (body.from !== 'Rooted Beauty <hello@mova-beauty.co>' || body.reply_to !== 'owner@example.invalid') throw new Error('Wrong sender');
     if (body.headers['List-Unsubscribe'] !== `<${oneClickUrl}>` || body.headers['List-Unsubscribe-Post'] !== 'List-Unsubscribe=One-Click') throw new Error('Missing unsubscribe headers');
     if (new Headers(request?.headers).get('Idempotency-Key') !== 'marketing-email:delivery-test') throw new Error('Missing idempotency');
     return Response.json({ id: 'synthetic-campaign-email' });
-  })?.provider;
-  if (!provider) throw new Error('Valid marketing configuration was rejected');
-  await provider.send({ ...email, from: 'Rooted Beauty <rooted-beauty@mova.co>', to: 'client@example.invalid', replyTo: 'owner@example.invalid',
+  });
+  if (!provider || provider.fromAddress !== 'hello@mova-beauty.co') throw new Error('Valid marketing configuration was rejected');
+  await provider.provider.send({ ...email, from: `Rooted Beauty <${provider.fromAddress}>`, to: 'client@example.invalid', replyTo: 'owner@example.invalid',
     locale: 'en-US', templateId: 'marketing_campaign', idempotencyKey: 'marketing-email:delivery-test' });
 });

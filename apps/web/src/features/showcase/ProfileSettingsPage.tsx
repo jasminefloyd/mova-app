@@ -12,13 +12,13 @@ import { CoverPhotoCredit } from './CoverPhotoCredit';
 
 import { profileSearchCopy, SEARCH_DESCRIPTION_LIMIT, SEARCH_TITLE_LIMIT } from './profile-search';
 
-type Profile = { search_index_enabled?: boolean; search_title?: string; search_description?: string; display_name: string; bio: string; specialties: string[]; handle: string; preferred_locale: 'en-US' | 'es-US'; profile_photo_path: string | null; cover_photo_path: string | null; cover_source?: 'upload' | 'unsplash'; cover_image_url?: string | null; cover_credit_name?: string | null; cover_credit_url?: string | null; cover_unsplash_url?: string | null; contact_phone?: string | null; contact_email?: string | null; website_url?: string | null; social_links?: Partial<Record<SocialKey, string>> | null };
+type Profile = { search_index_enabled?: boolean; search_title?: string; search_description?: string; display_name: string; bio: string; specialties: string[]; handle: string; preferred_locale: 'en-US' | 'es-US'; profile_photo_path: string | null; cover_photo_path: string | null; cover_source?: 'upload' | 'unsplash'; cover_image_url?: string | null; cover_credit_name?: string | null; cover_credit_url?: string | null; cover_unsplash_url?: string | null; contact_phone?: string | null; contact_email?: string | null; reply_to_email?: string | null; website_url?: string | null; social_links?: Partial<Record<SocialKey, string>> | null };
 type CoverCredit = { name: string; url: string; unsplashUrl: string };
 type Looks = { total: number; shown: number; thumbs: string[] };
 type ProfileService = { id: string; name: string; duration_minutes: number; base_price_minor: number; deposit_type: string; deposit_value: number };
 type SocialKey = 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'youtube';
 const SOCIAL_KEYS: SocialKey[] = ['instagram', 'facebook', 'linkedin', 'tiktok', 'youtube'];
-type Draft = { searchIndex: boolean; searchTitle: string; searchDescription: string; name: StylistName; displayName: string; handle: string; bio: string; specialties: string[]; phone: string; email: string; website: string; social: Record<SocialKey, string> };
+type Draft = { searchIndex: boolean; searchTitle: string; searchDescription: string; name: StylistName; replyToEmail: string; displayName: string; handle: string; bio: string; specialties: string[]; phone: string; email: string; website: string; social: Record<SocialKey, string> };
 type ContactDraft = Pick<Draft, 'phone' | 'email' | 'website' | 'social'>;
 type ContactErrorKey = 'phone' | 'email' | 'website' | 'social';
 
@@ -29,6 +29,7 @@ const HANDLE_PATTERN = /^[a-z0-9-]{3,30}$/;
 // Mirrors the checks in mova_update_artist_contact (migration 0089), so the form can explain a problem before saving.
 const PHONE_PATTERN = /^\+?[0-9 ()\-.]{7,20}$/;
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const REPLY_TO_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const HTTPS_PATTERN = /^https:\/\/\S+$/;
 
 export function contactFromProfile(profile: Profile | null): ContactDraft {
@@ -89,6 +90,7 @@ async function signed(client: SupabaseClient, bucket: string, path: string | nul
 export function ProfileSettingsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { summary: planSummary } = usePlan();
   const { client, businessId, loading: identityLoading } = useArtistBusiness();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export function ProfileSettingsPage() {
   const [looks, setLooks] = useState<Looks | null>(null);
   const [services, setServices] = useState<ProfileService[]>([]);
   const [savedName, setSavedName] = useState(emptyStylistName);
-  const [draft, setDraft] = useState<Draft>({ name: emptyStylistName, displayName: '', handle: '', bio: '', specialties: [], searchIndex: false, searchTitle: '', searchDescription: '', ...contactFromProfile(null) });
+  const [draft, setDraft] = useState<Draft>({ name: emptyStylistName, replyToEmail: '', displayName: '', handle: '', bio: '', specialties: [], searchIndex: false, searchTitle: '', searchDescription: '', ...contactFromProfile(null) });
   const [photo, setPhoto] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export function ProfileSettingsPage() {
     if (!client || !businessId) return;
     setLoadError(false);
     const [{ data, error }, items, serviceResult, name] = await Promise.all([
-      client.from('mova_artist_profiles').select('display_name,bio,specialties,handle,preferred_locale,profile_photo_path,cover_photo_path,cover_source,cover_image_url,cover_credit_name,cover_credit_url,cover_unsplash_url,contact_phone,contact_email,website_url,social_links,search_index_enabled,search_title,search_description').eq('artist_business_id', businessId).maybeSingle(),
+      client.from('mova_artist_profiles').select('display_name,bio,specialties,handle,preferred_locale,profile_photo_path,cover_photo_path,cover_source,cover_image_url,cover_credit_name,cover_credit_url,cover_unsplash_url,contact_phone,contact_email,reply_to_email,website_url,social_links,search_index_enabled,search_title,search_description').eq('artist_business_id', businessId).maybeSingle(),
       client.from('mova_portfolio_items').select('media_path,is_published,sort_order').eq('artist_business_id', businessId).order('sort_order'),
       client.from('mova_services').select('id,name,duration_minutes,base_price_minor,deposit_type,deposit_value').eq('artist_business_id', businessId).eq('status', 'active').order('created_at'),
       client.auth.getSession().then(({ data: { session } }) => session ? loadStylistName(client, session.user) : null).catch(() => null),
@@ -122,7 +124,7 @@ export function ProfileSettingsPage() {
     const value = data as Profile;
     setProfile(value);
     setSavedName(name);
-    setDraft({ name, displayName: value.display_name, handle: value.handle, bio: value.bio ?? '', specialties: value.specialties ?? [], searchIndex: value.search_index_enabled ?? false, searchTitle: value.search_title ?? '', searchDescription: value.search_description ?? '', ...contactFromProfile(value) });
+    setDraft({ name, replyToEmail: value.reply_to_email ?? '', displayName: value.display_name, handle: value.handle, bio: value.bio ?? '', specialties: value.specialties ?? [], searchIndex: value.search_index_enabled ?? false, searchTitle: value.search_title ?? '', searchDescription: value.search_description ?? '', ...contactFromProfile(value) });
     const rows = (items.data ?? []) as { media_path: string; is_published: boolean }[];
     setServices((serviceResult.data ?? []) as ProfileService[]);
     const [photoSigned, coverSigned, ...thumbs] = await Promise.all([
@@ -145,13 +147,16 @@ export function ProfileSettingsPage() {
   const options = specialtyOptions(profile?.specialties ?? [], presets);
   const full = draft.specialties.length >= SPECIALTY_LIMIT;
   const contactChanged = JSON.stringify(contactDraft(draft)) !== JSON.stringify(contactFromProfile(profile));
+  const replyTo = draft.replyToEmail.trim().toLowerCase();
+  const replyToChanged = replyTo !== (profile?.reply_to_email ?? '');
+  const replyToValid = !replyTo || (replyTo.length <= 320 && REPLY_TO_PATTERN.test(replyTo));
   const searchChanged = draft.searchIndex !== (profile?.search_index_enabled ?? false)
     || draft.searchTitle.trim() !== (profile?.search_title ?? '') || draft.searchDescription.trim() !== (profile?.search_description ?? '');
   const suggestedSearch = profileSearchCopy({ display_name: draft.displayName, specialties: draft.specialties, bio: draft.bio });
   const demoProfile = businessId === 'e2500000-0000-4000-8000-000000000001';
-  const dirty = Boolean(profile) && (searchChanged || photo !== null || cover !== null || draft.displayName !== profile?.display_name || draft.handle !== profile?.handle
+  const dirty = Boolean(profile) && (replyToChanged || searchChanged || photo !== null || cover !== null || draft.displayName !== profile?.display_name || draft.handle !== profile?.handle
     || draft.bio !== (profile?.bio ?? '') || !sameList(draft.specialties, profile?.specialties ?? []) || contactChanged || draft.name.firstName.trim() !== savedName.firstName || draft.name.lastName.trim() !== savedName.lastName);
-  const valid = Boolean(draft.name.firstName.trim() && draft.name.lastName.trim()) && draft.displayName.trim().length > 0 && HANDLE_PATTERN.test(draft.handle) && draft.specialties.length >= 1 && draft.bio.length <= BIO_LIMIT && contactProblem(contactDraft(draft)) === null;
+  const valid = replyToValid && Boolean(draft.name.firstName.trim() && draft.name.lastName.trim()) && draft.displayName.trim().length > 0 && HANDLE_PATTERN.test(draft.handle) && draft.specialties.length >= 1 && draft.bio.length <= BIO_LIMIT && contactProblem(contactDraft(draft)) === null;
 
   const edit = (patch: Partial<Draft>) => { setSaved(false); setDraft((old) => ({ ...old, ...patch })); };
   const toggleSpecialty = (item: string) => {
@@ -183,7 +188,9 @@ export function ProfileSettingsPage() {
         p_specialties: draft.specialties, p_bio: draft.bio, p_preferred_locale: profile.preferred_locale,
         ...stylistNamePayload(draft.name),
         ...(searchChanged ? { p_search: { enabled: draft.searchIndex, title: draft.searchTitle.trim(), description: draft.searchDescription.trim() } } : {}),
-        p_contact: { phone: draft.phone.trim(), email: draft.email.trim(), website: draft.website.trim(), social },
+        p_contact: { phone: draft.phone.trim(), email: draft.email.trim(), website: draft.website.trim(), social,
+          ...(replyToChanged ? { reply_to_email: replyTo } : {}),
+        },
       });
       if (error) {
         const handleKey = handleErrorKey(error.message);
@@ -211,7 +218,6 @@ export function ProfileSettingsPage() {
   if (!client || !businessId) return <main className="mova-page"><ErrorState title={t('settings.identityError')} retryLabel={t('settings.retry')} onRetry={() => void load()} /></main>;
   const accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
   const coverImage = coverPreview ?? coverUrl;
-  const { summary: planSummary } = usePlan();
   const coverLocked = isLocked(planSummary, 'custom_cover');
   const handleLocked = isLocked(planSummary, 'custom_handle');
   const avatar = photoPreview ?? photoUrl;
@@ -262,6 +268,11 @@ export function ProfileSettingsPage() {
           error={contactError === 'social' && draft.social[key].trim() && !/^https:\/\/\S+$/.test(draft.social[key].trim()) ? t('settings.contactErrors.social') : ''}
           onChange={(event) => { setContactError(null); edit({ social: { ...draft.social, [key]: event.currentTarget.value } }); }} />)}
       </fieldset>
+
+      <TextField label={t('settings.profileReplyTo')} type="email" inputMode="email" autoCapitalize="none" maxLength={320}
+        value={draft.replyToEmail} hint={t('settings.profileReplyToHint')}
+        error={replyToValid ? '' : t('notificationSettings.replyToInvalid')}
+        onChange={(event) => edit({ replyToEmail: event.currentTarget.value })} />
 
       <fieldset className="mova-specialty-fieldset">
         <legend>{t('onboarding.specialties')} <span>· {t('settings.specialtyCount', { count: draft.specialties.length, limit: SPECIALTY_LIMIT })}</span></legend>

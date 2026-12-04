@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(16);
 
 insert into auth.users(id, email, email_confirmed_at, raw_user_meta_data) values
   ('ad370000-0000-4000-8000-000000000001', 'name-admin@example.invalid', now(), '{}'),
@@ -25,6 +25,24 @@ select throws_ok($$select public.mova_update_artist_profile_with_names(
   '22023', 'CONTACT_EMAIL_INVALID', 'Invalid public contact details roll back the edit');
 select is((select display_name from public.mova_artist_profiles), 'Example Studio', 'Private names and failed changes never replace the public name');
 select is((select first_name || ' ' || last_name from public.mova_account_names), 'Zoë Díaz', 'A failed edit leaves both saved names unchanged');
+select lives_ok($$select public.mova_update_artist_profile_with_names(
+  (select artist_business_id from public.mova_artist_memberships limit 1),
+  'Example Studio', 'example-studio-name-test', '{Braids}', '', 'en-US', 'Zoë', 'Díaz',
+  '{"phone":"2125550100","email":"studio@example.invalid","social":{},"reply_to_email":" Bookings@Example.invalid "}')$$,
+  'Profile saves the private Reply-To address');
+select results_eq($$select contact_email, reply_to_email from public.mova_artist_profiles$$,
+  $$values ('studio@example.invalid'::text, 'bookings@example.invalid'::text)$$, 'Public email and Reply-To are separate');
+select throws_ok($$select public.mova_update_artist_profile_with_names(
+  (select artist_business_id from public.mova_artist_memberships limit 1),
+  'Invalid change', 'example-studio-name-test', '{Braids}', '', 'en-US', 'Zoë', 'Díaz',
+  '{"phone":"2125550100","email":"studio@example.invalid","social":{},"reply_to_email":"invalid"}')$$,
+  '22023', 'INVALID_EMAIL', 'An invalid Reply-To rolls back the save');
+select is((select display_name from public.mova_artist_profiles), 'Example Studio', 'Failed Reply-To validation preserves other fields');
+select lives_ok($$select public.mova_update_artist_profile_with_names(
+  (select artist_business_id from public.mova_artist_memberships limit 1),
+  'Example Studio', 'example-studio-name-test', '{Braids}', '', 'en-US', 'Zoë', 'Díaz',
+  '{"phone":"2125550100","email":"studio@example.invalid","social":{},"reply_to_email":""}')$$,
+  'Clearing Reply-To restores the existing sign-up email fallback');
 reset role;
 
 -- Add a published no-bookings fixture to the report without invoking send jobs.

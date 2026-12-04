@@ -13,7 +13,7 @@ async function mockMarketing(page: Page, options: { campaigns?: unknown[]; free?
     actions.push(body);
     let data: unknown = {};
     if (body.action === 'status') data = { campaigns: options.campaigns ?? [], channels: options.free ? Object.fromEntries(Object.keys(enabledChannels).map((key) => [key, { plan: false, platform: false, ready: false }])) : options.emailReady ? { ...enabledChannels, email: { plan: true, platform: true, ready: true } } : enabledChannels,
-      delivery_enabled: Boolean(options.emailReady), email_sender: options.emailReady ? { address: 'rooted-beauty@mova.co' } : null };
+      delivery_enabled: Boolean(options.emailReady), email_sender: options.emailReady ? { address: 'hello@mova-beauty.co' } : null };
     if (body.action === 'preview') {
       const eligible = body.segment === 'lapsed_60' ? 5 : body.segment === 'due_rebook' ? 2 : body.segment === 'booked_service' ? 4 : 12;
       data = { channel: body.channel, segment: body.segment, eligible, considered: 15, ready: false, reason: 'CHANNEL_ROLLOUT_DISABLED', sample_clients: body.include_sample ? [{ id: 'client-1', display_name: 'Simone A.', last_visit_at: '2026-10-01T12:00:00Z' }] : [] };

@@ -141,8 +141,10 @@ Verify the first beta payments and any refunds against Stripe and Mova’s ledge
 
 ## Stylist marketing email
 
-Set `MOVA_MARKETING_EMAIL_FROM_DOMAIN` to the marketing domain after verifying it in Resend. The From address uses the stylist’s published profile handle, for example `rooted-beauty@mova.co`. The display name comes from their profile. Replies use the stylist’s configured Reply-To when available. System mail uses the independently configured system sender.
+Set `MOVA_MARKETING_EMAIL_FROM_DOMAIN` to the marketing domain after verifying it in Resend. Stylist campaigns share `hello@mova-beauty.co` when the domain is set to `mova-beauty.co`. The display name comes from the stylist’s profile. Set the Reply-To address in Edit profile. Direct replies use that address, or the stylist’s sign-up email when the field is blank. System mail uses the independently configured system sender.
 
 Supply `MOVA_EMAIL_POSTAL_ADDRESS` for the campaign footer and a dedicated, randomly generated `MOVA_MARKETING_UNSUBSCRIBE_SECRET` of at least 32 characters. Set `MOVA_MARKETING_EMAIL_RESEND_API_KEY` if the existing `RESEND_API_KEY` lacks permission to send from the marketing domain. Confirm the Resend delivery webhook is signed with the configured `RESEND_WEBHOOK_SECRET`.
 
 Migration 0149 adds the campaign delivery queue. Deploy `marketing-campaign`, `job-worker`, and `email-unsubscribe` before deploying the web app. Set `MOVA_MARKETING_LIVE_EMAIL=true` when the sender and footer are ready and delivery is approved. Both the campaign and worker check the marketing email platform switch. Campaigns may queue up to 500 recipients. Break larger audiences into smaller segments before queueing.
+
+For the profile Reply-To update, apply migration 0150 before deploying the web app. Redeploy `marketing-campaign` and `job-worker` for the shared From address. Direct replies delivered to an external Reply-To mailbox are handled by that email provider.
