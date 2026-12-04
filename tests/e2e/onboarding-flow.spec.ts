@@ -20,7 +20,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
 
   let claimed = false;
   let privateName: { first_name: string; last_name: string } | null = null;
-  let profile = { display_name: '', handle: '', bio: '', specialties: [] as string[], preferred_locale: 'en-US', search_index_enabled: true };
+  let profile = { display_name: '', handle: '', bio: '', specialties: [] as string[], preferred_locale: 'en-US', search_index_enabled: false };
   let progress = { current_step: 'profile', completed_steps: [] as string[], form_data: {} as Record<string, unknown> };
   const services: Array<Record<string, unknown>> = [];
   const locations: Array<Record<string, unknown>> = [];
@@ -44,7 +44,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
       const { p_first_name, p_last_name } = route.request().postDataJSON();
       privateName = { first_name: p_first_name, last_name: p_last_name };
       claimed = true;
-      profile = { display_name: 'Rooted Beauty Test', handle: 'rooted-beauty-qa', bio: 'Healthy hair and protective styles.', specialties: ['Silk press'], preferred_locale: 'en-US', search_index_enabled: true };
+      profile = { display_name: 'Rooted Beauty Test', handle: 'rooted-beauty-qa', bio: 'Healthy hair and protective styles.', specialties: ['Silk press'], preferred_locale: 'en-US', search_index_enabled: false };
       progress = { ...progress, current_step: 'photo', form_data: { ...profile } };
       writes.push({ name: table, body: route.request().postDataJSON() });
       return json([{ artist_business_id: businessId, handle: profile.handle }]);
@@ -167,6 +167,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
   await expect(page).toHaveURL(/\/onboarding\/welcome$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Mova, Ari' })).toBeVisible({ timeout: 8000 });
   await expect(page.getByRole('link', { name: 'mova-beauty.co/a/rooted-beauty-qa' })).toBeVisible();
+  expect(writes.find(({ name }) => name === 'mova_publish_artist_profile')?.body).toMatchObject({ p_search_index_enabled: false });
   expect(writes.map(({ name }) => name)).toEqual(expect.arrayContaining(['mova_claim_artist_profile_with_names', 'location-save', 'mova_services', 'payment-settings', 'mova_publish_artist_profile']));
   await page.getByRole('button', { name: 'Go to Settings' }).click();
   await expect(page).toHaveURL(/\/BID-1\/settings\/?$/);

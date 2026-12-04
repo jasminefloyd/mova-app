@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from 'react-router';
+import { guideCanonical } from '../features/website/guides/guide-format';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const base = ((typeof process !== 'undefined' && process.env.PUBLIC_BASE_URL) || 'https://mova-beauty.co').replace(/\/$/, '');
@@ -12,9 +13,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   if (!response.ok) return new Response('Sitemap temporarily unavailable', { status: 503 });
   const rows = await response.json() as { handle: string; updated_at: string }[];
-  const guidesResponse = await fetch(`${supabaseUrl}/rest/v1/mova_blog_posts?select=slug,published_at&status=eq.published&published_at=lte.${encodeURIComponent(new Date().toISOString())}&order=published_at.desc&limit=1000`, { headers, signal: request.signal });
+  const guidesResponse = await fetch(`${supabaseUrl}/rest/v1/mova_blog_posts?select=slug,published_at,canonical_url&status=eq.published&noindex=eq.false&published_at=lte.${encodeURIComponent(new Date().toISOString())}&order=published_at.desc&limit=1000`, { headers, signal: request.signal });
   if (!guidesResponse.ok) return new Response('Sitemap temporarily unavailable', { status: 503 });
-  const guides = await guidesResponse.json() as { slug: string; published_at: string }[];
+  const guides = await guidesResponse.json() as { slug: string; published_at: string; canonical_url: string | null }[];
   const esc = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!);
   const staticPaths = ['/', '/features', '/pricing', '/calculator', '/guides'];
   const staticUrls = staticPaths.map((path) => `<url><loc>${esc(`${base}${path}`)}</loc></url>`);
@@ -22,7 +23,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const loc = `${base}/a/${encodeURIComponent(handle)}`;
     return `<url><loc>${esc(loc)}</loc><lastmod>${new Date(updated_at).toISOString()}</lastmod></url>`;
   });
-  const guideUrls = guides.map(({ slug, published_at }) => `<url><loc>${esc(`${base}/guides/${encodeURIComponent(slug)}`)}</loc><lastmod>${new Date(published_at).toISOString()}</lastmod></url>`);
+  const guideUrls = guides.filter(({ slug, canonical_url }) =>
+    guideCanonical(base, slug, canonical_url) === guideCanonical(base, slug)
+  ).map(({ slug, published_at }) => `<url><loc>${esc(guideCanonical(base, slug))}</loc><lastmod>${new Date(published_at).toISOString()}</lastmod></url>`);
   const urls = [...staticUrls, ...profileUrls, ...guideUrls].join('');
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`, {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },

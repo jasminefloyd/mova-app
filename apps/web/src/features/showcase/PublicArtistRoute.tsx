@@ -3,6 +3,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { PUBLIC_PROFILE_LOCALE as locale } from '../../app/locale';
 import { PublicArtistPage } from './PublicArtistPage';
 import type { PublicArtist } from './PublicArtistPage';
+import { profileSearchCopy } from './profile-search';
 import { artistSchema } from './artist-schema';
 import { JsonLd } from '../website/parts';
 
@@ -19,18 +20,23 @@ export async function loader({ params }: LoaderFunctionArgs) {
   if (!response.ok) throw new Response('Artist not found', { status: response.status });
   const envelope = await response.json() as { data?: PublicArtist };
   if (!envelope.data) throw new Response('Artist not found', { status: 404 });
-  return { artist: envelope.data, publicBaseUrl };
+  const artist = envelope.data;
+  const locations = artist.locations.map(({ address, ...location }) => ({
+    ...location,
+    ...(address ? { address: { city: address.city ?? null, state: address.state ?? null } } : {}),
+  }));
+  return { artist: { ...artist, locations }, publicBaseUrl };
 }
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   if (!data?.artist) return [{ title: 'Mova Beauty Stylist Page' }];
   const artist = data.artist;
-  const description = artist.profile.bio || artist.profile.specialties.join(', ');
+  const { title, description } = profileSearchCopy(artist.profile);
   const canonical = `${data.publicBaseUrl}/a/${encodeURIComponent(artist.profile.handle)}`;
   return [
-    { title: `Mova Beauty | ${artist.profile.display_name}` },
+    { title },
     { name: 'description', content: description },
-    { property: 'og:title', content: `Mova Beauty | ${artist.profile.display_name}` },
+    { property: 'og:title', content: title },
     { property: 'og:description', content: description },
     { property: 'og:url', content: canonical },
     { property: 'og:type', content: 'profile' },

@@ -6,6 +6,8 @@ import { clientProfilesEnabled, publicEnv, walletClientCardEnabled } from '../..
 import { createMovaSupabaseClient } from '../../lib/supabase';
 import { QrCode } from '../identity/QrCode';
 
+export const meta = () => [{ name: 'robots', content: 'noindex,follow' }];
+
 type Slot = { starts_at: string; ends_at: string; local_date: string; local_time: string; utc_offset: string; booking_mode: string };
 type Booking = {
   id: string; status: string; starts_at: string; ends_at: string; service_id: string; service_ids?: string[]; service_name_snapshot: string; service_names?: string[];

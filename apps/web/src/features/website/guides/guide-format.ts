@@ -14,3 +14,8 @@ export function absoluteUrl(value: string, base: string): string {
 export function headingId(text: string): string {
   return text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
 }
+
+export function guideCanonical(base: string, slug: string, override?: string | null): string {
+  const url = `${base}/guides/${encodeURIComponent(slug)}`;
+  return override ? absoluteUrl(override, base) : url;
+}

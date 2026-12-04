@@ -45,7 +45,7 @@ export function OnboardingFlow() {
   const [photoPreview, setPhotoPreview] = useState('');
   const [photoZoom, setPhotoZoom] = useState(1);
   const [services, setServices] = useState<ServiceRow[]>([]);
-  const [searchIndexEnabled, setSearchIndexEnabled] = useState(true);
+  const [searchIndexEnabled, setSearchIndexEnabled] = useState(false);
   const [locations, setLocations] = useState<LocationSummary[]>([]);
   const [addingLocation, setAddingLocation] = useState(false);
   const [addingService, setAddingService] = useState(false);
@@ -419,6 +419,8 @@ export function OnboardingFlow() {
       {step === 'payments' && <section className="mova-form-stack mova-onboarding-setup" aria-labelledby="onboarding-payments-h">
         <h1 id="onboarding-payments-h">{t('onboarding.paymentsTitle')}</h1>
         <p>{t('onboarding.paymentsDescription')}</p>
+        <label className="mova-field"><span><input type="checkbox" checked={searchIndexEnabled} onChange={(event) => setSearchIndexEnabled(event.currentTarget.checked)} /> {t('settings.searchVisibility.allow')}</span>
+          <span className="mova-field__hint">{t('settings.searchVisibility.hint')}</span></label>
         <PaymentSettingsPage embedded={{ continueLabel: t('onboarding.finishSetup'), onContinue: finishSetup, onEditLocations: () => { setAddingLocation(false); setStep('location'); } }} />
         {error && <p role="alert">{error}</p>}
       </section>}

@@ -760,3 +760,13 @@ Added optional hCaptcha for Auth code requests across stylist signup, stylist an
 System Logs now loads 30 rows per page. Previous and Next use a cursor with the timestamp and log ID, and changing a filter returns to page 1. CSV export still reads up to 1,000 matching rows across pages. Copy results still reads up to 200.
 
 The build, type checks, lint, 23 Deno tests, 1,609 pgTAP assertions and the targeted Chromium regression passed locally. The database tests cover duplicate timestamps and an exact final page. Chromium verified three pages, filter reset, and CSV contents using mocked admin data. Applied and verified production migrations 0140 (Ads reporting from main) and 0141 (log pagination). Verified the pagination RPC signature and Admin guard in production. Both migrations update database RPCs.
+
+## 2026-12-03 Search visibility and Discovery
+
+Added stylist search controls under Edit profile → Advanced. Mova generates a title and description from the profile, and stylists can preview and override both. Existing indexing choices are preserved, new stylists opt in, and Rooted Beauty stays out of search. Migration 0142 enables indexing for the approved live hair-pricing guide. The sitemap filters out draft, noindex and alternate-canonical guides. Public stylist addresses are limited to city and state in the Edge response, rendered HTML and structured data. Public booking and booking management carry noindex metadata, and arbitrary root paths return HTTP 404.
+
+Discovery now reports known organic and AI referrals by landing page and verified signup. A separate table shows profile visits, bookings created and appointments completed for the selected visit window. Booking attribution uses the same tab, stylist and 30-minute visit window. Historical profile visits predate attribution.
+
+Local typecheck, lint, 519 web tests, four static tests, 23 Deno tests, 1,622 database assertions and 12 targeted Chromium tests passed. The firewall review covered 24 hours of the production country rule and returned no events with a source IP, so access for the three verified crawlers remains unconfirmed. Release pending. Apply 0142 and 0143 in order, redeploy public-artist, reports-track and booking-create, then deploy the web app.
+
+The owner approved the production rollout. Applied and recorded 0142 and 0143 individually. Verified the guide is published and indexable, the sitemap RPC excludes Rooted Beauty, and the Discovery RPC and attribution table have the expected permissions. Deployed public-artist v41, reports-track v24 and booking-create v30 with their existing JWT settings. The web release ships from GitHub main.

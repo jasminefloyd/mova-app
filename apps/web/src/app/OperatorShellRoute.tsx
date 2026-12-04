@@ -9,9 +9,14 @@ import { operatorUrl } from './operator-url';
 import { ArtistShell } from './ArtistShell';
 import { displayId, parseDisplayId } from '../lib/display-ids';
 
+const isLegacyBusinessId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const host = url.hostname;
+  if (!parseDisplayId('BID', params.businessId ?? '') && !isLegacyBusinessId(params.businessId ?? '')) {
+    throw new Response('Not found', { status: 404 });
+  }
   if (host !== 'ops.mova-beauty.co' && host !== 'mova-beauty.co' && host !== 'localhost' && host !== '127.0.0.1' && !host.endsWith('.vercel.app')) throw new Response('Not found', { status: 404 });
   const [, , section, feature] = url.pathname.split('/');
   if (section === 'growth' && (
@@ -34,7 +39,7 @@ export default function OperatorShellRoute() {
     void (async () => {
       if (!supabase || !businessId) { if (active) setState('denied'); return; }
       const publicNumber = parseDisplayId('BID', businessId);
-      const isLegacyUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessId);
+      const isLegacyUuid = isLegacyBusinessId(businessId);
       if (!publicNumber && !isLegacyUuid) { if (active) setState('denied'); return; }
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {

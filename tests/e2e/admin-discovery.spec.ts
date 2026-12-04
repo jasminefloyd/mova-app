@@ -17,6 +17,7 @@ test('Overview reports corrected rates, activation, subscriptions, and Discovery
   await mockAdminApi(page, {
     isAdmin: true, signedIn: true,
     rpc: {
+      mova_admin_search_discovery: () => ({ search: [], profiles: [] }),
       mova_admin_overview_for_period: body => {
         overviewPeriods.push(body);
         return { current, prior: current, weekly_active: [], top_stylists: [stylist], needs_nudge: { quiet: 0, items: [] }, language: { en_us: 0, es_us: 0 } };
@@ -112,6 +113,10 @@ test('changing the Discovery range replaces every section with data for that ran
   ] as const).map(([kind, label]) => ({ kind, label, sessions: 12, visitors: 8, signups: 3, converted: 3 }));
 
   await mockAdminApi(page, { isAdmin: true, signedIn: true, rpc: {
+    mova_admin_search_discovery: body => body.p_period === '24h' ? { search: [], profiles: [] } : {
+      search: [{ kind: 'ai', landing: '/guides/mova-test', referrer: 'chatgpt.com', sessions: 10, signups: 2, converted: 2 }],
+      profiles: [{ handle: 'test-stylist', visits: 8, bookings: 3, completed: 2, converted: 2 }],
+    },
     mova_admin_website_traffic: body => {
       const period = (body as { p_period: string }).p_period;
       const short = period === '24h';
@@ -141,6 +146,8 @@ test('changing the Discovery range replaces every section with data for that ran
   await expect(kpi('Page views')).toHaveText('17');
   await expect(kpi('Signup conversion')).toHaveText('25.0%');
   await expect(kpi('Calculator uses')).toHaveText('9');
+  await expect(page.getByRole('row').filter({ hasText: 'chatgpt.com' })).toContainText('20.0%');
+  await expect(page.getByRole('row').filter({ hasText: '/a/test-stylist' })).toContainText('25.0%');
 
   await page.getByRole('button', { name: '7 days', exact: true }).click();
   await expect(page.getByText(/^Selected range/)).toContainText('Nov 17');
@@ -161,6 +168,8 @@ test('changing the Discovery range replaces every section with data for that ran
   await expect(page.getByText('No traffic recorded in this view.')).toHaveCount(7);
   await expect(page.getByText('No locations recorded in this period.')).toBeVisible();
   await expect(page.getByText('No page views recorded in this period.')).toBeVisible();
+  await expect(page.getByText('No organic search or recognizable AI referral traffic in this range.')).toBeVisible();
+  await expect(page.getByText('No attributable stylist profile visits in this range.', { exact: false })).toBeVisible();
   await expect(page.getByText('Some older calculator activity', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: '28 days' }).click();

@@ -16,6 +16,7 @@ Deno.serve(withSystemRequestLogging('reports-track', async (request) => {
     p_event_type: body.event,
     p_source: body.source,
     p_event_key: body.event_key,
+    p_attribution_ready: body.attribution_ready === true,
   });
   if (error) return respond({ code: 'TRACK_EVENT_FAILED' }, 500);
   return respond({ recorded: data === true });

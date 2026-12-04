@@ -29,7 +29,9 @@ Deno.serve(withSystemRequestLogging('booking-create', async (request) => {
     if(business?.status!=='active')return respond({code:'ARTIST_NOT_AVAILABLE'},404);
     if(!await accountAvailable(db,location.artist_business_id))return respond({code:'ARTIST_NOT_AVAILABLE'},404);
     const mode = await stripeBookingMode(db, location.artist_business_id);
-    const {data,error}=await db.rpc('mova_stripe_booking_create', {p_location_id:body.location_id,p_service_ids:serviceIds,p_starts_at:body.starts_at,p_client_name:body.client_name,p_client_email:body.client_email??null,p_client_phone:body.client_phone??null,p_client_locale:body.client_locale,p_idempotency_key:idempotencyKey,p_manage_token_hash:await tokenHash(manageToken),p_alternate_starts_at:body.alternate_starts_at??null,p_client_note:body.client_note??null,p_portfolio_item_id:body.portfolio_item_id??null,p_consent_choices:consentChoices,p_livemode:mode ? mode === 'live' : null});
+    const visit = typeof body.profile_visit_key==='string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.profile_visit_key)
+      ? body.profile_visit_key : undefined;
+    const {data,error}=await db.rpc('mova_stripe_booking_create', {p_location_id:body.location_id,p_service_ids:serviceIds,p_starts_at:body.starts_at,p_client_name:body.client_name,p_client_email:body.client_email??null,p_client_phone:body.client_phone??null,p_client_locale:body.client_locale,p_idempotency_key:idempotencyKey,p_manage_token_hash:await tokenHash(manageToken),p_alternate_starts_at:body.alternate_starts_at??null,p_client_note:body.client_note??null,p_portfolio_item_id:body.portfolio_item_id??null,p_consent_choices:consentChoices,p_livemode:mode ? mode === 'live' : null,...(visit ? {p_profile_visit_key:visit} : {})});
     if(error) return respond({code:error.message||'BOOKING_CREATE_FAILED'},error.code==='23505'?409:422);
     const origin=(Deno.env.get('PUBLIC_BASE_URL')??'https://mova-beauty.co').replace(/\/$/,'');
     return respond({...data,manage_url:`${origin}/b/${encodeURIComponent(manageToken)}`},data.replayed?200:201);

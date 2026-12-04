@@ -1,5 +1,16 @@
 {
   "settings": {
+    "searchVisibility": {
+      "advanced": "Advanced",
+      "title": "Search visibility",
+      "allow": "Allow search engines to show my profile",
+      "hint": "People with your link can still open your published profile when search visibility is off.",
+      "demo": "Demo profiles are kept out of search.",
+      "searchTitle": "Search title (optional)",
+      "description": "Search description (optional)",
+      "preview": "Search preview",
+      "reset": "Reset to suggested"
+    },
     "loading": "Loading your settings…",
     "identityError": "Sign in to manage your settings.",
     "retry": "Try again",

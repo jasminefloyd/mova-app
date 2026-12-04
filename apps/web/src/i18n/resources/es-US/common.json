@@ -1,5 +1,16 @@
 {
   "settings": {
+    "searchVisibility": {
+      "advanced": "Opciones avanzadas",
+      "title": "Visibilidad en buscadores",
+      "allow": "Permitir que los buscadores muestren mi perfil",
+      "hint": "Las personas con tu enlace aún pueden abrir tu perfil publicado cuando la visibilidad está desactivada.",
+      "demo": "Los perfiles de demostración no aparecen en buscadores.",
+      "searchTitle": "Título para buscadores (opcional)",
+      "description": "Descripción para buscadores (opcional)",
+      "preview": "Vista previa para buscadores",
+      "reset": "Restaurar sugerencias"
+    },
     "loading": "Cargando tu configuración…",
     "identityError": "Inicia sesión para administrar tu configuración.",
     "retry": "Intentar de nuevo",

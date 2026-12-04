@@ -3,7 +3,7 @@ import { isRouteErrorResponse, Link, useLoaderData, useRouteError } from 'react-
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { ButtonLink, JsonLd, useSiteShell } from '../parts';
 import { articleLd, breadcrumbLd, socialMeta } from '../seo';
-import { absoluteUrl, formatGuideDate } from './guide-format';
+import { absoluteUrl, guideCanonical, formatGuideDate } from './guide-format';
 import { fetchGuide, GuidesRequestError } from './guides-api';
 import { GuideBlocks, faqLd } from './GuideBlocks';
 
@@ -26,7 +26,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const { post, publicBaseUrl } = data;
   // The server already applies these fallbacks; repeating them keeps the tags right if a field arrives empty.
   const seo = { ...post.seo, meta_title: post.seo.meta_title || post.title, meta_description: post.seo.meta_description || post.summary };
-  const canonical = seo.canonical_url ? absoluteUrl(seo.canonical_url, publicBaseUrl) : `${publicBaseUrl}/guides/${encodeURIComponent(post.slug)}`;
+  const canonical = guideCanonical(publicBaseUrl, post.slug, seo.canonical_url);
   const image = seo.og_image_url ?? post.cover?.url ?? null;
   return [
     ...socialMeta({
@@ -50,7 +50,7 @@ export default function GuideArticlePage() {
   const { post, related, publicBaseUrl } = useLoaderData<typeof loader>();
   const shell = useSiteShell();
   const locale = i18n.language === 'es-US' ? 'es-US' : 'en-US';
-  const canonical = post.seo.canonical_url ? absoluteUrl(post.seo.canonical_url, publicBaseUrl) : `${publicBaseUrl}/guides/${encodeURIComponent(post.slug)}`;
+  const canonical = guideCanonical(publicBaseUrl, post.slug, post.seo.canonical_url);
   const date = formatGuideDate(post.published_at, locale);
 
   return <article>

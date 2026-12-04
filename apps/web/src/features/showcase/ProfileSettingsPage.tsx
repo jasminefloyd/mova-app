@@ -10,13 +10,15 @@ import { usePlan } from '../billing/PlanProvider';
 import { isLocked } from '../billing/plan-api';
 import { CoverPhotoCredit } from './CoverPhotoCredit';
 
-type Profile = { display_name: string; bio: string; specialties: string[]; handle: string; preferred_locale: 'en-US' | 'es-US'; profile_photo_path: string | null; cover_photo_path: string | null; cover_source?: 'upload' | 'unsplash'; cover_image_url?: string | null; cover_credit_name?: string | null; cover_credit_url?: string | null; cover_unsplash_url?: string | null; contact_phone?: string | null; contact_email?: string | null; website_url?: string | null; social_links?: Partial<Record<SocialKey, string>> | null };
+import { profileSearchCopy, SEARCH_DESCRIPTION_LIMIT, SEARCH_TITLE_LIMIT } from './profile-search';
+
+type Profile = { search_index_enabled?: boolean; search_title?: string; search_description?: string; display_name: string; bio: string; specialties: string[]; handle: string; preferred_locale: 'en-US' | 'es-US'; profile_photo_path: string | null; cover_photo_path: string | null; cover_source?: 'upload' | 'unsplash'; cover_image_url?: string | null; cover_credit_name?: string | null; cover_credit_url?: string | null; cover_unsplash_url?: string | null; contact_phone?: string | null; contact_email?: string | null; website_url?: string | null; social_links?: Partial<Record<SocialKey, string>> | null };
 type CoverCredit = { name: string; url: string; unsplashUrl: string };
 type Looks = { total: number; shown: number; thumbs: string[] };
 type ProfileService = { id: string; name: string; duration_minutes: number; base_price_minor: number; deposit_type: string; deposit_value: number };
 type SocialKey = 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'youtube';
 const SOCIAL_KEYS: SocialKey[] = ['instagram', 'facebook', 'linkedin', 'tiktok', 'youtube'];
-type Draft = { name: StylistName; displayName: string; handle: string; bio: string; specialties: string[]; phone: string; email: string; website: string; social: Record<SocialKey, string> };
+type Draft = { searchIndex: boolean; searchTitle: string; searchDescription: string; name: StylistName; displayName: string; handle: string; bio: string; specialties: string[]; phone: string; email: string; website: string; social: Record<SocialKey, string> };
 type ContactDraft = Pick<Draft, 'phone' | 'email' | 'website' | 'social'>;
 type ContactErrorKey = 'phone' | 'email' | 'website' | 'social';
 
@@ -95,7 +97,7 @@ export function ProfileSettingsPage() {
   const [looks, setLooks] = useState<Looks | null>(null);
   const [services, setServices] = useState<ProfileService[]>([]);
   const [savedName, setSavedName] = useState(emptyStylistName);
-  const [draft, setDraft] = useState<Draft>({ name: emptyStylistName, displayName: '', handle: '', bio: '', specialties: [], ...contactFromProfile(null) });
+  const [draft, setDraft] = useState<Draft>({ name: emptyStylistName, displayName: '', handle: '', bio: '', specialties: [], searchIndex: false, searchTitle: '', searchDescription: '', ...contactFromProfile(null) });
   const [photo, setPhoto] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function ProfileSettingsPage() {
     if (!client || !businessId) return;
     setLoadError(false);
     const [{ data, error }, items, serviceResult, name] = await Promise.all([
-      client.from('mova_artist_profiles').select('display_name,bio,specialties,handle,preferred_locale,profile_photo_path,cover_photo_path,cover_source,cover_image_url,cover_credit_name,cover_credit_url,cover_unsplash_url,contact_phone,contact_email,website_url,social_links').eq('artist_business_id', businessId).maybeSingle(),
+      client.from('mova_artist_profiles').select('display_name,bio,specialties,handle,preferred_locale,profile_photo_path,cover_photo_path,cover_source,cover_image_url,cover_credit_name,cover_credit_url,cover_unsplash_url,contact_phone,contact_email,website_url,social_links,search_index_enabled,search_title,search_description').eq('artist_business_id', businessId).maybeSingle(),
       client.from('mova_portfolio_items').select('media_path,is_published,sort_order').eq('artist_business_id', businessId).order('sort_order'),
       client.from('mova_services').select('id,name,duration_minutes,base_price_minor,deposit_type,deposit_value').eq('artist_business_id', businessId).eq('status', 'active').order('created_at'),
       client.auth.getSession().then(({ data: { session } }) => session ? loadStylistName(client, session.user) : null).catch(() => null),
@@ -120,7 +122,7 @@ export function ProfileSettingsPage() {
     const value = data as Profile;
     setProfile(value);
     setSavedName(name);
-    setDraft({ name, displayName: value.display_name, handle: value.handle, bio: value.bio ?? '', specialties: value.specialties ?? [], ...contactFromProfile(value) });
+    setDraft({ name, displayName: value.display_name, handle: value.handle, bio: value.bio ?? '', specialties: value.specialties ?? [], searchIndex: value.search_index_enabled ?? false, searchTitle: value.search_title ?? '', searchDescription: value.search_description ?? '', ...contactFromProfile(value) });
     const rows = (items.data ?? []) as { media_path: string; is_published: boolean }[];
     setServices((serviceResult.data ?? []) as ProfileService[]);
     const [photoSigned, coverSigned, ...thumbs] = await Promise.all([
@@ -143,7 +145,11 @@ export function ProfileSettingsPage() {
   const options = specialtyOptions(profile?.specialties ?? [], presets);
   const full = draft.specialties.length >= SPECIALTY_LIMIT;
   const contactChanged = JSON.stringify(contactDraft(draft)) !== JSON.stringify(contactFromProfile(profile));
-  const dirty = Boolean(profile) && (photo !== null || cover !== null || draft.displayName !== profile?.display_name || draft.handle !== profile?.handle
+  const searchChanged = draft.searchIndex !== (profile?.search_index_enabled ?? false)
+    || draft.searchTitle.trim() !== (profile?.search_title ?? '') || draft.searchDescription.trim() !== (profile?.search_description ?? '');
+  const suggestedSearch = profileSearchCopy({ display_name: draft.displayName, specialties: draft.specialties, bio: draft.bio });
+  const demoProfile = businessId === 'e2500000-0000-4000-8000-000000000001';
+  const dirty = Boolean(profile) && (searchChanged || photo !== null || cover !== null || draft.displayName !== profile?.display_name || draft.handle !== profile?.handle
     || draft.bio !== (profile?.bio ?? '') || !sameList(draft.specialties, profile?.specialties ?? []) || contactChanged || draft.name.firstName.trim() !== savedName.firstName || draft.name.lastName.trim() !== savedName.lastName);
   const valid = Boolean(draft.name.firstName.trim() && draft.name.lastName.trim()) && draft.displayName.trim().length > 0 && HANDLE_PATTERN.test(draft.handle) && draft.specialties.length >= 1 && draft.bio.length <= BIO_LIMIT && contactProblem(contactDraft(draft)) === null;
 
@@ -176,6 +182,7 @@ export function ProfileSettingsPage() {
         p_artist_business_id: businessId, p_display_name: draft.displayName.trim(), p_handle: draft.handle,
         p_specialties: draft.specialties, p_bio: draft.bio, p_preferred_locale: profile.preferred_locale,
         ...stylistNamePayload(draft.name),
+        ...(searchChanged ? { p_search: { enabled: draft.searchIndex, title: draft.searchTitle.trim(), description: draft.searchDescription.trim() } } : {}),
         p_contact: { phone: draft.phone.trim(), email: draft.email.trim(), website: draft.website.trim(), social },
       });
       if (error) {
@@ -279,6 +286,21 @@ export function ProfileSettingsPage() {
           {looks.total > 3 && <span>+{looks.total - 3}</span>}
         </span>}
       </Link>
+
+      <details className="mova-card mova-form-stack">
+        <summary>{t('settings.searchVisibility.advanced')}</summary>
+        <h2>{t('settings.searchVisibility.title')}</h2>
+        <label className="mova-field"><span><input type="checkbox" checked={!demoProfile && draft.searchIndex} disabled={demoProfile} onChange={(event) => edit({ searchIndex: event.currentTarget.checked })} /> {t('settings.searchVisibility.allow')}</span>
+          <span className="mova-field__hint">{t(demoProfile ? 'settings.searchVisibility.demo' : 'settings.searchVisibility.hint')}</span></label>
+        <TextField label={t('settings.searchVisibility.searchTitle')} maxLength={SEARCH_TITLE_LIMIT} value={draft.searchTitle} placeholder={suggestedSearch.title} onChange={(event) => edit({ searchTitle: event.currentTarget.value })} />
+        <TextArea label={t('settings.searchVisibility.description')} rows={2} maxLength={SEARCH_DESCRIPTION_LIMIT} value={draft.searchDescription} placeholder={suggestedSearch.description} onChange={(event) => edit({ searchDescription: event.currentTarget.value })} />
+        <div className="mova-card">
+          <small>{t('settings.searchVisibility.preview')}</small>
+          <strong>{draft.searchTitle.trim() || suggestedSearch.title}</strong>
+          <p>{draft.searchDescription.trim() || suggestedSearch.description}</p>
+        </div>
+        <Button type="button" variant="secondary" disabled={!draft.searchTitle && !draft.searchDescription} onClick={() => edit({ searchTitle: '', searchDescription: '' })}>{t('settings.searchVisibility.reset')}</Button>
+      </details>
 
       {saveError && <p role="alert">{t('settings.saveError')} ({saveError})</p>}
       {contactError && <p role="alert">{t('settings.contactErrors.summary')}</p>}

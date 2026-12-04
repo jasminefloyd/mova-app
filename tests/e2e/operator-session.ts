@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 
-const businessId = 'e2500000-0000-4000-8000-000000000001';
+const defaultBusinessId = 'e2500000-0000-4000-8000-000000000001';
 const userId = 'e2500000-0000-4000-8000-000000000777';
 
 function projectEnv(name: string): string {
@@ -16,7 +16,7 @@ async function fulfillJson(route: Route, value: unknown, headers: Record<string,
   });
 }
 
-export async function openOperatorPage(page: Page, pathname: string, businessDisplayId = 'BID-1', clockTime?: Date) {
+export async function openOperatorPage(page: Page, pathname: string, businessDisplayId = 'BID-1', clockTime?: Date, businessId = defaultBusinessId) {
   const supabaseUrl = projectEnv('VITE_SUPABASE_URL');
   const anonKey = projectEnv('VITE_SUPABASE_ANON_KEY');
   if (!supabaseUrl || !anonKey) throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the process environment before running operator Playwright checks.');

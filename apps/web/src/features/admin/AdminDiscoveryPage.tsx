@@ -93,6 +93,38 @@ export function AdminDiscoveryOverview({ period, search }: Pick<ReturnType<typeo
   </Card>;
 }
 
+type SearchDiscovery = {
+  search: { kind: 'organic' | 'ai'; landing: string; referrer: string; sessions: number; signups: number; converted: number }[];
+  profiles: { handle: string; visits: number; bookings: number; completed: number; converted: number }[];
+};
+
+function SearchDiscoveryCards({ period }: { period: ReportPeriod }) {
+  const report = useQuery({
+    queryKey: ['admin', 'search-discovery', period],
+    queryFn: () => adminRpc<SearchDiscovery>('mova_admin_search_discovery', period),
+  });
+  return <>
+    <Card title="Search and AI referrals">
+      {report.isPending && <Loading />}
+      {report.isError && <div className="row"><ErrorNote message={adminErrorText(report.error)} /><button type="button" className="btn sm" onClick={() => void report.refetch()}>Retry search discovery</button></div>}
+      {report.data && <DataTable columns={['Channel', 'Landing page', 'AI referrer', 'Sessions', 'Verified stylist signups', 'Signup rate']}
+        rows={report.data.search.map(row => ({
+          key: JSON.stringify([row.kind,row.landing,row.referrer]),
+          cells: [row.kind === 'ai' ? 'AI referral' : 'Organic search', row.landing, row.referrer || '—',
+            formatCount(row.sessions), formatCount(row.signups), formatPercent(row.converted,row.sessions,1)],
+        }))} empty="No organic search or recognizable AI referral traffic in this range." />}
+    </Card>
+    <Card title="Stylist profile booking conversion">
+      <p className="small muted">Visits are grouped by when the profile was viewed. A booking is attributed to a profile visit in the same browser tab within 30 minutes. Completed appointments can appear after the visit date.</p>
+      {report.data && <DataTable columns={['Stylist profile', 'Tracked visits', 'Bookings created', 'Completed appointments', 'Visit-to-completed rate']}
+        rows={report.data.profiles.map(row => ({
+          key: row.handle,
+          cells: [`/a/${row.handle}`, formatCount(row.visits), formatCount(row.bookings), formatCount(row.completed), formatPercent(row.converted,row.visits,1)],
+        }))} empty="No attributable stylist profile visits in this range. Tracking begins with this release." />}
+    </Card>
+  </>;
+}
+
 export default function AdminDiscoveryPage() {
   const report = useAdminReportPeriod();
   const traffic = useDiscovery(report.period);
@@ -117,6 +149,7 @@ export default function AdminDiscoveryPage() {
       {breakdowns.map(section => <Card key={section.kind} title={section.title}>
         <TrafficTable rows={data.breakdown} kind={section.kind} label={section.column} />
       </Card>)}
+      <SearchDiscoveryCards period={report.period} />
       <Card title="Geography">
         <p className="small muted">Approximate location of each visit. Earlier sessions may have incomplete geography.</p>
         <DataTable columns={['Location', 'Sessions', 'Visitors', 'Verified signups', 'Signup rate']}

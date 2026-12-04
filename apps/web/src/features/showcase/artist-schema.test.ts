@@ -21,7 +21,8 @@ describe('artistSchema', () => {
     expect(schema['@id']).toBe('https://mova-beauty.co/a/maya-cole#business');
     expect(schema.telephone).toBe('+1 404 555 0123');
     expect(schema.email).toBe('maya@example.com');
-    expect(schema.address).toMatchObject({ '@type': 'PostalAddress', streetAddress: '1 Main St', addressLocality: 'Atlanta', addressRegion: 'GA', postalCode: '30309' });
+    expect(schema.areaServed).toEqual([{ '@type': 'City', name: 'Atlanta' }]);
+    expect(JSON.stringify(schema)).not.toMatch(/1 Main St|30309/);
     expect(schema.sameAs).toEqual(['https://mayacole.example', 'https://instagram.com/mayacole']);
     expect(schema.hasOfferCatalog?.itemListElement[0]).toMatchObject({ price: '95.00', priceCurrency: 'USD', itemOffered: { name: 'Silk press' } });
   });

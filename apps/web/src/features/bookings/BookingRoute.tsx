@@ -7,9 +7,11 @@ import { MAX_PUBLIC_BOOKING_SERVICES, publicBookingLocations } from './public-bo
 import { HCaptcha } from '../../components/HCaptcha';
 import type { PublicArtist } from '../showcase/PublicArtistPage';
 import { createMovaSupabaseClient } from '../../lib/supabase';
-import { trackProfileEvent } from '../reports/track';
+import { profileVisitForBooking, trackProfileEvent } from '../reports/track';
 import { readClientProfile } from '../identity/read-client-profile';
 import { PUBLIC_PROFILE_LOCALE as locale } from '../../app/locale';
+
+export const meta = () => [{ name: 'robots', content: 'noindex,follow' }];
 
 type Slot = { starts_at: string; ends_at: string; local_date: string; local_time: string; utc_offset: string; time_zone: string; booking_mode: 'instant'|'request' };
 type Group = { location_id: string; location_name: string; booking_mode: 'instant'|'request'; slots: Slot[] };
@@ -168,7 +170,8 @@ export function BookingRoute() {
     setBusy(true);setError(false);
     try{
       requestIdentity.current??={key:crypto.randomUUID(),token:btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')};
-      const response=await fetch(api('booking-create'),{method:'POST',headers:{'Content-Type':'application/json',apikey:publicEnv.VITE_SUPABASE_ANON_KEY??'','Idempotency-Key':requestIdentity.current.key},body:JSON.stringify({...(captchaToken?{captcha_token:captchaToken}:{}),location_id:locationId,service_ids:serviceIds,starts_at:slot.starts_at,alternate_starts_at:alternateStartsAt||undefined,client_note:clientNote.trim()||undefined,portfolio_item_id:selectedLook?.id,client_name:name,client_email:email||undefined,client_phone:phone||undefined,client_locale:locale,manage_token:requestIdentity.current.token,consents})});
+      const profileVisit = await profileVisitForBooking(handle);
+      const response=await fetch(api('booking-create'),{method:'POST',headers:{'Content-Type':'application/json',apikey:publicEnv.VITE_SUPABASE_ANON_KEY??'','Idempotency-Key':requestIdentity.current.key},body:JSON.stringify({...(captchaToken?{captcha_token:captchaToken}:{}),location_id:locationId,service_ids:serviceIds,starts_at:slot.starts_at,alternate_starts_at:alternateStartsAt||undefined,client_note:clientNote.trim()||undefined,portfolio_item_id:selectedLook?.id,client_name:name,client_email:email||undefined,client_phone:phone||undefined,client_locale:locale,manage_token:requestIdentity.current.token,profile_visit_key:profileVisit,consents})});
       const body=await response.json();if(!response.ok||!body.data?.manage_url){setCaptchaReset((n)=>n+1);if(['SLOT_OUTSIDE_BOOKING_WINDOW','SLOT_OUTSIDE_LOCATION_HOURS','SLOT_TAKEN'].includes(body.data?.code)){linkedSlotChecked.current = true;setWindowNotice(t(body.data?.code === 'SLOT_OUTSIDE_BOOKING_WINDOW' ? 'booking.slotWindowExpired' : 'booking.chatSlotUnavailable'));setStep('times');setSlot(null);setLocationId('');setAvailabilityRefresh((value)=>value+1);return;}throw new Error();}
       if(typeof body.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(body.data.id))trackProfileEvent(handle,'booking_completed',body.data.id);
       if(typeof window!=='undefined'){
