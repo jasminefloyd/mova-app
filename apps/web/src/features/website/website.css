@@ -70,6 +70,7 @@
 .mova-site__landing-phones > .mova-site__landing-phone { position: absolute; }
 .mova-site__landing-phone--back { width: min(43%, 245px); top: 5%; right: 7%; transform: rotate(7deg); }
 .mova-site__landing-phone--front { width: min(45%, 260px); left: 8%; bottom: 2%; transform: rotate(-6deg); }
+.mova-site__landing-phone--front img { object-position: center bottom; }
 .mova-site__landing-proof-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 64px; margin-bottom: 28px; }
 .mova-site__landing-proof-head > .mova-site__h2 { flex: 1 1 500px; }
 .mova-site__landing-stat { flex: 0 1 340px; margin: 0; display: flex; flex-direction: column; gap: 4px; }

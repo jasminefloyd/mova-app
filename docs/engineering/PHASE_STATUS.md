@@ -770,3 +770,7 @@ Discovery now reports known organic and AI referrals by landing page and verifie
 Local typecheck, lint, 519 web tests, four static tests, 23 Deno tests, 1,622 database assertions and 12 targeted Chromium tests passed. The firewall review covered 24 hours of the production country rule and returned no events with a source IP, so access for the three verified crawlers remains unconfirmed. Release pending. Apply 0142 and 0143 in order, redeploy public-artist, reports-track and booking-create, then deploy the web app.
 
 The owner approved the production rollout. Applied and recorded 0142 and 0143 individually. Verified the guide is published and indexable, the sitemap RPC excludes Rooted Beauty, and the Discovery RPC and attribution table have the expected permissions. Deployed public-artist v41, reports-track v24 and booking-create v30 with their existing JWT settings. The web release ships from GitHub main.
+
+## 2026-12-03 Homepage phone mockup alignment
+
+Bottom-aligned the existing Home screenshot inside the front hero phone frame. Verified in Chromium at 320, 390 and 1,440 px that the white nav meets the frame, with the original image file and aspect ratio preserved. Seventeen existing website cases also passed. The calculator breakdown assertion failed in both the updated and baseline stylesheets.
