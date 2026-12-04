@@ -43,6 +43,15 @@ describe('appointment email templates (task 4.3)', () => {
     expect(email.html).toContain('&lt;b&gt;Evil&lt;/b&gt; &amp; Co');
     expect(new Set(EMAIL_TEMPLATES.map((id) => renderEmail(id, 'en-US', vars).subject)).size).toBe(EMAIL_TEMPLATES.length);
   });
+  it('omits the postal address from transactional footers and keeps it in review requests', () => {
+    const postalAddress = 'PO Box 100, Atlanta, GA';
+    for (const id of ['booking_confirmation', 'appointment_cancelled', 'review_request'] as const) {
+      const email = renderEmail(id, 'en-US', { ...vars, postalAddress });
+      expect(email.text.includes(postalAddress)).toBe(id === 'review_request');
+      expect(email.html.includes(postalAddress)).toBe(id === 'review_request');
+      expect(renderEmail(id, 'en-US', vars).html).not.toContain('[MAILING ADDRESS]');
+    }
+  });
   it('without a manage link the footer says to contact the stylist', () => {
     expect(renderEmail('booking_confirmation', 'en-US', vars).text).toContain('To change it, contact Rooted Beauty.');
     expect(renderEmail('booking_confirmation', 'en-US', { ...vars, manageUrl: 'https://mova-beauty.co/m/x' }).text).toContain('View or change your appointment: https://mova-beauty.co/m/x');
@@ -57,6 +66,8 @@ describe('EM11 welcome email', () => {
   it('greets by first name and shows the live page, the three steps and Finish setting up', () => {
     const email = renderEmail('stylist_welcome', 'en-US', welcome);
     expect(email.subject).toBe('Welcome to Mova, Ari');
+    expect(email.html).not.toContain(welcome.postalAddress);
+    expect(email.text).not.toContain(welcome.postalAddress);
     expect(email.preview).toBe('Your business moves with you. Three steps to your first booking.');
     expect(email.html).toContain('Welcome to Mova, Ari.');
     expect(email.html).toContain('mova-beauty.co/a/ari');

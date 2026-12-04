@@ -44,6 +44,7 @@ export class ResendEmailProvider implements EmailProvider {
       subject: input.subject,
       text: input.text,
       html: input.html,
+      ...(input.headers ? { headers: input.headers } : {}),
       // Echoed back on Resend webhooks. Delivery receipts are matched on the returned email id.
       tags: [{ name: 'mova_template', value: tagValue(input.templateId) }, { name: 'mova_locale', value: tagValue(input.locale) }],
     };

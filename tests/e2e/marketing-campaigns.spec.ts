@@ -5,20 +5,22 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const enabledChannels = { email: { plan: true, platform: false, ready: false }, social: { plan: true, platform: false, ready: false }, web_push: { plan: true, platform: false, ready: false }, wallet: { plan: true, platform: false, ready: false } };
 const campaign = { id: 'campaign-1', name: 'Rebooking reminder', goal: 'rebooking_reminder', status: 'draft', created_at: '2026-11-14T12:00:00Z', audience: { segment: 'due_rebook' }, mova_marketing_campaign_channels: [{ channel: 'email', content: { subject: 'Time for your next visit', text: 'Hi {first name}, it may be time to book your next visit.' }, status: 'draft' }] };
 
-async function mockMarketing(page: Page, options: { campaigns?: unknown[]; free?: boolean } = {}) {
+async function mockMarketing(page: Page, options: { campaigns?: unknown[]; free?: boolean; emailReady?: boolean } = {}) {
   const actions: Array<Record<string, unknown>> = [];
   await page.route('**/functions/v1/marketing-campaign', async (route: Route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const body = route.request().postDataJSON() as Record<string, unknown>;
     actions.push(body);
     let data: unknown = {};
-    if (body.action === 'status') data = { campaigns: options.campaigns ?? [], channels: options.free ? Object.fromEntries(Object.keys(enabledChannels).map((key) => [key, { plan: false, platform: false, ready: false }])) : enabledChannels, delivery_enabled: false };
+    if (body.action === 'status') data = { campaigns: options.campaigns ?? [], channels: options.free ? Object.fromEntries(Object.keys(enabledChannels).map((key) => [key, { plan: false, platform: false, ready: false }])) : options.emailReady ? { ...enabledChannels, email: { plan: true, platform: true, ready: true } } : enabledChannels,
+      delivery_enabled: Boolean(options.emailReady), email_sender: options.emailReady ? { address: 'rooted-beauty@mova.co' } : null };
     if (body.action === 'preview') {
       const eligible = body.segment === 'lapsed_60' ? 5 : body.segment === 'due_rebook' ? 2 : body.segment === 'booked_service' ? 4 : 12;
       data = { channel: body.channel, segment: body.segment, eligible, considered: 15, ready: false, reason: 'CHANNEL_ROLLOUT_DISABLED', sample_clients: body.include_sample ? [{ id: 'client-1', display_name: 'Simone A.', last_visit_at: '2026-10-01T12:00:00Z' }] : [] };
     }
     if (body.action === 'get') data = { campaign };
     if (body.action === 'save') data = { campaign: { ...campaign, id: body.id ?? 'campaign-2' } };
+    if (body.action === 'send' || body.action === 'schedule') data = { campaign: { id: body.id, status: 'scheduled' }, queued: 2 };
     if (body.action === 'cancel') data = { campaign: { id: body.id, status: 'cancelled' } };
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ data, error: null }) });
   });
@@ -86,3 +88,29 @@ test('MKT-05 cancelling a draft uses the in-app confirmation sheet', async ({ pa
   await expect(page.getByRole('heading', { name: 'Cancel this draft?' })).toBeVisible();
   await expect(page.getByText("Cancel this draft? It won't be sent.")).toBeVisible();
 });
+
+
+for (const action of ['send', 'schedule'] as const) {
+  test(`marketing can ${action} a saved email draft when delivery is ready`, async ({ page }) => {
+    await openOperatorPage(page, '/');
+    const actions = await mockMarketing(page, { campaigns: [campaign], emailReady: true });
+    await page.goto('/BID-1/growth/marketing');
+    await page.getByRole('button', { name: 'Edit draft' }).click();
+    for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Continue' }).click();
+    if (action === 'schedule') {
+      await page.getByRole('button', { name: 'Schedule', exact: true }).click();
+      const tomorrow = await page.evaluate(() => {
+        const date = new Date();
+        date.setDate(date.getDate() + 1);
+        date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+        return date.toISOString().slice(0, 16);
+      });
+      await page.getByLabel('Date and time').fill(tomorrow);
+    }
+    await page.getByRole('button', { name: action === 'send' ? 'Send email now' : 'Schedule email' }).click();
+    await expect(page.getByRole('status').filter({ hasText: /Email campaign (queued|scheduled)/ })).toBeVisible();
+    const send = actions.findIndex(request => request.action === action);
+    expect(send).toBeGreaterThan(actions.findIndex(request => request.action === 'save'));
+    expect(actions[send]).toMatchObject({ id: 'campaign-1', ...(action === 'schedule' ? { scheduled_at: expect.stringMatching(/Z$/) } : {}) });
+  });
+}

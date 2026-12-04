@@ -1,5 +1,6 @@
 import { withSystemRequestLogging, writeSystemLog } from '../_shared/system-log.ts';
 import { artistClient, corsHeaders, respond, serviceClient } from '../_shared/booking.ts';
+import { marketingEmailConfig, marketingSenderAddress } from '../_shared/marketing-email.ts';
 import { planFeatureEnabled } from '../_shared/plan-feature.ts';
 import { platformSwitchEnabled } from '../_shared/platform-switch.ts';
 import { estimateCadence, rebookingWindow } from '../../../packages/domain/src/rebooking.ts';
@@ -76,6 +77,44 @@ async function segmentClientIds(db: ReturnType<typeof serviceClient>, businessId
   return [...lastVisit].filter(([id, time]) => candidates.has(id) && time < now - 60 * DAY_MS && !upcomingIds.has(id)).map(([id]) => id);
 }
 
+async function resolveAudience(db: ReturnType<typeof serviceClient>, businessId: string, channel: Channel, requestedSegment: unknown, serviceId: unknown) {
+  const { data: clients, error } = await db.from('mova_clients').select('id,email_normalized,marketing_opted_out')
+    .eq('artist_business_id', businessId).eq('marketing_opted_out', false).order('id').limit(501);
+  if (error) throw new Error('AUDIENCE_PREVIEW_FAILED');
+  const { data: links, error: linksError } = await db.from('mova_client_customer_links').select('client_id,customer_account_id').eq('artist_business_id', businessId).is('unlinked_at', null);
+  if (linksError) throw new Error('AUDIENCE_PREVIEW_FAILED');
+  const linkedAccounts = [...new Set((links ?? []).map((link) => link.customer_account_id))];
+  const { data: clientOverrides, error: overridesError } = linkedAccounts.length ? await db.from('mova_client_feature_overrides').select('customer_account_id')
+    .eq('artist_business_id', businessId).eq('feature_key', channelSpec[channel].feature).eq('enabled', false).in('customer_account_id', linkedAccounts) : { data: [], error: null };
+  if (overridesError) throw new Error('AUDIENCE_PREVIEW_FAILED');
+  const disabledAccounts = new Set((clientOverrides ?? []).map((override) => override.customer_account_id));
+  const disabledClientIds = new Set((links ?? []).filter((link) => disabledAccounts.has(link.customer_account_id)).map((link) => link.client_id));
+  const ids = (clients ?? []).slice(0, 500).filter((c) => !disabledClientIds.has(c.id) && (channel !== 'email' || Boolean(c.email_normalized))).map((c) => c.id);
+  let pushEligibleClientIds: Set<string> | null = null;
+  if (channel === 'web_push') {
+    const accountIds = [...new Set((links ?? []).map((link) => link.customer_account_id))];
+    const { data: accounts, error: accountsError } = accountIds.length ? await db.from('mova_customer_accounts').select('id,user_id').in('id', accountIds) : { data: [], error: null };
+    if (accountsError) throw new Error('AUDIENCE_PREVIEW_FAILED');
+    const userIds = (accounts ?? []).map((account) => account.user_id);
+    const { data: subscriptions, error: subscriptionsError } = userIds.length ? await db.from('mova_push_subscriptions').select('user_id').eq('artist_business_id', businessId).is('revoked_at', null).in('user_id', userIds) : { data: [], error: null };
+    if (subscriptionsError) throw new Error('AUDIENCE_PREVIEW_FAILED');
+    const activeUsers = new Set((subscriptions ?? []).map((subscription) => subscription.user_id));
+    const userByAccount = new Map((accounts ?? []).map((account) => [account.id, account.user_id]));
+    pushEligibleClientIds = new Set((links ?? []).filter((link) => activeUsers.has(userByAccount.get(link.customer_account_id))).map((link) => link.client_id));
+  }
+  const candidateIds = pushEligibleClientIds ? ids.filter((id) => pushEligibleClientIds?.has(id)) : ids;
+  const segment: Segment = validSegment(requestedSegment) ? requestedSegment : 'consented_clients';
+  if (segment === 'booked_service' && (typeof serviceId !== 'string' || !/^[0-9a-f-]{36}$/i.test(serviceId))) throw new Error('SERVICE_REQUIRED');
+  const audienceIds = await segmentClientIds(db, businessId, segment, candidateIds, Date.now(), typeof serviceId === 'string' ? serviceId : undefined);
+  return { audienceIds, segment, capped: (clients ?? []).length > 500 };
+}
+
+function audienceError(error: unknown) {
+  const code = error instanceof Error ? error.message : '';
+  return respond({ code: code === 'AUDIENCE_TOO_LARGE' || code === 'SERVICE_REQUIRED' ? code : 'AUDIENCE_PREVIEW_FAILED' },
+    code === 'AUDIENCE_TOO_LARGE' ? 409 : code === 'SERVICE_REQUIRED' ? 422 : 500);
+}
+
 Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return respond({ code: 'METHOD_NOT_ALLOWED' }, 405);
@@ -90,14 +129,23 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
       .select('id,name,goal,status,scheduled_at,created_at,updated_at,mova_marketing_campaign_channels(channel,status,error_code)')
       .eq('artist_business_id', actor.businessId).order('created_at', { ascending: false }).limit(50);
     if (error) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
+    const config = marketingEmailConfig((name) => Deno.env.get(name));
+    const [{ data: profile, error: profileError }, { data: sender, error: senderError }] = await Promise.all([
+      db.from('mova_artist_profiles').select('handle,is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
+      config ? db.rpc('mova_artist_email_sender', { p_artist_business_id: actor.businessId }) : { data: null, error: null },
+    ]);
+    if (profileError || senderError) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
+    const address = config && profile?.is_published ? marketingSenderAddress(profile.handle, config.domain) : null;
+    const emailSender = address ? { address, reply_to: sender?.reply_to ?? null } : null;
     const channels = {} as Record<Channel, { plan: boolean; platform: boolean; ready: boolean }>;
     for (const channel of Object.keys(channelSpec) as Channel[]) {
       const spec = channelSpec[channel];
       const plan = await planFeatureEnabled(actor.businessId, spec.feature);
       const platform = await platformSwitchEnabled(spec.platform);
-      channels[channel] = { plan, platform, ready: false };
+      const ready = channel === 'email' && plan && platform && Boolean(emailSender);
+      channels[channel] = { plan, platform, ready };
     }
-    return respond({ campaigns: campaigns ?? [], channels, sms_supported: false, delivery_enabled: false });
+    return respond({ campaigns: campaigns ?? [], channels, sms_supported: false, delivery_enabled: channels.email.ready, email_sender: emailSender });
   }
 
   if (body.action === 'preview') {
@@ -109,40 +157,9 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
     if (body.channel === 'wallet') return respond({ channel: body.channel, eligible: null, audience: 'Clients with an eligible saved pass', ready: false, reason: 'WALLET_PROVIDER_NOT_CONFIGURED' });
     const purpose = ['rebook', 'rebooking_reminder'].includes(String(body.goal)) ? 'rebooking_reminders' : 'offers';
     const consentChannel = body.channel === 'web_push' ? 'push' : 'email';
-    const { data: clients, error } = await db.from('mova_clients').select('id,email_normalized,marketing_opted_out')
-      .eq('artist_business_id', actor.businessId).eq('marketing_opted_out', false).limit(500);
-    if (error) return respond({ code: 'AUDIENCE_PREVIEW_FAILED' }, 500);
-    const { data: links, error: linksError } = await db.from('mova_client_customer_links').select('client_id,customer_account_id').eq('artist_business_id', actor.businessId).is('unlinked_at', null);
-    if (linksError) return respond({ code: 'AUDIENCE_PREVIEW_FAILED' }, 500);
-    const linkedAccounts = [...new Set((links ?? []).map((link) => link.customer_account_id))];
-    const { data: clientOverrides, error: overridesError } = linkedAccounts.length ? await db.from('mova_client_feature_overrides').select('customer_account_id')
-      .eq('artist_business_id', actor.businessId).eq('feature_key', channelSpec[channel].feature).eq('enabled', false).in('customer_account_id', linkedAccounts) : { data: [], error: null };
-    if (overridesError) return respond({ code: 'AUDIENCE_PREVIEW_FAILED' }, 500);
-    const disabledAccounts = new Set((clientOverrides ?? []).map((override) => override.customer_account_id));
-    const disabledClientIds = new Set((links ?? []).filter((link) => disabledAccounts.has(link.customer_account_id)).map((link) => link.client_id));
-    const ids = (clients ?? []).filter((c) => !disabledClientIds.has(c.id) && (body.channel !== 'email' || Boolean(c.email_normalized))).map((c) => c.id);
-    let pushEligibleClientIds: Set<string> | null = null;
-    if (body.channel === 'web_push') {
-      const accountIds = [...new Set((links ?? []).map((link) => link.customer_account_id))];
-      const { data: accounts, error: accountsError } = accountIds.length ? await db.from('mova_customer_accounts').select('id,user_id').in('id', accountIds) : { data: [], error: null };
-      if (accountsError) return respond({ code: 'AUDIENCE_PREVIEW_FAILED' }, 500);
-      const userIds = (accounts ?? []).map((account) => account.user_id);
-      const { data: subscriptions, error: subscriptionsError } = userIds.length ? await db.from('mova_push_subscriptions').select('user_id').eq('artist_business_id', actor.businessId).is('revoked_at', null).in('user_id', userIds) : { data: [], error: null };
-      if (subscriptionsError) return respond({ code: 'AUDIENCE_PREVIEW_FAILED' }, 500);
-      const activeUsers = new Set((subscriptions ?? []).map((subscription) => subscription.user_id));
-      const userByAccount = new Map((accounts ?? []).map((account) => [account.id, account.user_id]));
-      pushEligibleClientIds = new Set((links ?? []).filter((link) => activeUsers.has(userByAccount.get(link.customer_account_id))).map((link) => link.client_id));
-    }
-    const candidateIds = pushEligibleClientIds ? ids.filter((id) => pushEligibleClientIds?.has(id)) : ids;
-    const segment: Segment = validSegment(body.segment) ? body.segment : 'consented_clients';
-    if (segment === 'booked_service' && (typeof body.service_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.service_id))) return respond({ code: 'SERVICE_REQUIRED' }, 422);
-    let audienceIds: string[];
-    try {
-      audienceIds = await segmentClientIds(db, actor.businessId, segment, candidateIds, Date.now(), typeof body.service_id === 'string' ? body.service_id : undefined);
-    } catch (segmentError) {
-      const code = segmentError instanceof Error ? segmentError.message : '';
-      return respond({ code: code === 'AUDIENCE_TOO_LARGE' || code === 'SERVICE_REQUIRED' ? code : 'AUDIENCE_PREVIEW_FAILED' }, code === 'AUDIENCE_TOO_LARGE' ? 409 : code === 'SERVICE_REQUIRED' ? 422 : 500);
-    }
+    const audience = await resolveAudience(db, actor.businessId, channel, body.segment, body.service_id).catch(audienceError);
+    if (audience instanceof Response) return audience;
+    const { audienceIds, segment, capped } = audience;
     const { data: eligible, error: eligibilityError } = await db.rpc('mova_marketing_eligible_count', {
       p_artist_business_id: actor.businessId, p_client_ids: audienceIds, p_channel: consentChannel, p_purpose: purpose,
     });
@@ -168,9 +185,11 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
       }
     }
     await writeSystemLog({ level: 'info', source: 'function', eventName: 'marketing.audience.previewed', requestId: request.headers.get('x-request-id'), userId: actor.user.id, artistBusinessId: actor.businessId, message: 'Marketing audience eligibility previewed', context: { action: 'preview', result_count: eligible } });
-    const reason = !platform ? 'CHANNEL_ROLLOUT_DISABLED' : eligible === 0 ? 'NO_CONSENTED_RECIPIENTS' : body.channel === 'email' ? 'EMAIL_DELIVERY_NOT_CONFIGURED' : 'PUSH_DELIVERY_NOT_CONFIGURED';
-    return respond({ channel: body.channel, segment, eligible, considered: audienceIds.length, capped: ids.length === 500,
-      sample_clients: sampleClients, audience: body.channel === 'email' ? 'Clients with email consent' : 'Clients with push consent', ready: false, reason });
+    const ready = channel === 'email' && platform && Boolean(marketingEmailConfig((name) => Deno.env.get(name)));
+    const reason = !platform ? 'CHANNEL_ROLLOUT_DISABLED' : !ready ? (channel === 'email' ? 'EMAIL_DELIVERY_NOT_CONFIGURED' : 'PUSH_DELIVERY_NOT_CONFIGURED')
+      : capped ? 'AUDIENCE_TOO_LARGE' : eligible === 0 ? 'NO_CONSENTED_RECIPIENTS' : null;
+    return respond({ channel: body.channel, segment, eligible, considered: audienceIds.length, capped,
+      sample_clients: sampleClients, audience: body.channel === 'email' ? 'Clients with email consent' : 'Clients with push consent', ready: ready && !capped && eligible > 0, reason });
   }
 
   if (body.action === 'save') {
@@ -194,30 +213,14 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
     if (body.audience?.segment !== undefined && !validSegment(body.audience.segment)) return respond({ code: 'CAMPAIGN_AUDIENCE_INVALID' }, 422);
     if (body.audience?.segment === 'booked_service' && (typeof body.audience.service_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.audience.service_id))) return respond({ code: 'SERVICE_REQUIRED' }, 422);
     const audience = body.audience && typeof body.audience === 'object' ? body.audience : {};
-    const rows = channels.map((item) => ({ artist_business_id: actor.businessId,
-      channel: item.channel, provider: channelSpec[item.channel].provider, content: item.content, status: 'draft' }));
-    if (typeof body.id === 'string') {
-      // Editing a saved draft replaces its fields and channel content. Anything already sent or scheduled is read-only.
-      const { data: existing, error: existingError } = await db.from('mova_marketing_campaigns').update({
-        name, goal: body.goal, audience, updated_at: new Date().toISOString(),
-      }).eq('artist_business_id', actor.businessId).eq('id', body.id).eq('status', 'draft').select('id,name,goal,status,created_at').maybeSingle();
-      if (existingError || !existing) return respond({ code: 'CAMPAIGN_NOT_EDITABLE' }, 409);
-      const { error: deleteError } = await db.from('mova_marketing_campaign_channels').delete().eq('campaign_id', existing.id).eq('artist_business_id', actor.businessId);
-      if (deleteError) return respond({ code: 'CAMPAIGN_SAVE_FAILED' }, 500);
-      const { error: replaceError } = await db.from('mova_marketing_campaign_channels').insert(rows.map((row) => ({ ...row, campaign_id: existing.id })));
-      if (replaceError) return respond({ code: 'CAMPAIGN_SAVE_FAILED' }, 500);
-      await writeSystemLog({ level: 'info', source: 'function', eventName: 'marketing.campaign.draft_updated', requestId: request.headers.get('x-request-id'), userId: actor.user.id, artistBusinessId: actor.businessId, message: 'Marketing campaign draft updated' });
-      return respond({ campaign: existing });
-    }
-    const { data: campaign, error } = await db.from('mova_marketing_campaigns').insert({
-      artist_business_id: actor.businessId, created_by: actor.user.id, name, goal: body.goal,
-      audience, status: 'draft',
-    }).select('id,name,goal,status,created_at').single();
-    if (error || !campaign) return respond({ code: 'CAMPAIGN_SAVE_FAILED' }, 500);
-    const insertRows = rows.map((row) => ({ ...row, campaign_id: campaign.id }));
-    const { error: channelError } = await db.from('mova_marketing_campaign_channels').insert(insertRows);
-    if (channelError) { await db.from('mova_marketing_campaigns').delete().eq('id', campaign.id).eq('artist_business_id', actor.businessId); return respond({ code: 'CAMPAIGN_SAVE_FAILED' }, 500); }
-    await writeSystemLog({ level: 'info', source: 'function', eventName: 'marketing.campaign.draft_created', requestId: request.headers.get('x-request-id'), userId: actor.user.id, artistBusinessId: actor.businessId, message: 'Marketing campaign draft created', context: { action: 'create', outcome: 'draft' } });
+    const rows = channels.map((item) => ({ channel: item.channel, provider: channelSpec[item.channel].provider, content: item.content }));
+    const { data: campaign, error } = await db.rpc('mova_marketing_save_draft', {
+      p_business: actor.businessId, p_actor: actor.user.id, p_id: typeof body.id === 'string' ? body.id : null,
+      p_name: name, p_goal: body.goal, p_audience: audience, p_channels: rows,
+    });
+    if (error) return respond({ code: 'CAMPAIGN_SAVE_FAILED' }, 500);
+    if (!campaign) return respond({ code: 'CAMPAIGN_NOT_EDITABLE' }, 409);
+    await writeSystemLog({ level: 'info', source: 'function', eventName: 'marketing.campaign.draft_saved', requestId: request.headers.get('x-request-id'), userId: actor.user.id, artistBusinessId: actor.businessId, message: 'Marketing campaign draft saved' });
     return respond({ campaign });
   }
 
@@ -231,13 +234,45 @@ Deno.serve(withSystemRequestLogging('marketing-campaign', async (request) => {
   }
 
   if (body.action === 'schedule' || body.action === 'send') {
-    await writeSystemLog({ level: 'warning', source: 'function', eventName: 'marketing.delivery.blocked', requestId: request.headers.get('x-request-id'), userId: actor.user.id, artistBusinessId: actor.businessId, errorCode: 'MARKETING_DELIVERY_NOT_CONFIGURED', message: 'Marketing delivery is blocked because provider adapters are not enabled', context: { action: String(body.action), outcome: 'blocked' } });
-    return respond({ code: 'MARKETING_DELIVERY_NOT_CONFIGURED', delivery_enabled: false }, 409);
+    if (typeof body.id !== 'string') return respond({ code: 'CAMPAIGN_ID_REQUIRED' }, 422);
+    const config = marketingEmailConfig((name) => Deno.env.get(name));
+    if (!config || !await platformSwitchEnabled('marketing_email')) {
+      return respond({ code: 'MARKETING_DELIVERY_NOT_CONFIGURED', delivery_enabled: false }, 409);
+    }
+    if (!await planFeatureEnabled(actor.businessId, 'marketing_email')) return respond({ code: 'CHANNEL_NOT_IN_PLAN' }, 403);
+    const scheduled = body.action === 'schedule';
+    const when = scheduled && typeof body.scheduled_at === 'string' ? Date.parse(body.scheduled_at) : scheduled ? NaN : Date.now();
+    if (!Number.isFinite(when) || (scheduled && (when <= Date.now() || when > Date.now() + 30 * DAY_MS))) return respond({ code: 'MARKETING_SCHEDULE_INVALID' }, 422);
+
+    const [{ data: draft, error }, { data: profile, error: profileError }] = await Promise.all([
+      db.from('mova_marketing_campaigns').select('id,status,updated_at,goal,audience,mova_marketing_campaign_channels(id,channel)')
+        .eq('artist_business_id', actor.businessId).eq('id', body.id).maybeSingle(),
+      db.from('mova_artist_profiles').select('handle,is_published').eq('artist_business_id', actor.businessId).maybeSingle(),
+    ]);
+    if (error || profileError) return respond({ code: 'CAMPAIGN_READ_FAILED' }, 500);
+    if (!draft) return respond({ code: 'CAMPAIGN_NOT_FOUND' }, 404);
+    if (['scheduled','sending','sent','partial'].includes(draft.status)) return respond({ campaign: { id: draft.id, status: draft.status } });
+    if (draft.status !== 'draft') return respond({ code: 'CAMPAIGN_NOT_EDITABLE' }, 409);
+    if (!profile?.is_published || !marketingSenderAddress(profile.handle, config.domain)) {
+      return respond({ code: 'MARKETING_SENDER_UNAVAILABLE' }, 409);
+    }
+    const [email] = draft.mova_marketing_campaign_channels;
+    if (draft.mova_marketing_campaign_channels.length !== 1 || email?.channel !== 'email') return respond({ code: 'MARKETING_EMAIL_ONLY' }, 422);
+
+    const audience = await resolveAudience(db, actor.businessId, 'email', draft.audience?.segment, draft.audience?.service_id).catch(audienceError);
+    if (audience instanceof Response) return audience;
+    if (audience.capped) return respond({ code: 'AUDIENCE_TOO_LARGE' }, 409);
+    const { data: queued, error: queueError } = await db.rpc('mova_marketing_email_queue', {
+      p_business: actor.businessId, p_campaign: draft.id, p_channel: email.id, p_revision: draft.updated_at,
+      p_clients: audience.audienceIds, p_when: new Date(when).toISOString(),
+    });
+    if (queueError) return respond({ code: 'MARKETING_QUEUE_FAILED' }, 409);
+    if (!queued) return respond({ code: 'NO_CONSENTED_RECIPIENTS' }, 409);
+    return respond({ campaign: { id: draft.id, status: 'scheduled' }, queued }, 202);
   }
   if (body.action === 'cancel') {
     if (typeof body.id !== 'string') return respond({ code: 'CAMPAIGN_ID_REQUIRED' }, 422);
-    const { data, error } = await db.from('mova_marketing_campaigns').update({ status: 'cancelled', updated_at: new Date().toISOString() })
-      .eq('artist_business_id', actor.businessId).eq('id', body.id).in('status', ['draft','scheduled']).select('id,status').maybeSingle();
+    const { data, error } = await db.rpc('mova_marketing_cancel_draft', { p_business: actor.businessId, p_campaign: body.id });
     if (error || !data) return respond({ code: 'CAMPAIGN_CANCEL_FAILED' }, 409);
     await writeSystemLog({ level: 'info', source: 'function', eventName: 'marketing.campaign.cancelled', requestId: request.headers.get('x-request-id'), userId: actor.user.id, artistBusinessId: actor.businessId, message: 'Marketing campaign draft cancelled', context: { action: 'cancel', outcome: 'cancelled' } });
     return respond({ campaign: data });

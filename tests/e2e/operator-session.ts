@@ -37,6 +37,7 @@ export async function openOperatorPage(page: Page, pathname: string, businessDis
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
     const accept = route.request().headers()['accept'] ?? '';
+    if (table === 'mova_help_home') return fulfillJson(route, { suggested: [], topics: [], popular: [] });
     if (table === 'mova_artist_businesses') return fulfillJson(route, accept.includes('vnd.pgrst.object') ? { id: businessId, business_number: 1 } : [{ id: businessId, business_number: 1 }]);
     if (table === 'mova_artist_memberships') return fulfillJson(route, accept.includes('vnd.pgrst.object') ? { artist_business_id: businessId } : [{ artist_business_id: businessId }]);
     if (table === 'mova_appointments') {

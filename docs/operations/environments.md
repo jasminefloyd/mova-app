@@ -138,3 +138,11 @@ Register the full HTTPS Edge Function URL ending in `/functions/v1/stripe-connec
 Keep `MOVA_STRIPE_CONNECT_LIVE_ENABLED=false` while configuring Stripe. Confirm the live Connect and subscription billing keys resolve to the Jasmine Floyd account. Leave `MOVA_STRIPE_CONNECT_LIVE_PILOT_BUSINESS_ID` unset for the beta rollout. Once live Connect is configured, set `MOVA_STRIPE_CONNECT_LIVE_ENABLED=true` to let eligible stylists connect in onboarding or under **Settings → Connections → Stripe**. Rooted Beauty continues to use its sandbox setting.
 
 Verify the first beta payments and any refunds against Stripe and Mova’s ledger. Stripe deducts both fees from the connected stylist and transfers Mova’s application fee to the platform balance.
+
+## Stylist marketing email
+
+Set `MOVA_MARKETING_EMAIL_FROM_DOMAIN` to the marketing domain after verifying it in Resend. The From address uses the stylist’s published profile handle, for example `rooted-beauty@mova.co`. The display name comes from their profile. Replies use the stylist’s configured Reply-To when available. System mail uses the independently configured system sender.
+
+Supply `MOVA_EMAIL_POSTAL_ADDRESS` for the campaign footer and a dedicated, randomly generated `MOVA_MARKETING_UNSUBSCRIBE_SECRET` of at least 32 characters. Set `MOVA_MARKETING_EMAIL_RESEND_API_KEY` if the existing `RESEND_API_KEY` lacks permission to send from the marketing domain. Confirm the Resend delivery webhook is signed with the configured `RESEND_WEBHOOK_SECRET`.
+
+Migration 0149 adds the campaign delivery queue. Deploy `marketing-campaign`, `job-worker`, and `email-unsubscribe` before deploying the web app. Set `MOVA_MARKETING_LIVE_EMAIL=true` when the sender and footer are ready and delivery is approved. Both the campaign and worker check the marketing email platform switch. Campaigns may queue up to 500 recipients. Break larger audiences into smaller segments before queueing.

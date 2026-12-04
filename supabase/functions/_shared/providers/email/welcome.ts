@@ -72,7 +72,6 @@ export function renderWelcomeEmail(locale: EmailLocale, vars: WelcomeEmailVars) 
   const settings = https(vars.settingsUrl);
   const stepLinks = [https(vars.servicesUrl), https(vars.locationsUrl), https(vars.qrUrl)];
   const leaf = https(vars.assetBaseUrl) ? `${vars.assetBaseUrl!.replace(/\/$/, '')}/email/welcome-leaf.png` : null;
-  const address = vars.postalAddress ? esc(vars.postalAddress).replace(/\n/g, '<br>') : '[MAILING ADDRESS]';
 
   const pill = pageLabel ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px;border-collapse:separate"><tr><td style="background:#264E3E;border-radius:14px;padding:8px 14px;font-family:${UI};font-size:14px;line-height:20px;color:#F7F5EF"><span style="color:#C9E6D4">${esc(c.yourPage)}</span>&nbsp;&nbsp;<a href="${esc(page!)}" style="color:#F7F5EF;font-weight:700;text-decoration:none">${esc(pageLabel)}</a></td></tr></table>` : '';
   const heroBg = leaf ? `background-color:#18392F;background-image:url('${esc(leaf)}');background-repeat:no-repeat;background-position:right top;background-size:190px 200px;` : 'background-color:#18392F;';
@@ -94,7 +93,7 @@ export function renderWelcomeEmail(locale: EmailLocale, vars: WelcomeEmailVars) 
 
   const cta = settings ? `<tr><td style="padding:20px 32px 0"><a href="${esc(settings)}" style="display:block;height:54px;line-height:54px;border-radius:27px;background:#18392F;color:#F7F5EF;text-align:center;text-decoration:none;font-family:${UI};font-size:16px;font-weight:700">${esc(c.action)}</a></td></tr>` : '';
   const plan = `<tr><td style="padding:20px 32px 0"><p style="margin:0;font-family:${UI};font-size:15px;line-height:1.55;color:#3F4D46">${esc(vars.trial ? c.planTrial : c.plan)}</p></td></tr>`;
-  const footer = `<tr><td style="padding-top:24px"><div style="border-top:1px solid #DCE1D9;padding:20px 32px 26px;font-family:${UI};font-size:12px;line-height:1.55;color:#4F5F57">${esc(c.why)}<br><br><b style="font-family:${DISPLAY};font-size:14px;font-weight:800;color:#18392F">mova</b> · ${esc(c.tagline)} · mova-beauty.co<br>${address}</div></td></tr>`;
+  const footer = `<tr><td style="padding-top:24px"><div style="border-top:1px solid #DCE1D9;padding:20px 32px 26px;font-family:${UI};font-size:12px;line-height:1.55;color:#4F5F57">${esc(c.why)}<br><br><b style="font-family:${DISPLAY};font-size:14px;font-weight:800;color:#18392F">mova</b> · ${esc(c.tagline)} · mova-beauty.co</div></td></tr>`;
 
   const html = `<!doctype html><html lang="${lang === 'es-US' ? 'es' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">`
     + `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=Manrope:wght@600;700;800&amp;display=swap"><title>${esc(c.subject(name))}</title></head>`
@@ -108,7 +107,7 @@ export function renderWelcomeEmail(locale: EmailLocale, vars: WelcomeEmailVars) 
   const text = [
     c.headline(name), '', c.lead, page ? `${c.yourPage}: ${page}` : '', '', c.stepsTitle,
     ...c.steps.map(([title, body], index) => `${index + 1}. ${title}: ${body}${stepLinks[index] ? ` ${stepLinks[index]}` : ''}`),
-    '', settings ? `${c.action}: ${settings}` : '', '', vars.trial ? c.planTrial : c.plan, '', c.why, '', `Mova · ${vars.postalAddress || '[MAILING ADDRESS]'}`,
+    '', settings ? `${c.action}: ${settings}` : '', '', vars.trial ? c.planTrial : c.plan, '', c.why, '', 'Mova · mova-beauty.co',
   ].filter((line, index, all) => !(line === '' && all[index - 1] === '')).join('\n');
 
   return { subject: c.subject(name), preview: c.preview, text, html };

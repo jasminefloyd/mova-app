@@ -3,6 +3,7 @@ import { corsHeaders, respond, serviceClient } from '../_shared/booking.ts';
 import { resolveInAppNotificationPreference } from '../_shared/notification-preferences.ts';
 import { eventNotificationPayload, notificationKeys, type OutboxEvent } from '../_shared/jobs.ts';
 import { stripeConnectClient } from '../_shared/stripe-connect-routing.ts';
+import { deliverMarketingEmail } from '../_shared/marketing-email.ts';
 import { sendAppointmentEmail } from '../_shared/appointment-emails.ts';
 import { consumeSlotOpened } from '../_shared/seat-filler.ts';
 import { smsProviderFromEnv } from '../_shared/providers/sms/index.ts';
@@ -189,6 +190,8 @@ Deno.serve(withSystemRequestLogging('job-worker', async (request) => {
     try {
       if (job.job_type === 'outbox_event' && typeof job.payload?.outbox_event_id === 'string') {
         await processOutboxEvent(db, job.payload.outbox_event_id);
+      } else if (job.job_type === 'marketing_email' && typeof job.payload?.delivery_id === 'string') {
+        await deliverMarketingEmail(db, (name) => Deno.env.get(name), job.payload.delivery_id);
       } else if (job.job_type === 'stripe_checkout_expire'
         && typeof job.payload?.payment_id === 'string'
         && typeof job.payload?.session_id === 'string'
@@ -261,7 +264,7 @@ Deno.serve(withSystemRequestLogging('job-worker', async (request) => {
       if (completeError || completed !== true) throw new Error('JOB_LEASE_LOST');
       succeeded += 1;
     } catch (error) {
-      const code = error instanceof Error && ['JOB_TYPE_UNSUPPORTED','JOB_LEASE_LOST','APPOINTMENT_EMAIL_FAILED','STRIPE_FEE_NOT_SETTLED','STRIPE_FEE_SAVE_FAILED','EMAIL_PROVIDER_NOT_CONFIGURED','APPOINTMENT_EMAIL_CONTEXT_FAILED','STRIPE_TEST_MODE_DISABLED','STRIPE_TEST_CONFIGURATION_MISSING','CHECKOUT_COMPLETED_AWAITING_WEBHOOK','CHECKOUT_EXPIRY_NOT_CONFIRMED','CHECKOUT_SESSION_STATUS_INVALID','CHECKOUT_HOLD_RELEASE_FAILED','STRIPE_REFUND_RESPONSE_INVALID','STRIPE_REFUND_STATUS_SAVE_FAILED','STRIPE_REFUND_FAILED','ACCOUNT_EMAIL_FAILED','ACCOUNT_SMS_FAILED','ACCOUNT_MESSAGE_CONTEXT_FAILED'].includes(error.message)
+      const code = error instanceof Error && ['JOB_TYPE_UNSUPPORTED','MARKETING_DELIVERY_FAILED','JOB_LEASE_LOST','APPOINTMENT_EMAIL_FAILED','STRIPE_FEE_NOT_SETTLED','STRIPE_FEE_SAVE_FAILED','EMAIL_PROVIDER_NOT_CONFIGURED','APPOINTMENT_EMAIL_CONTEXT_FAILED','STRIPE_TEST_MODE_DISABLED','STRIPE_TEST_CONFIGURATION_MISSING','CHECKOUT_COMPLETED_AWAITING_WEBHOOK','CHECKOUT_EXPIRY_NOT_CONFIRMED','CHECKOUT_SESSION_STATUS_INVALID','CHECKOUT_HOLD_RELEASE_FAILED','STRIPE_REFUND_RESPONSE_INVALID','STRIPE_REFUND_STATUS_SAVE_FAILED','STRIPE_REFUND_FAILED','ACCOUNT_EMAIL_FAILED','ACCOUNT_SMS_FAILED','ACCOUNT_MESSAGE_CONTEXT_FAILED'].includes(error.message)
         ? error.message : 'JOB_HANDLER_FAILED';
       const { data: status, error: failError } = await db.rpc('mova_fail_background_job', {
         p_job_id: job.id, p_worker_id: workerId, p_error_code: code,

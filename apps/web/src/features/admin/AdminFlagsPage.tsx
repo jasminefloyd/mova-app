@@ -12,7 +12,7 @@ const labels: Record<Switch['key'], { name: string; note: string }> = {
   reviews: { name: 'Reviews', note: 'Lets clients leave reviews after a visit.' },
   spanish: { name: 'Spanish (US)', note: 'Shows the Spanish interface to stylists who choose it.' },
   tap_to_pay: { name: 'Tap to pay', note: 'Not built yet. It cannot be turned on.' },
-  marketing_email: { name: 'Marketing email', note: 'Delivery stays unavailable until the sender identity, mailing address and consent/compliance review are complete.' },
+  marketing_email: { name: 'Marketing email', note: 'Allows eligible stylists to send email campaigns when the marketing sender domain, mailing address and delivery settings are configured.' },
   marketing_social: { name: 'Social publishing', note: 'Delivery stays unavailable until platform app review and account publishing connections are complete.' },
   mova_help: { name: 'Mova Help answers', note: 'AI answers in the stylist Help sheet, from published support articles only. Articles and search keep working when this is off. Spend is capped each month.' },
   marketing_web_push: { name: 'Marketing web push', note: 'Delivery stays unavailable until VAPID, opt-in and preference controls are complete.' },

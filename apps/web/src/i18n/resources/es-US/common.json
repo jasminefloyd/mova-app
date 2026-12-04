@@ -2661,6 +2661,17 @@
     "suggestError": "No hay una sugerencia disponible ahora. Puedes escribir la tuya.",
     "deleteReply": "Borrar respuesta",
     "confirmDeleteReply": "Toca otra vez para borrarla de Google",
+    "marketingUnsubscribe": {
+      "title": "¿Dejar de recibir correos promocionales?",
+      "body": "Confirma para dejar de recibir ofertas y recordatorios para volver a reservar con este estilista.",
+      "confirm": "Dejar de recibir correos promocionales",
+      "doneTitle": "Cancelaste tu suscripción",
+      "doneBody": "Ya no recibirás ofertas ni recordatorios para volver a reservar de {{name}}.",
+      "doneBodyNoName": "Ya no recibirás correos promocionales de este estilista.",
+      "invalidTitle": "Este enlace no es válido",
+      "invalidBody": "Puede estar incompleto. Ábrelo otra vez desde el correo.",
+      "error": "No pudimos hacerlo ahora. Inténtalo de nuevo."
+    },
     "unsubscribe": {
       "title": "¿Dejar de recibir correos de reseñas?",
       "body": "Ya no recibirás correos sobre tus reseñas de tu estilista. Los correos de tus citas no cambian.",
@@ -3209,7 +3220,7 @@
     "book": "Reservar este espacio",
     "safetyTitle": "Esta pantalla todavía no envía mensajes.",
     "safetyDetail": "El envío seguirá pausado hasta que estén listos el acceso del plan, las aprobaciones del canal, el proveedor y la verificación del consentimiento.",
-    "localTime": "La programación usa la hora local del destinatario y los horarios de envío aprobados.",
+    "localTime": "La programación usa la zona horaria de tu dispositivo. Mova verifica el horario de cada destinatario antes del envío.",
     "previewAudience": "Vista previa de clientes aptos",
     "audienceEligible": "{{count}} destinatarios aptos",
     "audienceUnavailable": "El número de destinatarios no está disponible hasta conectar el proveedor.",
@@ -3300,6 +3311,20 @@
       "aiGrowth": "AI + Growth"
     },
     "emailSetup": "Configuración del correo",
+    "sendEmail": "Enviar correo ahora",
+    "scheduleEmail": "Programar correo",
+    "senderAddress": "Dirección del remitente",
+    "addressConfigured": "Configurada",
+    "queuedSuccess": "La campaña está en cola. Consulta esta página para ver su estado.",
+    "scheduledSuccess": "Campaña de correo programada.",
+    "deliveryError": "No pudimos poner la campaña en cola. Tu borrador se guardó.",
+    "deliveryErrors": {
+      "MARKETING_SCHEDULE_INVALID": "Elige una hora futura dentro de los próximos 30 días.",
+      "NO_CONSENTED_RECIPIENTS": "Ningún cliente puede recibir el correo en el horario seleccionado.",
+      "AUDIENCE_TOO_LARGE": "El público supera el límite de envío. Tu borrador se guardó.",
+      "MARKETING_SENDER_UNAVAILABLE": "Publica tu página de reservas para enviar desde tu dirección de estilista.",
+      "MARKETING_DELIVERY_NOT_CONFIGURED": "El envío promocional está pausado. Tu borrador se guardó."
+    },
     "senderName": "Nombre del remitente",
     "replyTo": "Responder a",
     "postalAddress": "Dirección postal",

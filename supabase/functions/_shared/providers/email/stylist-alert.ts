@@ -15,7 +15,6 @@ export function renderStylistAlertEmail(locale: EmailLocale, vars: StylistAlertE
   const lang = locale === 'es-US' ? 'es-US' : 'en-US';
   const c = COPY[lang];
   const url = /^https:\/\//i.test(vars.url) ? vars.url : 'https://mova-beauty.co/login';
-  const address = vars.postalAddress ? esc(vars.postalAddress).replace(/\n/g, '<br>') : '[MAILING ADDRESS]';
   const html = `<!doctype html><html lang="${lang === 'es-US' ? 'es' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(vars.title)}</title></head>`
     + `<body style="margin:0;padding:0;background:#EBEEE8;color:#18392F;font-family:${UI}"><div style="display:none;max-height:0;overflow:hidden">${esc(vars.body)}</div>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EBEEE8;padding:24px 12px"><tr><td align="center">`
@@ -26,7 +25,7 @@ export function renderStylistAlertEmail(locale: EmailLocale, vars: StylistAlertE
     + `<div style="font-family:${DISPLAY};font-size:20px;line-height:1.25;font-weight:800;color:#18392F">${esc(vars.title)}</div>`
     + `<p style="margin:8px 0 0;font-family:${UI};font-size:15px;line-height:1.55;color:#3F4D46">${esc(vars.body)}</p></td></tr></table></td></tr>`
     + `<tr><td style="padding:20px 32px 0"><a href="${esc(url)}" style="display:block;height:54px;line-height:54px;border-radius:27px;background:#18392F;color:#F7F5EF;text-align:center;text-decoration:none;font-family:${UI};font-size:16px;font-weight:700">${esc(vars.actionLabel)}</a></td></tr>`
-    + `<tr><td style="padding-top:24px"><div style="border-top:1px solid #DCE1D9;padding:20px 32px 26px;font-family:${UI};font-size:12px;line-height:1.55;color:#4F5F57">${esc(c.why)}<br><br><b style="font-family:${DISPLAY};font-size:14px;font-weight:800;color:#18392F">mova</b> · ${esc(c.tagline)} · mova-beauty.co<br>${address}</div></td></tr>`
+    + `<tr><td style="padding-top:24px"><div style="border-top:1px solid #DCE1D9;padding:20px 32px 26px;font-family:${UI};font-size:12px;line-height:1.55;color:#4F5F57">${esc(c.why)}<br><br><b style="font-family:${DISPLAY};font-size:14px;font-weight:800;color:#18392F">mova</b> · ${esc(c.tagline)} · mova-beauty.co</div></td></tr>`
     + `</table></td></tr></table></body></html>`;
   const text = [c.hi(vars.firstName), '', vars.title, vars.body, '', `${vars.actionLabel}: ${url}`, '', c.why].join('\n');
   return { subject: vars.title, preview: vars.body, text, html };

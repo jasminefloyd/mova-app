@@ -2661,6 +2661,17 @@
     "suggestError": "A suggestion isn’t available right now. You can write your own.",
     "deleteReply": "Delete reply",
     "confirmDeleteReply": "Tap again to delete from Google",
+    "marketingUnsubscribe": {
+      "title": "Stop marketing emails?",
+      "body": "Confirm to stop receiving offers and rebooking emails from this stylist.",
+      "confirm": "Stop marketing emails",
+      "doneTitle": "You’re unsubscribed",
+      "doneBody": "You’ll no longer receive offers or rebooking emails from {{name}}.",
+      "doneBodyNoName": "You’ll no longer receive this stylist’s marketing emails.",
+      "invalidTitle": "This link isn’t valid",
+      "invalidBody": "It may be incomplete. Try opening it again from the email.",
+      "error": "We couldn’t do that just now. Try again."
+    },
     "unsubscribe": {
       "title": "Stop review emails?",
       "body": "You won’t get emails about your reviews from this stylist anymore. Appointment emails don’t change.",
@@ -3151,6 +3162,20 @@
       "aiGrowth": "AI + Growth"
     },
     "emailSetup": "Email setup",
+    "sendEmail": "Send email now",
+    "scheduleEmail": "Schedule email",
+    "senderAddress": "From address",
+    "addressConfigured": "Configured",
+    "queuedSuccess": "Email campaign queued. Check this page for its status.",
+    "scheduledSuccess": "Email campaign scheduled.",
+    "deliveryError": "We couldn’t queue this email campaign. Your draft was saved.",
+    "deliveryErrors": {
+      "MARKETING_SCHEDULE_INVALID": "Choose a future time within the next 30 days.",
+      "NO_CONSENTED_RECIPIENTS": "No clients are eligible for email in the selected sending window.",
+      "AUDIENCE_TOO_LARGE": "This audience exceeds the delivery limit. Your draft was saved.",
+      "MARKETING_SENDER_UNAVAILABLE": "Publish your booking page to send from your stylist address.",
+      "MARKETING_DELIVERY_NOT_CONFIGURED": "Marketing email delivery is paused. Your draft was saved."
+    },
     "senderName": "Sender name",
     "replyTo": "Reply-to",
     "postalAddress": "Postal address",
@@ -3296,7 +3321,7 @@
     "book": "Book this opening",
     "safetyTitle": "No messages are sent from this screen yet.",
     "safetyDetail": "Delivery remains paused until plan access, channel approvals, provider setup, and client consent checks are ready.",
-    "localTime": "Scheduling uses the recipient’s local time and approved sending windows.",
+    "localTime": "The schedule uses your device’s time zone. Mova checks each recipient’s sending window before delivery.",
     "previewAudience": "Preview eligible audience",
     "audienceEligible": "{{count}} eligible recipients",
     "audienceUnavailable": "Audience count unavailable until the provider is connected.",
