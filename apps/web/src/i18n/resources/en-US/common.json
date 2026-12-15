@@ -1300,7 +1300,7 @@
       "error": {
         "firstName": "Enter a first name, up to 80 characters.",
         "contact": "Add a mobile number or an email.",
-        "mobile": "Enter a 10-digit mobile number.",
+        "mobile": "Enter a 10-digit number or include the country code.",
         "email": "Enter a valid email address.",
         "consentChannel": "Add a mobile number or email before you record what they agreed to."
       }
@@ -2096,6 +2096,8 @@
     "name": "Name",
     "email": "Email",
     "phone": "Phone",
+    "addNameRequired": "Enter a name, up to 160 characters.",
+    "addSaveError": "We couldn’t save this client. Try again.",
     "save": "Save client",
     "empty": "No clients match this view.",
     "visits": "visits",
@@ -2488,7 +2490,7 @@
       "email": "Email",
       "submit": "Create account",
       "submitting": "Sending code",
-      "legal": "By creating an account you agree to the Terms and Privacy Policy. We'll email you a one-time code to finish. No password needed.",
+      "legal": "By creating an account you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>. We'll email you a one-time code to finish. No password needed.",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
       "verifyEmail": "Check your email for a verification code. Enter it to continue setting up your profile.",

@@ -99,3 +99,81 @@ test('S11-013 client delete handles cancel and failure, then removes the exact r
   await page.goto('/BID-1/clients/CID-138');
   await expect(page.getByText('This client is no longer available.')).toBeVisible();
 });
+
+test('S11-015 quick-add validates before saving, then retries without duplicating', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openOperatorPage(page, '/');
+  const created = new Map<string, Record<string, unknown>>();
+  let posts = 0;
+  for (const name of ['client-consents', 'client-notes']) {
+    await page.route(`**/functions/v1/${name}`, (route) =>
+      route.request().method() === 'OPTIONS' ? preflight(route) : json(route, { data: [], error: null }));
+  }
+  await page.route('**/functions/v1/client-crud', (route) => {
+    if (route.request().method() === 'OPTIONS') return preflight(route);
+    const body = route.request().postDataJSON();
+    if (body.action === 'create') {
+      posts++;
+      if (!created.has(body.creation_id)) created.set(body.creation_id, {
+        id: body.creation_id, client_number: created.size + 1, display_name: body.display_name,
+        email: body.email || null, phone: body.phone || null, preferred_locale: 'en-US',
+        created_at: '2026-12-01T12:00:00Z', visit_count: 0,
+      });
+      if (posts === 1) return json(route, { error: { code: 'REQUEST_FAILED' } }, 503);
+      return json(route, { data: created.get(body.creation_id), error: null });
+    }
+    const rows = [...created.values()];
+    return json(route, { data: body.action === 'get' ? rows.find((row) => row.client_number === body.client_number) : body.action === 'list' ? rows : [], error: null });
+  });
+
+  await page.goto('/BID-1/clients');
+  const showForm = page.getByRole('button', { name: 'Add client' });
+  const save = page.getByRole('button', { name: 'Save client' });
+  const name = page.getByRole('textbox', { name: /^Name\b/ });
+  const email = page.getByRole('textbox', { name: /^Email\b/ });
+  const phone = page.getByRole('textbox', { name: /^Phone\b/ });
+  await showForm.click();
+  await save.click();
+  await expect(name).toBeFocused();
+  await expect(page.getByText('Enter a name, up to 160 characters.')).toBeVisible();
+  await name.fill('  QA Phone Client  ');
+  await save.click();
+  await expect(phone).toBeFocused();
+  await expect(page.getByText('Add a mobile number or an email.')).toBeVisible();
+  await email.fill('invalid-email');
+  await save.click();
+  await expect(email).toBeFocused();
+  await expect(page.getByText('Enter a valid email address.')).toBeVisible();
+  await email.clear();
+  await phone.fill('123');
+  await save.click();
+  await expect(page.getByText('Enter a 10-digit number or include the country code.')).toBeVisible();
+  expect(posts).toBe(0);
+  await expect(page).toHaveURL(/\/clients$/);
+
+  await phone.fill('(202) 555-0224');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('save this client');
+  await expect(phone).toHaveValue('(202) 555-0224');
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'QA Phone Client' })).toBeVisible();
+  expect(posts).toBe(2);
+  expect(created.size).toBe(1);
+
+  await page.goto('/BID-1/clients');
+  await showForm.click();
+  await name.fill('QA Email Client');
+  await email.fill('qa-client@example.invalid');
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'QA Email Client' })).toBeVisible();
+  expect(created.size).toBe(2);
+
+  await page.goto('/BID-1/clients');
+  const search = page.getByRole('searchbox');
+  for (const [text, clientName] of [['555-0224', 'QA Phone Client'], ['qa-client@example.invalid', 'QA Email Client']]) {
+    await search.fill(text!);
+    await expect(page.getByRole('link', { name: new RegExp(clientName!) })).toHaveCount(1);
+  }
+  await search.fill('There is no matching client');
+  await expect(page.getByText('No clients match this view.')).toBeVisible();
+});

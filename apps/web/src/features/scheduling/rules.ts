@@ -1,6 +1,8 @@
 // P6 scheduling screens: pure validation and payload rules for New location (19a), the Calendar
 // add sheet's New client (08d), New appointment (08c) and Block time (08e). No React, no I/O.
 
+import { validateClientContact } from '../../../../../packages/domain/src/client-contact';
+
 export const LOCATION_KINDS = ['suite', 'booth', 'commission_salon', 'home_studio', 'mobile'] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
 
@@ -131,13 +133,12 @@ export function validateNewClient(draft: NewClientDraft): FieldErrors<NewClientF
   const first = draft.firstName.trim();
   const last = draft.lastName.trim();
   if (first.length < 1 || first.length > 80 || last.length > 80) errors.firstName = true;
-  const digits = draft.mobile.replace(/\D/g, '');
-  const email = draft.email.trim();
-  if (draft.mobile.trim() && !(digits.length === 10 || (digits.length === 11 && digits.startsWith('1')))) errors.mobile = true;
-  if (email && (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) errors.email = true;
-  if (!digits && !email) errors.contact = true;
+  const contact = validateClientContact(draft.email, draft.mobile);
+  if (contact.phone) errors.mobile = true;
+  if (contact.email) errors.email = true;
+  if (contact.contact) errors.contact = true;
   const wantsWrites = draft.consent.appointmentUpdates || draft.consent.rebookingAndOffers;
-  if (wantsWrites && !digits && !email) errors.consentChannel = true;
+  if (wantsWrites && contact.contact) errors.consentChannel = true;
   return errors;
 }
 

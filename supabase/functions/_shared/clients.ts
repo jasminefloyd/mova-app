@@ -1,3 +1,4 @@
+import { CLIENT_NAME_MAX, validateClientContact } from '../../../packages/domain/src/client-contact.ts';
 import { artistClient, corsHeaders, respond, serviceClient } from './booking.ts';
 
 type Auth = NonNullable<Awaited<ReturnType<typeof artistClient>>>;
@@ -70,10 +71,41 @@ export async function clientsEndpoint(request: Request) {
       return (data ?? []).filter((c: Record<string, unknown>) => !search || [c.display_name,c.email,c.phone].some((v) => String(v ?? '').toLowerCase().includes(search)));
     }
     if (action === 'create') {
-      const name = clean(body.display_name, 160), email = clean(body.email, 320), phone = clean(body.phone, 40);
-      if (!name || (!email && !phone)) throw new Error('CLIENT_NAME_AND_CONTACT_REQUIRED');
-      const { data, error } = await db.from('mova_clients').insert({ artist_business_id: businessId, display_name: name, email: email || null, email_normalized: normalizeEmail(email), phone: phone || null, phone_normalized: normalizePhone(phone), preferred_locale: locale(body.preferred_locale), created_by: user.id }).select('id,client_number,display_name,email,phone,preferred_locale').single();
-      if (error) throw new Error('CLIENT_CREATE_FAILED'); return data;
+      const name = clean(body.display_name, CLIENT_NAME_MAX + 1);
+      const email = typeof body.email === 'string' ? body.email.trim() : '';
+      const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+      const validation = validateClientContact(email, phone);
+      if (!name || validation.contact) throw new Error('CLIENT_NAME_AND_CONTACT_REQUIRED');
+      if (name.length > CLIENT_NAME_MAX || validation.email || validation.phone) throw new Error('CLIENT_CONTACT_INVALID');
+
+      const creationId = body.creation_id;
+      if (creationId !== undefined && (typeof creationId !== 'string' ||
+        !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(creationId))) {
+        throw new Error('CLIENT_CREATION_ID_INVALID');
+      }
+
+      const values = {
+        artist_business_id: businessId, display_name: name, email: email || null,
+        email_normalized: normalizeEmail(email), phone: phone || null, phone_normalized: phone.startsWith('+') && !phone.startsWith('+1') ? phone.replace(/\D/g, '') : normalizePhone(phone),
+        preferred_locale: locale(body.preferred_locale), created_by: user.id,
+      };
+      const columns = 'id,client_number,display_name,email,phone,preferred_locale';
+      const insert = creationId
+        ? db.from('mova_clients').upsert({ ...values, id: creationId }, { onConflict: 'id', ignoreDuplicates: true })
+        : db.from('mova_clients').insert(values);
+      const { data, error } = await insert.select(columns).maybeSingle();
+      if (error) throw new Error('CLIENT_CREATE_FAILED');
+      if (data) return data;
+      if (!creationId) throw new Error('CLIENT_CREATE_FAILED');
+
+      // A response may have been lost after the first insert. Resolve only an identical retry from this stylist.
+      const { data: existing, error: lookupError } = await db.from('mova_clients').select(columns)
+        .eq('id', creationId).eq('artist_business_id', businessId).eq('created_by', user.id).maybeSingle();
+      if (lookupError || !existing || existing.display_name !== name || existing.email !== values.email ||
+        existing.phone !== values.phone || existing.preferred_locale !== values.preferred_locale) {
+        throw new Error('CLIENT_CREATE_FAILED');
+      }
+      return existing;
     }
     if (action === 'update') {
       const id = clean(body.client_id, 64); const patch: Record<string, unknown> = {};

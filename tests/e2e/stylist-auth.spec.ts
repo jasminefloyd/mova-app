@@ -85,7 +85,7 @@ test.describe('stylist sign-up (/signup)', () => {
     await expect.poll(() => events.length).toBe(1);
     const visit = events[0]?.visit;
     expect(events[0]).toMatchObject({ landing: '/calculator', path: '/calculator', channel: 'direct / unknown', source: '', medium: '', campaign: '', content: '', visitor: expect.any(String) });
-    await page.locator('a[href="/signup?from=calculator"]').click();
+    await page.locator('a[href="/signup?from=calculator"]').first().click();
     await expect.poll(() => calculatorOrigin).toBe(new URL(page.url()).origin);
     await expect.poll(() => events.some(event => event.signupClick === true && event.visit === visit)).toBe(true);
     await expect.poll(() => events.some(event => event.path === '/signup' && event.visit === visit)).toBe(true);
@@ -130,7 +130,7 @@ test.describe('stylist sign-up (/signup)', () => {
         ...session(), user: { ...user, created_at: newAccount ? new Date().toISOString() : user.created_at },
       }));
       await page.goto('/calculator');
-      await page.locator('a[href="/signup?from=calculator"]').click();
+      await page.locator('a[href="/signup?from=calculator"]').first().click();
       await page.getByLabel('First name').fill('Ari');
       await page.getByLabel('Last name').fill('Monroe');
       await page.getByLabel('Email', { exact: true }).fill('new-stylist@mova.invalid');
@@ -241,23 +241,21 @@ test.describe('stylist sign-up (/signup)', () => {
     await expect(page.getByRole('alert')).toContainText("We couldn't create your account.");
   });
 
-  test('"See plans" goes to /pricing and "Sign in" goes to /login; the legal links are plain text', async ({ page }) => {
+  test('"See plans" goes to /pricing and "Sign in" goes to /login', async ({ page }) => {
     await page.goto('/signup');
     await expect(page.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/pricing');
-    await expect(page.getByRole('link', { name: 'Terms' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Privacy Policy' })).toHaveCount(0);
     await page.getByRole('link', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 });
 
 test.describe('stylist sign-in (/login)', () => {
-  test('emails a sign-in link without creating an account', async ({ page }) => {
+  test('emails a sign-in code without creating an account', async ({ page }) => {
     const requests = await mockAuth(page, { otp: 'ok' });
     await page.goto('/login');
     await expect(page.getByLabel('Password')).toHaveCount(0);
     await page.getByLabel('Email', { exact: true }).fill('new-stylist@mova.invalid');
-    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
     expect(requests.otp[0]?.body).toMatchObject({ email: 'new-stylist@mova.invalid', create_user: false });
   });
@@ -278,7 +276,7 @@ test.describe('stylist sign-in (/login)', () => {
     await mockAuth(page, { otp: 'unknown' });
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill('nobody@mova.invalid');
-    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
   });
 
@@ -286,8 +284,8 @@ test.describe('stylist sign-in (/login)', () => {
     await mockAuth(page, { otp: 'error' });
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill('new-stylist@mova.invalid');
-    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-    await expect(page.getByRole('alert')).toContainText("We couldn't send a sign-in link.");
+    await page.getByRole('button', { name: 'Email me a sign-in code' }).click();
+    await expect(page.getByRole('alert')).toContainText("We couldn't send a sign-in code.");
     await expect(page).toHaveURL(/\/login$/);
   });
 
@@ -327,7 +325,7 @@ test.describe('email link landing (/auth/confirm)', () => {
   test('an expired link explains itself and offers a new one', async ({ page }) => {
     await page.goto('/auth/confirm#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await page.getByRole('link', { name: 'Send a new link' }).click();
+    await page.getByRole('link', { name: 'Send a new code' }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 });
@@ -358,4 +356,43 @@ test.describe('stylist auth layout', () => {
       });
     }
   }
+});
+
+test('S01-004 signup policy links open by keyboard and preserve the signup form', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  let otpPosts = 0;
+  await page.route('**/auth/v1/otp', (route) => {
+    if (route.request().method() === 'POST') otpPosts++;
+    return json(route, 200, {});
+  });
+  await page.goto('/signup');
+  const first = page.locator('#stylist-signup-first');
+  const last = page.locator('#stylist-signup-last');
+  const email = page.locator('#stylist-signup-email');
+  await first.fill('QA');
+  await last.fill('Stylist');
+  await email.fill('new-stylist@mova.invalid');
+  const consent = page.locator('.stylist-auth__legal');
+  const terms = consent.getByRole('link', { name: 'Terms', exact: true });
+  const privacy = consent.getByRole('link', { name: 'Privacy Policy', exact: true });
+  await terms.focus();
+  await page.keyboard.press('Tab');
+  await expect(privacy).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+
+  for (const [link, policyPath, heading] of [[terms, '/terms', 'Terms and Conditions'], [privacy, '/privacy', 'Privacy Policy']] as const) {
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute('href', policyPath);
+    const [policy] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+    await expect(policy.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(await policy.evaluate(() => window.opener === null)).toBe(true);
+    await policy.close();
+    await page.bringToFront();
+    if (policyPath === '/terms') await page.keyboard.press('Tab');
+  }
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(first).toHaveValue('QA');
+  await expect(last).toHaveValue('Stylist');
+  await expect(email).toHaveValue('new-stylist@mova.invalid');
+  expect(otpPosts).toBe(0);
 });

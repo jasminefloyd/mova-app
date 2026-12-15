@@ -1300,7 +1300,7 @@
       "error": {
         "firstName": "Escribe un nombre de hasta 80 caracteres.",
         "contact": "Agrega un celular o un correo.",
-        "mobile": "Escribe un celular de 10 dígitos.",
+        "mobile": "Escribe un número de 10 dígitos o incluye el código de país.",
         "email": "Escribe un correo válido.",
         "consentChannel": "Agrega un celular o correo antes de registrar a qué aceptó."
       }
@@ -2096,6 +2096,8 @@
     "name": "Nombre",
     "email": "Correo electrónico",
     "phone": "Teléfono",
+    "addNameRequired": "Escribe un nombre de hasta 160 caracteres.",
+    "addSaveError": "No pudimos guardar este cliente. Inténtalo de nuevo.",
     "save": "Guardar cliente",
     "empty": "No hay clientes en esta vista.",
     "visits": "visitas",
@@ -2488,7 +2490,7 @@
       "email": "Correo electrónico",
       "submit": "Crear cuenta",
       "submitting": "Enviando código",
-      "legal": "Al crear una cuenta aceptas los Términos y la Política de privacidad. Te enviaremos un código de un solo uso por correo para terminar. No necesitas contraseña.",
+      "legal": "Al crear una cuenta aceptas los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>. Te enviaremos un código de un solo uso por correo para terminar. No necesitas contraseña.",
       "haveAccount": "¿Ya tienes una cuenta?",
       "signIn": "Iniciar sesión",
       "verifyEmail": "Revisa tu correo para ver el código de verificación. Ingrésalo para continuar configurando tu perfil.",

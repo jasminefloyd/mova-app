@@ -248,6 +248,7 @@
 .stylist-auth__language.is-selected { border: 2px solid var(--forest); font-weight: 600; }
 .stylist-auth__language input { width: 18px; height: 18px; accent-color: var(--forest); margin: 0; flex: none; }
 .stylist-auth__legal { margin: 0; font-size: var(--fs-caption); line-height: 1.5; color: var(--ink-muted); }
+.stylist-auth__legal a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; }
 
 @media (min-width: 720px) {
   .stylist-auth__top { padding: 14px clamp(20px, 4vw, 40px); }

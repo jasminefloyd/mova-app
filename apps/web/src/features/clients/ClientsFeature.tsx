@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Avatar, Button, Card, Chip, EmptyState, ErrorState, Icon, IconButton, ScreenHeader, TextField } from '../../components';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
 import { operatorUrl } from '../../app/operator-url';
 import { displayId, displayIdLabel } from '../../lib/display-ids';
+import { callFunction } from '../scheduling/api';
+import { CLIENT_EMAIL_MAX, CLIENT_NAME_MAX, CLIENT_PHONE_MAX, validateClientContact } from '../../../../../packages/domain/src/client-contact';
 
 type Client={id:string;client_number:number;display_name:string;email:string|null;phone:string|null;preferred_locale:string;source:string;marketing_opted_out:boolean;last_visit_at:string|null;visit_count:number;last_service_name?:string|null};
 type ImportMatch={id:string;display_name:string};
@@ -22,6 +24,11 @@ export function ClientsDirectory() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [dataLoading, setDataLoading] = useState(true);
+  const [addErrors, setAddErrors] = useState<Partial<Record<'name' | 'email' | 'phone', string>>>({});
+  const [addError, setAddError] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false);
+  const attempt = useRef<{ businessId: string; details: string; id: string } | null>(null);
   const navigate = useNavigate();
 
   const load = async () => {
@@ -55,20 +62,45 @@ export function ClientsDirectory() {
 
   useEffect(() => { void load(); }, [client, businessId]);
 
-  const add = async (event: FormEvent) => {
+  const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!client || !businessId) return;
-    const { data: { session } } = await client.auth.getSession();
-    const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/client-crud`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}`, 'x-mova-artist-business-id': businessId },
-      body: JSON.stringify({ action: 'create', display_name: name, email, phone }),
-    });
-    if (response.ok) {
-      const payload = await response.json();
-      setAddOpen(false);
-      navigate(operatorUrl(businessId, `clients/${displayId('CID',payload.data.client_number)}`));
-    } else setError(true);
+    if (!client || !businessId || addingRef.current) return;
+    setAddError(false);
+    const values = { display_name: name.trim(), email: email.trim(), phone: phone.trim() };
+    const contact = validateClientContact(values.email, values.phone);
+    const errors = {
+      name: !values.display_name || values.display_name.length > CLIENT_NAME_MAX ? 'clients.addNameRequired' : '',
+      email: contact.email ? 'scheduling.client.error.email' : '',
+      phone: contact.phone ? 'scheduling.client.error.mobile' : contact.contact ? 'scheduling.client.error.contact' : '',
+    };
+    setAddErrors(errors);
+    const firstInvalid = Object.entries(errors).find(([, error]) => error)?.[0];
+    if (firstInvalid) {
+      event.currentTarget.querySelector<HTMLInputElement>(`input[name="${firstInvalid}"]`)?.focus();
+      return;
+    }
+
+    addingRef.current = true;
+    setAdding(true);
+    try {
+      const details = JSON.stringify(values);
+      if (attempt.current?.details !== details || attempt.current.businessId !== businessId) {
+        attempt.current = { businessId, details, id: crypto.randomUUID() };
+      }
+      const created = await callFunction<{ id: string; client_number: number }>(client, businessId, 'client-crud', {
+        action: 'create', creation_id: attempt.current.id, ...values,
+      });
+      if (created?.id !== attempt.current.id || !Number.isSafeInteger(created.client_number) || created.client_number < 1) {
+        throw new Error('CLIENT_CREATE_FAILED');
+      }
+      attempt.current = null;
+      navigate(operatorUrl(businessId, `clients/${displayId('CID', created.client_number)}`));
+    } catch {
+      setAddError(true);
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
+    }
   };
 
   const searched = rows.filter((row) => !search.trim() || [row.display_name, row.email, row.phone].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())));
@@ -86,7 +118,7 @@ export function ClientsDirectory() {
       <h1>{t('clients.title')}</h1>
       <div className="mova-clients__actions">
         <Button variant="secondary" type="button" onClick={() => navigate(operatorUrl(businessId, 'clients/import'))}>{t('clients.import')}</Button>
-        <IconButton label={t('clients.add')} icon="plus" onClick={() => setAddOpen((open) => !open)} />
+        <IconButton label={t('clients.add')} icon="plus" disabled={adding} aria-expanded={addOpen} onClick={() => setAddOpen((open) => !open)} />
       </div>
     </header>
     <div className="mova-clients__search-wrap"><Icon name="search" size={20}/><TextField className="mova-clients__search" type="search" label={t('clients.search')} placeholder={t('clients.search')} aria-label={t('clients.search')} value={search} onChange={(event) => setSearch(event.currentTarget.value)} /></div>
@@ -95,11 +127,12 @@ export function ClientsDirectory() {
       <Chip selected={filter === 'due'} onClick={() => setFilter('due')}>{t('clients.filterDue', { count: dueCount })}</Chip>
       <Chip selected={filter === 'new'} onClick={() => setFilter('new')}>{t('clients.filterNew', { count: newCount })}</Chip>
     </div>
-    {addOpen && <Card className="mova-clients__add"><form className="mova-form-stack" onSubmit={(event) => void add(event)}>
-      <TextField label={t('clients.name')} required value={name} onChange={(event) => setName(event.currentTarget.value)} />
-      <TextField label={t('clients.email')} type="email" value={email} onChange={(event) => setEmail(event.currentTarget.value)} />
-      <TextField label={t('clients.phone')} value={phone} onChange={(event) => setPhone(event.currentTarget.value)} />
-      <Button type="submit">{t('clients.save')}</Button>
+    {addOpen && <Card className="mova-clients__add"><form className="mova-form-stack" noValidate onSubmit={(event) => void add(event)}>
+      <TextField label={t('clients.name')} name="name" autoComplete="name" required maxLength={CLIENT_NAME_MAX} disabled={adding} value={name} error={addErrors.name ? t(addErrors.name) : ''} onChange={(event) => { setName(event.currentTarget.value); setAddErrors((old) => ({ ...old, name: '' })); }} />
+      <TextField label={t('clients.email')} name="email" type="email" autoComplete="email" maxLength={CLIENT_EMAIL_MAX} disabled={adding} value={email} error={addErrors.email ? t(addErrors.email) : ''} onChange={(event) => { setEmail(event.currentTarget.value); setAddErrors((old) => ({ ...old, email: '', ...(old.phone === 'scheduling.client.error.contact' ? { phone: '' } : {}) })); }} />
+      <TextField label={t('clients.phone')} name="phone" type="tel" autoComplete="tel" maxLength={CLIENT_PHONE_MAX} disabled={adding} value={phone} error={addErrors.phone ? t(addErrors.phone) : ''} onChange={(event) => { setPhone(event.currentTarget.value); setAddErrors((old) => ({ ...old, phone: '' })); }} />
+      {addError && <p className="mova-field__error" role="alert">{t('clients.addSaveError')}</p>}
+      <Button type="submit" loading={adding}>{t('clients.save')}</Button>
     </form></Card>}
     {!filtered.length ? <EmptyState title={t('clients.empty')} /> : <Card className="mova-clients__list">
       <ul>{filtered.map((row) => <li key={row.id}>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { createMovaSupabaseClient } from '../../lib/supabase';
 import type { ReactNode } from 'react';
 import { CheckEmailPanel } from './CheckEmailPanel';
@@ -148,7 +148,12 @@ export default function StylistSignUpPage() {
           {error && <p className="stylist-auth__error" role="alert">{error}</p>}
           {captcha.challenge}
           <button className="stylist-auth__submit" type="submit" disabled={busy || !captcha.ready}>{t(busy ? 'stylistAuth.signUp.submitting' : 'stylistAuth.signUp.submit')}</button>
-          <p className="stylist-auth__legal">{t('stylistAuth.signUp.legal')}</p>
+          <p className="stylist-auth__legal">
+            <Trans i18nKey="stylistAuth.signUp.legal" components={{
+              terms: <a href="/terms" target="_blank" rel="noopener" />,
+              privacy: <a href="/privacy" target="_blank" rel="noopener" />,
+            }} />
+          </p>
 
           <div className="stylist-auth__aside"><p>{t('stylistAuth.signUp.haveAccount')} <Link className="stylist-auth__strong" to="/login">{t('stylistAuth.signUp.signIn')}</Link></p></div>
         </form>}

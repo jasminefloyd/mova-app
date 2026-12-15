@@ -71,7 +71,7 @@ test('TC-SCR-08D-01 New client starts with both consent boxes unticked and recor
   expect(sent.filter((item) => item.url.endsWith('/client-crud')).map((item) => item.body).filter((body) => (body as { action?: string }).action === 'create')).toEqual([
     expect.objectContaining({ action: 'create', display_name: 'Simone A.', phone: '(555) 555-0100', email: '' }),
   ]);
-  expect(sent.filter((item) => item.url.endsWith('/client-consents')).map((item) => item.body)).toEqual([
+  expect(sent.filter((item) => item.url.endsWith('/client-consents')).map((item) => item.body).filter((body) => (body as { action?: string }).action === 'set')).toEqual([
     expect.objectContaining({ action: 'set', client_id: clientId, purpose: 'appointment_updates', channel: 'sms', granted: true }),
   ]);
 });
