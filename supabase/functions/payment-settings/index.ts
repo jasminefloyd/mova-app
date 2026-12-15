@@ -41,13 +41,12 @@ Deno.serve(withSystemRequestLogging('payment-settings', async (request) => {
   if (body.action !== 'save' || typeof body.cash_enabled !== 'boolean' || typeof body.other_enabled !== 'boolean') {
     return respond({ code: 'INVALID_REQUEST' }, 422);
   }
-  const { data, error } = await db.from('mova_payment_method_settings').upsert({
-    artist_business_id: actor.businessId,
-    cash_enabled: body.cash_enabled,
-    zelle_recorded_enabled: false,
-    other_enabled: body.other_enabled,
-    updated_by: actor.user.id,
-  }, { onConflict: 'artist_business_id' }).select('cash_enabled,other_enabled').single();
+  const { data, error } = await db.rpc('mova_save_recorded_payment_settings', {
+    p_business_id: actor.businessId,
+    p_updated_by: actor.user.id,
+    p_cash_enabled: body.cash_enabled,
+    p_other_enabled: body.other_enabled,
+  }).single();
   if (error) return respond({ code: 'PAYMENT_SETTINGS_SAVE_FAILED' }, 500);
   return respond(data);
 }));

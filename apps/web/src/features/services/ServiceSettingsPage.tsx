@@ -39,6 +39,9 @@ export function ServiceSettingsPage({ embedded }: { embedded?: ServiceEditorEmbe
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const formElement = useRef<HTMLFormElement>(null);
   const navigateAfterSave = useRef(false);
+  const newServiceId = useRef<string | null>(null);
+  const savingService = useRef(false);
+  const [validationKey, setValidationKey] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!client || !businessId) return;
@@ -73,41 +76,80 @@ export function ServiceSettingsPage({ embedded }: { embedded?: ServiceEditorEmbe
     event.preventDefault();
     const openLooksAfterSave = navigateAfterSave.current;
     navigateAfterSave.current = false;
-    if (!client || !businessId || !form) return;
-    const priceMinor = parseMoney(form.price);
-    const depositValue = form.deposit_type === 'fixed' ? parseMoney(form.deposit) : form.deposit_type === 'percent' ? parseMoney(form.deposit) : 0;
+    if (!client || !businessId || !form || savingService.current) return;
     setLocationAssignmentError(false);
     setLocationSaveError(false);
-    if (priceMinor === null || depositValue === null || (form.deposit_type === 'percent' && (depositValue < 1 || depositValue > 10_000))) {
-      setError(true); return;
-    }
-    const selectedLocations=Object.entries(form.locationOverrides).filter(([,value])=>value.enabled).map(([locationId,value])=>({locationId,value,price:value.price.trim()?parseMoney(value.price):null,duration:value.duration.trim()?Number(value.duration):null}));
-    if(locations.length&&!selectedLocations.length){setLocationAssignmentError(true);return;}
-    if(selectedLocations.some(({value,price,duration})=>Boolean(value.price.trim())&&price===null||(duration!==null&&(!Number.isInteger(duration)||duration<5||duration>1440)))){setError(true);return;}
-    setLoading(true); setError(false);
-    const data = {
-      artist_business_id: businessId, name: form.name.trim(), category: form.category.trim() || form.name.trim(), description: form.description.trim(),
-      duration_minutes: form.duration_minutes, buffer_minutes: form.buffer_minutes, base_price_minor: priceMinor,
-      status: form.status, deposit_type: form.deposit_type, deposit_value: depositValue,
-      location_assignment_mode: locations.length ? 'selected' : 'all',
+    setValidationKey(null);
+    setError(false);
+    const validateField = (key: string, name: string) => {
+      setValidationKey(key);
+      formElement.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus();
     };
-    const result = form.id
-      ? await client.from('mova_services').update(data).eq('id', form.id).select('id').single()
-      : await client.from('mova_services').insert(data).select('id').single();
-    if (result.error||!result.data) setError(true);
-    else {
-      const serviceId=result.data.id as string;
-      if (!form.id) setForm((current) => current ? { ...current, id: serviceId } : current);
-      const assigned=selectedLocations.map(({locationId,price,duration})=>({artist_business_id:businessId,service_id:serviceId,location_id:locationId,price_minor_override:price,duration_minutes_override:duration}));
-      const upserted=assigned.length?await client.from('mova_service_locations').upsert(assigned,{onConflict:'service_id,location_id'}):{error:null};
-      const removedIds=locations.filter((location)=>!form.locationOverrides[location.id]?.enabled).map((location)=>location.id);
-      const deleted=removedIds.length?await client.from('mova_service_locations').delete().eq('service_id',serviceId).in('location_id',removedIds):{error:null};
-      if(upserted.error||deleted.error){setError(true);setLocationSaveError(true);}else {
-        if (embedded) embedded.onSaved(); else { setForm(null); await load(); if(returnTo)navigate(returnTo); }
-        if (openLooksAfterSave) navigate(operatorUrl(businessId, 'settings/portfolio'));
-      }
+    if (!form.name.trim()) return validateField('settings.serviceNameRequired', 'service-name');
+    const priceMinor = parseMoney(form.price, true);
+    if (priceMinor === null) return validateField('settings.servicePriceInvalid', 'service-price');
+    const depositValue = form.deposit_type === 'none' ? 0 : parseMoney(form.deposit, form.deposit_type === 'fixed');
+    if (depositValue === null || (form.deposit_type === 'percent' && (depositValue < 1 || depositValue > 10_000))) {
+      return validateField('settings.serviceDepositInvalid', 'service-deposit');
     }
-    setLoading(false);
+
+    const selectedLocations = Object.entries(form.locationOverrides).filter(([, value]) => value.enabled);
+    if (locations.length && !selectedLocations.length) {
+      setLocationAssignmentError(true);
+      formElement.current?.querySelector<HTMLInputElement>('.mova-service-form__locations input[type="checkbox"]')?.focus();
+      return;
+    }
+    const assignments = [];
+    for (const [locationId, value] of selectedLocations) {
+      const price = value.price.trim() ? parseMoney(value.price, true) : null;
+      if (value.price.trim() && price === null) return validateField('settings.servicePriceInvalid', `location-price-${locationId}`);
+      assignments.push({
+        location_id: locationId,
+        price_minor_override: price,
+        duration_minutes_override: value.duration.trim() ? Number(value.duration) : null,
+      });
+    }
+
+    const serviceId = form.id ?? (newServiceId.current ??= crypto.randomUUID());
+    savingService.current = true;
+    setLoading(true);
+    try {
+      const { data, error: saveError } = await client.rpc('mova_save_service', {
+        p_business_id: businessId,
+        p_service_id: serviceId,
+        p_create: !form.id,
+        p_service: {
+          name: form.name.trim(),
+          category: form.category.trim() || form.name.trim(),
+          description: form.description.trim(),
+          duration_minutes: form.duration_minutes,
+          buffer_minutes: form.buffer_minutes,
+          base_price_minor: priceMinor,
+          status: form.status,
+          deposit_type: form.deposit_type,
+          deposit_value: depositValue,
+        },
+        p_locations: assignments,
+      });
+      if (saveError?.message === 'SERVICE_LOCATIONS_INVALID') {
+        setLocationSaveError(true);
+        return;
+      }
+      if (saveError || data !== serviceId) throw new Error('SERVICE_SAVE_FAILED');
+      newServiceId.current = null;
+      if (embedded) embedded.onSaved();
+      else {
+        setForm(null);
+        await load();
+        if (returnTo) navigate(returnTo);
+      }
+      if (openLooksAfterSave) navigate(operatorUrl(businessId, 'settings/portfolio'));
+    } catch {
+      setError(true);
+    } finally {
+      savingService.current = false;
+      setLoading(false);
+    }
   };
 
   const edit = async (service: ServiceRow) => {if(!client)return;const {data}=await client.from('mova_service_locations').select('location_id,price_minor_override,duration_minutes_override').eq('service_id',service.id);const locationOverrides=Object.fromEntries(locations.map((location)=>{const item=data?.find((entry)=>entry.location_id===location.id);return[location.id,{enabled:service.location_assignment_mode==='all'||Boolean(item),price:item?.price_minor_override==null?'':formatMoneyInput(item.price_minor_override),duration:item?.duration_minutes_override==null?'':String(item.duration_minutes_override)}];}));setForm({ ...service, locationOverrides, price: formatMoneyInput(service.base_price_minor), deposit: service.deposit_type === 'fixed' ? formatMoneyInput(service.deposit_value) : service.deposit_type === 'percent' ? String(service.deposit_value / 100) : '' });};
@@ -125,29 +167,40 @@ export function ServiceSettingsPage({ embedded }: { embedded?: ServiceEditorEmbe
     setLoading(false);
   };
 
-  const startNewService = () => setForm({ ...blank, locationOverrides: locations.length === 1
-    ? { [locations[0]!.id]: { enabled: true, price: '', duration: '' } }
-    : {} });
+  const startNewService = () => {
+    newServiceId.current = null;
+    setValidationKey(null);
+    setLocationAssignmentError(false);
+    setLocationSaveError(false);
+    setError(false);
+    setForm({ ...blank, locationOverrides: locations.length === 1
+      ? { [locations[0]!.id]: { enabled: true, price: '', duration: '' } }
+      : {} });
+  };
 
-  const serviceForm = (form: ServiceForm) => <Card className="mova-service-form"><form ref={formElement} className="mova-form-stack" onSubmit={(event) => void save(event)}>
+  const serviceForm = (form: ServiceForm) => <Card className="mova-service-form"><form ref={formElement} className="mova-form-stack" onSubmit={(event) => void save(event)} onInvalid={() => {
+        navigateAfterSave.current = false;
+        setValidationKey('settings.serviceFieldsInvalid');
+      }}>
       {embedded?.onCancel && <ScreenHeader onBack={embedded.onCancel} backLabel={t('settings.cancel')} />}
       <h1>{t(form.id ? 'settings.editService' : 'settings.addService')}</h1>
-      <TextField label={t('settings.serviceName')} required maxLength={100} value={form.name} onChange={(event) => setForm({ ...form, name: event.currentTarget.value })} />
+      <TextField label={t('settings.serviceName')} name="service-name" required maxLength={100} value={form.name} onChange={(event) => setForm({ ...form, name: event.currentTarget.value })} />
       <TextArea label={t('settings.serviceDescription')} maxLength={140} value={form.description} onChange={(event) => setForm({ ...form, description: event.currentTarget.value })} />
-      <div className="mova-service-numbers mova-service-form__numbers"><TextField label={t('settings.durationShort')} type="number" min="5" max="1440" step="5" required value={form.duration_minutes} onChange={(event) => setForm({ ...form, duration_minutes: Number(event.currentTarget.value) })} /><TextField label={t('settings.bufferLabel')} type="number" min="0" max="1440" step="5" required value={form.buffer_minutes} onChange={(event) => setForm({ ...form, buffer_minutes: Number(event.currentTarget.value) })} /><TextField label={t('settings.priceShort')} required inputMode="decimal" value={form.price} onChange={(event) => setForm({ ...form, price: event.currentTarget.value })} /></div>
+      <div className="mova-service-numbers mova-service-form__numbers"><TextField label={t('settings.durationShort')} type="number" min="5" max="1440" step="1" required value={form.duration_minutes} onChange={(event) => setForm({ ...form, duration_minutes: Number(event.currentTarget.value) })} /><TextField label={t('settings.bufferLabel')} type="number" min="0" max="1440" step="1" required value={form.buffer_minutes} onChange={(event) => setForm({ ...form, buffer_minutes: Number(event.currentTarget.value) })} /><TextField label={t('settings.priceShort')} name="service-price" required inputMode="decimal" value={form.price} onChange={(event) => setForm({ ...form, price: event.currentTarget.value })} /></div>
       <section className="mova-service-form__deposit"><Toggle label={t('settings.depositToggle')} checked={form.deposit_type !== 'none'} onChange={(value)=>setForm({...form,deposit_type:value?'fixed':'none',deposit:value?form.deposit:''})}/>
-        {form.deposit_type !== 'none' && <div className="mova-service-form__deposit-fields"><div role="group" aria-label={t('settings.depositKind')} className="mova-service-form__deposit-kind"><button type="button" aria-pressed={form.deposit_type==='fixed'} onClick={()=>setForm({...form,deposit_type:'fixed'})}>$</button><button type="button" aria-pressed={form.deposit_type==='percent'} onClick={()=>setForm({...form,deposit_type:'percent'})}>%</button></div><TextField label={form.deposit_type === 'fixed' ? t('settings.depositAmount') : t('settings.depositPercent')} required inputMode="decimal" value={form.deposit} onChange={(event) => setForm({ ...form, deposit: event.currentTarget.value })} /></div>}
+        {form.deposit_type !== 'none' && <div className="mova-service-form__deposit-fields"><div role="group" aria-label={t('settings.depositKind')} className="mova-service-form__deposit-kind"><button type="button" aria-pressed={form.deposit_type==='fixed'} onClick={()=>setForm({...form,deposit_type:'fixed'})}>$</button><button type="button" aria-pressed={form.deposit_type==='percent'} onClick={()=>setForm({...form,deposit_type:'percent'})}>%</button></div><TextField label={form.deposit_type === 'fixed' ? t('settings.depositAmount') : t('settings.depositPercent')} name="service-deposit" required inputMode="decimal" value={form.deposit} onChange={(event) => setForm({ ...form, deposit: event.currentTarget.value })} /></div>}
         <p>{t('settings.depositLocationNote')}</p>
       </section>
-      <section className="mova-service-form__locations"><h2>{t('settings.locationOverrides')}</h2><p>{t('settings.locationAssignmentHint')}</p><div className="mova-service-form__location-list">{locations.map((location)=>{const value=form.locationOverrides[location.id]??{enabled:false,price:'',duration:''};const depositAmount=form.deposit_type==='fixed'?parseMoney(form.deposit):form.deposit_type==='percent'?Math.round((parseMoney(value.price)??parseMoney(form.price)??0)*(parseMoney(form.deposit)??0)/10000):0;const paymentLine=location.payment_collector==='salon'||form.deposit_type==='none'?t('settings.noDeposit'):`${t('settings.deposit')} ${formatMoney(depositAmount??0)}`;return <div className="mova-service-form__location" key={location.id}><label><input type="checkbox" checked={value.enabled} onChange={(event)=>{setLocationAssignmentError(false);setForm({...form,locationOverrides:{...form.locationOverrides,[location.id]:{...value,enabled:event.target.checked}}});}}/><span><strong>{location.name}</strong><small>{value.enabled?`${t(location.payment_collector==='artist'?'settings.youCollect':'settings.salonCollects')} · ${t(location.booking_mode==='instant'?'settings.instantBookingShort':'settings.requestToBookShort')} · ${paymentLine}`:t('settings.locationNotAssigned')}</small></span></label>{value.enabled&&<div className="mova-form-grid"><TextField label={t('settings.overridePrice')} inputMode="decimal" value={value.price} onChange={(event)=>setForm({...form,locationOverrides:{...form.locationOverrides,[location.id]:{...value,price:event.target.value}}})}/><TextField label={t('settings.overrideDuration')} type="number" min="5" max="1440" value={value.duration} onChange={(event)=>setForm({...form,locationOverrides:{...form.locationOverrides,[location.id]:{...value,duration:event.target.value}}})}/></div>}</div>;})}</div>{locationAssignmentError&&<p className="mova-field__error" role="alert">{t('settings.locationAssignmentRequired')}</p>}{locationSaveError&&<p className="mova-field__error" role="alert">{t('settings.locationSaveError')}</p>}{locations.length===0&&<p>{t('settings.locationOverridesLater')}</p>}</section>
+      <section className="mova-service-form__locations"><h2>{t('settings.locationOverrides')}</h2><p>{t('settings.locationAssignmentHint')}</p><div className="mova-service-form__location-list">{locations.map((location)=>{const value=form.locationOverrides[location.id]??{enabled:false,price:'',duration:''};const depositAmount=form.deposit_type==='fixed'?parseMoney(form.deposit,true):form.deposit_type==='percent'?Math.round((parseMoney(value.price,true)??parseMoney(form.price,true)??0)*(parseMoney(form.deposit)??0)/10000):0;const paymentLine=location.payment_collector==='salon'||form.deposit_type==='none'?t('settings.noDeposit'):`${t('settings.deposit')} ${formatMoney(depositAmount??0)}`;return <div className="mova-service-form__location" key={location.id}><label><input type="checkbox" checked={value.enabled} onChange={(event)=>{setLocationAssignmentError(false);setForm({...form,locationOverrides:{...form.locationOverrides,[location.id]:{...value,enabled:event.target.checked}}});}}/><span><strong>{location.name}</strong><small>{value.enabled?`${t(location.payment_collector==='artist'?'settings.youCollect':'settings.salonCollects')} · ${t(location.booking_mode==='instant'?'settings.instantBookingShort':'settings.requestToBookShort')} · ${paymentLine}`:t('settings.locationNotAssigned')}</small></span></label>{value.enabled&&<div className="mova-form-grid"><TextField label={t('settings.overridePrice')} name={`location-price-${location.id}`} inputMode="decimal" value={value.price} onChange={(event)=>setForm({...form,locationOverrides:{...form.locationOverrides,[location.id]:{...value,price:event.target.value}}})}/><TextField label={t('settings.overrideDuration')} type="number" min="5" max="1440" value={value.duration} onChange={(event)=>setForm({...form,locationOverrides:{...form.locationOverrides,[location.id]:{...value,duration:event.target.value}}})}/></div>}</div>;})}</div>{locations.length===0&&<p>{t('settings.locationOverridesLater')}</p>}</section>
       <section className="mova-service-form__looks"><h2>{t('settings.looksForService')}</h2><p>{t('settings.looksForServiceHint')}</p>
         <div className="mova-service-form__look-thumbs">{looks.filter((look) => look.service_ids.includes(form.id ?? '')).slice(0, 4).map((look) => look.image_url ? <img key={look.id} src={look.image_url} alt="" /> : <span key={look.id} />)}{looks.filter((look) => look.service_ids.includes(form.id ?? '')).length === 0 && <p>{t('settings.noLooksLinked')}</p>}</div>
         <button className="mova-scheduling__inline-link" type="button" onClick={() => { navigateAfterSave.current = true; formElement.current?.requestSubmit(); }}>{t('settings.addOrEditLooks')}</button>
       </section>
       <Toggle label={t('settings.bookable')} description={t('settings.bookableDescription')} checked={form.status==='active'} onChange={(value)=>setForm({...form,status:value?'active':'inactive'})}/>
       {form.id && <section className="mova-service-form__delete"><button type="button" onClick={() => setConfirmDeactivate(true)} disabled={loading}>{t('settings.deleteService')}</button><p>{t('settings.deleteServiceNote')}</p>{confirmDeactivate && <div><Button type="button" variant="secondary" onClick={() => setConfirmDeactivate(false)}>{t('settings.cancel')}</Button><Button type="button" variant="destructive" loading={loading} onClick={() => void deactivateService(form.id!)}>{t('settings.confirmDeleteService')}</Button></div>}</section>}
-      {error && !locationSaveError && <p role="alert">{t('settings.saveError')}</p>}
-      <footer className={`mova-service-form__actions${embedded && !embedded.onCancel ? ' is-single' : ''}`}>{(!embedded || embedded.onCancel) && <Button type="button" variant="secondary" onClick={() => embedded ? embedded.onCancel?.() : returnTo ? navigate(returnTo) : setForm(null)}>{t('settings.cancel')}</Button>}<Button type="submit" loading={loading}>{t('settings.saveService')}</Button></footer>
+      <footer className={`mova-service-form__actions${embedded && !embedded.onCancel ? ' is-single' : ''}`}>
+        {(validationKey || locationSaveError || locationAssignmentError || error) && <p className="mova-field__error mova-service-form__feedback" role="alert">{t(validationKey ?? (locationSaveError ? 'settings.locationSaveError' : locationAssignmentError ? 'settings.locationAssignmentRequired' : 'settings.serviceSaveFailed'))}</p>}
+        {(!embedded || embedded.onCancel) && <Button disabled={loading} type="button" variant="secondary" onClick={() => embedded ? embedded.onCancel?.() : returnTo ? navigate(returnTo) : setForm(null)}>{t('settings.cancel')}</Button>}<Button type="submit" loading={loading}>{t('settings.saveService')}</Button></footer>
     </form></Card>;
   const Root = embedded ? 'div' : 'main';
   if (identityLoading) return <Root className="mova-page"><p role="status">{t('settings.loading')}</p></Root>;
@@ -173,15 +226,16 @@ export function ServiceSettingsPage({ embedded }: { embedded?: ServiceEditorEmbe
       <div className="mova-service-list__footer"><span>{t('settings.bookingPage')}</span><strong>{t(`settings.status.${service.status}`)}</strong></div>
       <div className="mova-photo-actions"><Button variant="secondary" onClick={() => edit(service)}>{t('settings.edit')}</Button><Button variant="ghost" onClick={() => void setStatus(service)}>{service.status === 'active' ? t('settings.deactivate') : t('settings.activate')}</Button></div>
     </li>;})}</ul>}
-    {form ? serviceForm(form) : services.length===0 ? <Button onClick={() => setForm(blank)}>{t('settings.addService')}</Button> : null}
+    {form ? serviceForm(form) : services.length===0 ? <Button onClick={startNewService}>{t('settings.addService')}</Button> : null}
   </main>;
 }
 
-function parseMoney(value: string): number | null {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim());
+function parseMoney(value: string, currency = false): number | null {
+  const input = currency ? value.trim().replace(/^\$\s*/, '') : value.trim();
+  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(input);
   if (!match) return null;
   const amount = Number(match[1]) * 100 + Number(`${match[2] ?? ''}00`.slice(0, 2));
-  return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
+  return Number.isSafeInteger(amount) && amount <= 2_147_483_647 ? amount : null;
 }
 function formatMoney(amount: number) { return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(amount / 100); }
 function formatMoneyInput(amount: number) { return (amount / 100).toFixed(2); }

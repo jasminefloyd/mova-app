@@ -55,8 +55,17 @@ export async function clientsEndpoint(request: Request) {
       if (clientError || !client) throw new Error('APPOINTMENT_CLIENT_NOT_FOUND');
       return { client_number: client.client_number };
     }
+    const clientColumns = 'id,client_number,display_name,email,phone,preferred_locale,source,marketing_opted_out,last_visit_at,visit_count,created_at';
+    if (action === 'get') {
+      const number = Number(body.client_number);
+      if (!Number.isSafeInteger(number) || number < 1) throw new Error('CLIENT_NUMBER_INVALID');
+      const { data, error } = await db.from('mova_clients').select(clientColumns)
+        .eq('artist_business_id', businessId).eq('client_number', number).maybeSingle();
+      if (error) throw new Error('CLIENT_READ_FAILED');
+      return data;
+    }
     if (action === 'list') {
-      const { data, error } = await db.from('mova_clients').select('id,client_number,display_name,email,phone,preferred_locale,source,marketing_opted_out,last_visit_at,visit_count,created_at').eq('artist_business_id', businessId).order('display_name').limit(500);
+      const { data, error } = await db.from('mova_clients').select(clientColumns).eq('artist_business_id', businessId).order('display_name').limit(500);
       if (error) throw new Error('CLIENT_LIST_FAILED'); const search = clean(body.search, 100).toLowerCase();
       return (data ?? []).filter((c: Record<string, unknown>) => !search || [c.display_name,c.email,c.phone].some((v) => String(v ?? '').toLowerCase().includes(search)));
     }
@@ -86,9 +95,10 @@ export async function clientsEndpoint(request: Request) {
     }
     if (action === 'delete') {
       const id = clean(body.client_id, 64); if (!id) throw new Error('CLIENT_ID_REQUIRED');
-      const { data: media } = await db.from('mova_visit_note_media').select('storage_path').eq('artist_business_id', businessId).eq('client_id', id);
-      if (media?.length) { const { error: removalError } = await db.storage.from('mova_visit_private').remove(media.map((r: { storage_path: string }) => r.storage_path)); if (removalError) throw new Error('CLIENT_MEDIA_DELETE_FAILED'); }
-      const { error } = await db.from('mova_clients').delete().eq('id', id).eq('artist_business_id', businessId); if (error) throw new Error('CLIENT_DELETE_FAILED'); return { deleted: true };
+      const { data: deleted, error } = await db.rpc('mova_delete_client', { p_business_id: businessId, p_client_id: id });
+      if (error) throw new Error('CLIENT_DELETE_FAILED');
+      if (deleted !== true) throw new Error('CLIENT_NOT_FOUND');
+      return { deleted: true };
     }
     if (action === 'export') {
       const id = clean(body.client_id, 64); const { data: client, error } = await db.from('mova_clients').select('*').eq('id', id).eq('artist_business_id', businessId).single();

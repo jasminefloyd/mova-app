@@ -79,3 +79,61 @@ test('TC-PAY-16A-04 Save stays disabled until a switch changes, then writes the 
   await expect(page.getByRole('button', { name: 'Saved' })).toBeDisabled();
   expect(saves).toEqual([{ action: 'save', cash_enabled: true, other_enabled: true }]);
 });
+
+test('S06-001 Other stays off across reload and another tab after a confirmed save', async ({ page, context }) => {
+  await openOperatorPage(page, '/');
+  let recorded = { cash_enabled: true, other_enabled: true };
+  let shouldReject = true;
+  const handler = async (route: Route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const body = route.request().postDataJSON();
+    if (body.action === 'save' && !shouldReject) {
+      recorded = { cash_enabled: body.cash_enabled, other_enabled: body.other_enabled };
+    }
+    return json(route, { ...settings, ...recorded });
+  };
+  await page.route('**/functions/v1/payment-settings', handler);
+  await page.goto('/BID-1/settings/payments');
+  const other = page.getByRole('switch', { name: /Other/ });
+  const save = page.getByRole('button', { name: 'Save payment settings' });
+  await other.uncheck();
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText("couldn't save your payment settings");
+  await expect(other).not.toBeChecked();
+  shouldReject = false;
+  await save.click();
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeDisabled();
+  await page.reload();
+  await expect(other).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: /^Cash/ })).toBeChecked();
+  const second = await context.newPage();
+  await openOperatorPage(second, '/');
+  await second.route('**/functions/v1/payment-settings', handler);
+  await second.goto('/BID-1/settings/payments');
+  const secondOther = second.getByRole('switch', { name: /Other/ });
+  await expect(secondOther).not.toBeChecked();
+  await second.route('**/rest/v1/mova_payment_method_settings?*', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({ status: 200, headers: cors, json: { ...recorded, pay_links_enabled: true } }));
+  await second.route('**/rest/v1/mova_appointments?*', (route) => {
+    if (!new URL(route.request().url()).searchParams.has('appointment_number')) return route.fallback();
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    return route.fulfill({ status: 200, headers: cors, json: {
+      id: 'e1520000-0000-4000-8000-000000000501', appointment_number: 1,
+      client_name: 'Synthetic QA Client', client_locale: 'en-US', service_name_snapshot: 'QA service',
+      location_id: 'e2500000-0000-4000-8000-000000000050', balance_due_minor: 8500,
+    } });
+  });
+  await second.goto('/BID-1/appointments/AID-1/pay');
+  await expect(second.getByRole('radio', { name: 'Cash', exact: true })).toBeVisible();
+  await expect(second.getByRole('radio', { name: 'Other', exact: true })).toHaveCount(0);
+  await second.goto('/BID-1/settings/payments');
+  await secondOther.check();
+  await second.getByRole('button', { name: 'Save payment settings' }).click();
+  await expect(second.getByRole('button', { name: 'Saved' })).toBeDisabled();
+  await page.reload();
+  await expect(other).toBeChecked();
+  await second.goto('/BID-1/appointments/AID-1/pay');
+  await expect(second.getByRole('radio', { name: 'Other', exact: true })).toBeVisible();
+});

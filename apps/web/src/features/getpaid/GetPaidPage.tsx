@@ -61,19 +61,22 @@ export function GetPaidPage() {
         .select('id,appointment_number,status,starts_at,service_name_snapshot,service_price_minor,balance_due_minor,client_name,client_phone,client_locale,location_id,artist_business_id')
         .eq('appointment_number', appointmentNumber).eq('artist_business_id', businessId).maybeSingle();
       if (aError || !a) throw new Error();
-      const [{ data: paymentLocation }, stripe, { data: methods }, { data: services }] = await Promise.all([
+      const [{ data: paymentLocation }, stripe, { data: methods, error: methodsError }, { data: services }] = await Promise.all([
         client.from('mova_locations').select('name,payment_collector,time_zone').eq('id', a.location_id).eq('artist_business_id', businessId).maybeSingle(),
         loadStripeStatus(client, businessId).catch(() => null),
         client.from('mova_payment_method_settings').select('cash_enabled,other_enabled,pay_links_enabled').eq('artist_business_id', businessId).maybeSingle(),
         client.from('mova_appointment_services').select('position,service_name_snapshot').eq('appointment_id', a.id).eq('artist_business_id', businessId).order('position'),
       ]);
+      if (methodsError) throw new Error();
       setAppointment(a as Appointment);
       setServiceNames(services?.length ? services.map((item) => item.service_name_snapshot) : [a.service_name_snapshot]);
       setCollector(paymentLocation?.payment_collector === 'salon' ? 'salon' : 'artist');
       setAmount(((a.balance_due_minor ?? 0) / 100).toFixed(2));
       setStripeReady(stripe?.card_payments_available === true);
-      if (methods) { setSettings({ cash_enabled: methods.cash_enabled, other_enabled: methods.other_enabled }); setPayLinksOn(methods.pay_links_enabled !== false); }
+      setSettings({ cash_enabled: methods?.cash_enabled ?? true, other_enabled: methods?.other_enabled ?? true });
+      setPayLinksOn(methods?.pay_links_enabled !== false);
     } catch {
+      setAppointment(null);
       setError(true);
     } finally {
       setLoading(false);
@@ -113,7 +116,7 @@ export function GetPaidPage() {
   };
 
   const save = async () => {
-    if (!client || !businessId || !appointment || amountMinor <= 0) return;
+    if (!client || !businessId || !appointment || !availableMethods.includes(method) || amountMinor <= 0) return;
     setBusy(true); setError(false);
     try {
       const response = await fetch(endpoint('manual-payment-record'), { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ appointment_id: appointment.id, method, amount_minor: amountMinor, collector, recorded_method_label: method === 'other' ? otherLabel.trim() : undefined }) });
@@ -209,7 +212,7 @@ export function GetPaidPage() {
       <footer className="mova-get-paid__actions">
         {method === 'card'
           ? <Button type="button" loading={busy} disabled={!stripeReady || !payLinksOn || balance <= 0} onClick={() => void createLink()}>{cardMode === 'text' ? t('money.sendPayLink', { amount: currency(balance) }) : t('money.showPayQr')}</Button>
-          : <Button type="button" loading={busy} disabled={amountMinor <= 0 || amountMinor > balance || (method === 'other' && !otherLabel.trim())} onClick={() => void save()}>{method === 'cash' ? t('money.saveCashPayment') : t('money.savePayment', { amount: currency(amountMinor) })}</Button>}
+          : <Button type="button" loading={busy} disabled={!availableMethods.includes(method) || amountMinor <= 0 || amountMinor > balance || (method === 'other' && !otherLabel.trim())} onClick={() => void save()}>{method === 'cash' ? t('money.saveCashPayment') : t('money.savePayment', { amount: currency(amountMinor) })}</Button>}
       </footer>
     </>}
   </main>;

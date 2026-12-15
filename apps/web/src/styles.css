@@ -1202,6 +1202,7 @@ select,
 .mova-service-form .mova-toggle { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: var(--radius-2xl); padding: var(--space-3) var(--space-4); background: var(--surface); }
 .mova-service-form .mova-toggle small { color: var(--ink-muted); }
 .mova-service-form__actions { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(110px,.7fr) minmax(0,1.5fr); gap: var(--space-2); margin-inline: calc(var(--gutter) * -1); border-top: 1px solid var(--line); padding: var(--space-3) var(--gutter) calc(var(--space-4) + env(safe-area-inset-bottom)); background: var(--surface-page); }
+.mova-service-form__feedback { grid-column: 1 / -1; }
 .mova-service-form__actions .mova-button { min-height: 56px; }
 .mova-service-form__actions.is-single { grid-template-columns: 1fr; }
 .mova-public-services__description { margin: var(--space-1) 0 var(--space-2); color: var(--ink-secondary); font-size: var(--fs-body-s); line-height: 1.45; }

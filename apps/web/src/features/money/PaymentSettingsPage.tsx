@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, ErrorState, ScreenHeader, Toggle } from '../../components';
@@ -71,6 +71,7 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
   const [stripeError, setStripeError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const saveInFlight = useRef(false);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -90,7 +91,7 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
     try {
       const response = await fetch(`${publicEnv.VITE_SUPABASE_URL}/functions/v1/payment-settings`, { method: 'POST', headers: h, body: JSON.stringify({ action: 'get' }) });
       const body = await response.json();
-      if (!response.ok || !body.data) throw new Error();
+      if (!response.ok || body.error || typeof body.data?.cash_enabled !== 'boolean' || typeof body.data?.other_enabled !== 'boolean') throw new Error();
       const next: Settings = { ...defaults, ...body.data, salon_locations: Array.isArray(body.data.salon_locations) ? body.data.salon_locations : [] };
       setSettings(next);
       setSavedMethods({ cash_enabled: next.cash_enabled, other_enabled: next.other_enabled });
@@ -121,17 +122,20 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
 
   const save = async (): Promise<boolean> => {
     if (!dirty) return true;
-    const h = await headers();
-    if (!h) return false;
+    if (saveInFlight.current) return false;
+    saveInFlight.current = true;
     setSaving(true); setSaveError(false); setSaved(false);
     try {
+      const h = await headers();
+      if (!h) throw new Error();
       const methods = { cash_enabled: settings.cash_enabled, other_enabled: settings.other_enabled };
       const response = await fetch(`${publicEnv.VITE_SUPABASE_URL}/functions/v1/payment-settings`, { method: 'POST', headers: h, body: JSON.stringify({ action: 'save', ...methods }) });
-      if (!response.ok) throw new Error();
-      setSavedMethods(methods);
+      const { data, error } = await response.json();
+      if (!response.ok || error || data?.cash_enabled !== methods.cash_enabled || data?.other_enabled !== methods.other_enabled) throw new Error();
+      setSavedMethods({ cash_enabled: data.cash_enabled, other_enabled: data.other_enabled });
       setSaved(true);
       return true;
-    } catch { setSaveError(true); return false; } finally { setSaving(false); }
+    } catch { setSaveError(true); return false; } finally { saveInFlight.current = false; setSaving(false); }
   };
 
   const connectStripe = async () => {
@@ -223,9 +227,9 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
         <Card className="mova-payment-settings__manual">
           <h2>{t('money.recordedPayments')}</h2>
           <p>{t('money.recordedOnlyDisclaimer')}</p>
-          <Toggle label={t('money.methods.cash')} description={t('money.cashHint')} checked={settings.cash_enabled} onChange={(value) => setMethod('cash_enabled', value)} />
+          <Toggle label={t('money.methods.cash')} description={t('money.cashHint')} checked={settings.cash_enabled} disabled={saving} onChange={(value) => setMethod('cash_enabled', value)} />
           {/* Zelle: hidden until owner decision A-16 (zelle_available is always false today). */}
-          <Toggle label={t('money.methods.other')} description={t('money.otherHint')} checked={settings.other_enabled} onChange={(value) => setMethod('other_enabled', value)} />
+          <Toggle label={t('money.methods.other')} description={t('money.otherHint')} checked={settings.other_enabled} disabled={saving} onChange={(value) => setMethod('other_enabled', value)} />
         </Card>
 
         {salonNames && <aside className="mova-payment-settings__salon">
@@ -235,10 +239,10 @@ export function PaymentSettingsPage({ embedded }: { embedded?: PaymentSettingsEm
             : <a href={operatorUrl(businessId, 'settings/locations')}>{t('money.changeInLocations')}</a>}
         </aside>}
 
-        {saveError && <p role="alert">{t('money.settingsSaveError')}</p>}
         {saved && <p role="status" className="mova-visually-hidden">{t('money.settingsSaved')}</p>}
         {needsMethod && <p role="alert">{t('money.onboardingNeedsMethod')}</p>}
         <footer className="mova-payment-settings__actions">
+          {saveError && <p role="alert">{t('money.settingsSaveError')}</p>}
           {embedded
             ? <Button type="button" loading={saving || continuing} onClick={() => void continueSetup()}>{embedded.continueLabel}</Button>
             : <Button type="button" loading={saving} disabled={!dirty} onClick={() => void save()}>{saved && !dirty ? t('money.savedShort') : t('money.savePaymentSettings')}</Button>}

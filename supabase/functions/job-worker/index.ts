@@ -190,6 +190,9 @@ Deno.serve(withSystemRequestLogging('job-worker', async (request) => {
     try {
       if (job.job_type === 'outbox_event' && typeof job.payload?.outbox_event_id === 'string') {
         await processOutboxEvent(db, job.payload.outbox_event_id);
+      } else if (job.job_type === 'client_media_delete' && typeof job.payload?.path === 'string') {
+        const { error } = await db.storage.from('mova_visit_private').remove([job.payload.path]);
+        if (error) throw new Error('CLIENT_MEDIA_DELETE_FAILED');
       } else if (job.job_type === 'marketing_email' && typeof job.payload?.delivery_id === 'string') {
         await deliverMarketingEmail(db, (name) => Deno.env.get(name), job.payload.delivery_id);
       } else if (job.job_type === 'stripe_checkout_expire'

@@ -2,7 +2,6 @@ import { expect, test, type Route } from '@playwright/test';
 
 const businessId = 'e2500000-0000-4000-8000-000000000001';
 const locationId = 'e2500000-0000-4000-8000-000000000050';
-const serviceId = 'e2500000-0000-4000-8000-000000000301';
 const userId = 'e2500000-0000-4000-8000-000000000777';
 const projectRef = new URL(process.env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321').hostname.split('.')[0] ?? '127';
 const cors = {
@@ -73,15 +72,13 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
       }
       return json(accept.includes('vnd.pgrst.object') ? (claimed ? progress : null) : claimed ? [progress] : []);
     }
-    if (table === 'mova_services') {
-      if (method === 'POST') {
-        const body = route.request().postDataJSON() as Record<string, unknown>;
-        services.push({ ...body, id: serviceId });
-        writes.push({ name: table, body });
-        return json({ id: serviceId }, 201);
-      }
-      return json(services);
+    if (table === 'mova_save_service') {
+      const body = route.request().postDataJSON() as { p_service_id: string; p_service: Record<string, unknown> };
+      services.push({ ...body.p_service, id: body.p_service_id });
+      writes.push({ name: table, body });
+      return json(body.p_service_id);
     }
+    if (table === 'mova_services') return json(services);
     if (table === 'mova_locations') {
       if (method === 'HEAD') return route.fulfill({ status: 200, headers: { ...cors, 'Content-Range': `0-0/${locations.length}` } });
       return json(accept.includes('vnd.pgrst.object') ? (locations[0] ?? null) : locations);
@@ -101,7 +98,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
     if (name === 'payment-settings') {
       const body = route.request().postDataJSON() as Record<string, unknown>;
       if (body.action === 'save') writes.push({ name, body });
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ data: { cash_enabled: false, other_enabled: false, salon_locations: [] }, error: null }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ data: { cash_enabled: body.cash_enabled ?? false, other_enabled: body.other_enabled ?? false, salon_locations: [] }, error: null }) });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ data: {}, error: null, request_id: 'onboarding-qa' }) });
   });
@@ -168,7 +165,7 @@ test('new stylist completes onboarding: profile, photo, where you work, what you
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Mova, Ari' })).toBeVisible({ timeout: 8000 });
   await expect(page.getByRole('link', { name: 'mova-beauty.co/a/rooted-beauty-qa' })).toBeVisible();
   expect(writes.find(({ name }) => name === 'mova_publish_artist_profile')?.body).toMatchObject({ p_search_index_enabled: false });
-  expect(writes.map(({ name }) => name)).toEqual(expect.arrayContaining(['mova_claim_artist_profile_with_names', 'location-save', 'mova_services', 'payment-settings', 'mova_publish_artist_profile']));
+  expect(writes.map(({ name }) => name)).toEqual(expect.arrayContaining(['mova_claim_artist_profile_with_names', 'location-save', 'mova_save_service', 'payment-settings', 'mova_publish_artist_profile']));
   await page.getByRole('button', { name: 'Go to Settings' }).click();
   await expect(page).toHaveURL(/\/BID-1\/settings\/?$/);
 });
