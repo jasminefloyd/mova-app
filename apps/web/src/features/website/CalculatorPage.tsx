@@ -48,6 +48,7 @@ export default function CalculatorPage() {
   const { t } = useTranslation();
   const shell = useSiteShell();
   const [input, setInput] = useState<CalculatorInput>(DEFAULT_INPUT);
+  const [resetCount, setResetCount] = useState(0);
   const [open, setOpen] = useState(0);
   const [period, setPeriod] = useState<Period>('year');
   const [promptOpen, setPromptOpen] = useState(false);
@@ -72,6 +73,14 @@ export default function CalculatorPage() {
       return next;
     });
   };
+  const reset = () => {
+    setInput(DEFAULT_INPUT);
+    setOpen(0);
+    setPeriod('year');
+    setPromptOpen(false);
+    setBreakdownVisible(false);
+    setResetCount(count => count + 1);
+  };
   const toggleSetup = (setup: Setup) => {
     if (input.setups[setup] && selected.length === 1) return; // keep at least one
     update({ setups: { ...input.setups, [setup]: !input.setups[setup] } });
@@ -87,7 +96,10 @@ export default function CalculatorPage() {
     </section>
 
     <section className="mova-site__container mova-calc__compare" aria-labelledby="calc-compare-h">
-      <div className="mova-calc__compare-head"><h2 id="calc-compare-h">Compare</h2><span>Pick two or all three</span></div>
+      <div className="mova-calc__compare-head">
+        <h2 id="calc-compare-h">Compare</h2><span>Pick two or all three</span>
+        <button type="button" className="mova-calc__link mova-calc__reset" onClick={reset}>Reset calculator</button>
+      </div>
       <div className="mova-calc__picks">
         {SETUPS.map((setup) => <label key={setup} className="mova-calc__pick" data-on={input.setups[setup] || undefined}>
           <input type="checkbox" checked={input.setups[setup]} onChange={() => toggleSetup(setup)} />
@@ -98,7 +110,7 @@ export default function CalculatorPage() {
     </section>
 
     <section className="mova-site__container mova-calc__main" aria-label="Your numbers and results">
-      <Steps input={input} update={update} open={open} setOpen={setOpen} selected={selected} problem={read.ok ? null : read.problem} />
+      <Steps key={resetCount} input={input} update={update} open={open} setOpen={setOpen} selected={selected} problem={read.ok ? null : read.problem} />
       <Results id="results" weeks={weeks} numbers={numbers} period={period} setPeriod={setPeriod}
         problem={read.ok ? null : read.problem} breakdownVisible={breakdownVisible} onOpenBreakdown={() => setPromptOpen(true)} />
     </section>
@@ -317,7 +329,7 @@ function Results({ id, weeks, numbers, period, setPeriod, problem, breakdownVisi
     {v && <div className="mova-calc__verdict"><strong>{v.title}</strong><span>{v.body}</span></div>}
     {n && weeks.length > 0 && (breakdownVisible
       ? <a className="mova-calc__cta" href="#breakdown">See the full breakdown ↓</a>
-      : <button type="button" className="mova-calc__cta" aria-haspopup="dialog" onClick={onOpenBreakdown}>See the full breakdown ↓</button>)}
+      : <button type="button" className="mova-calc__cta" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onOpenBreakdown(); }}>See the full breakdown ↓</button>)}
     <p className="mova-calc__note">An estimate, not tax or legal advice. State taxes aren’t included.</p>
   </div>;
 }

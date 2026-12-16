@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-const signupSelector = 'a[href="/signup?from=calculator"]';
-const signupLabel = process.env.VITE_TRIAL_ENABLED === 'true' ? 'Start your free trial' : 'Start free';
+const trialEnabled = process.env.VITE_TRIAL_ENABLED === 'true';
+const signupPath = trialEnabled ? '/signup?from=calculator&offer=growth-trial' : '/signup?from=calculator';
+const signupSelector = `a[href="${signupPath}"]`;
+const signupLabel = trialEnabled ? 'Start your free trial' : 'Start free';
 
 test('calculator offers signup above the inputs and at the bottom, even with invalid inputs', async ({ page }) => {
   await page.goto('/calculator');
@@ -51,5 +53,5 @@ test('starting signup from the breakdown offer preserves calculator attribution'
   const signupEvent = page.waitForRequest((request) => request.url().endsWith('/api/calculator-event') && request.postData() === 'start_free_clicked');
   await page.getByRole('dialog').getByRole('link', { name: signupLabel, exact: true }).click();
   await signupEvent;
-  await expect(page).toHaveURL(/\/signup\?from=calculator$/);
+  await expect(page).toHaveURL(signupPath);
 });

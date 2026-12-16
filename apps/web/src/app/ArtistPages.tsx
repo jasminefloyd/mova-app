@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Avatar, Button, Card, EmptyState, HelpLauncherContext, Icon, ListRow, ScreenHeader } from '../components';
 import { HomeAppointments } from '../features/bookings/HomeAppointments';
@@ -18,7 +18,7 @@ type SettingsProfile = { display_name: string; handle: string; is_published: boo
 
 export function ArtistPage({ section }: { section: Section }) {
   const { t } = useTranslation();
-  const { businessId } = useArtistBusiness();
+  const { businessId } = useParams();
   const title = section === 'growth' ? t('navigation.growthTitle') : t(`navigation.${section}`);
   if (section === 'home') return <HomeAppointments onOpenSettings={() => window.location.assign(operatorUrl(businessId, 'settings'))} />;
   if (section === 'reports') return <ReportsPage />;
@@ -33,6 +33,8 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const { client, businessId } = useArtistBusiness();
+  const { businessId: routeBusinessId } = useParams();
+  const settingsUrl = (section: string) => operatorUrl(routeBusinessId, section);
   const [profile, setProfile] = useState<SettingsProfile | null>(null);
   const [serviceCount, setServiceCount] = useState<number|null>(null);
   const [locationCount, setLocationCount] = useState<number|null>(null);
@@ -116,10 +118,13 @@ export function SettingsPage() {
   };
   const initials = (profile?.display_name ?? '').split(/\s+/).map((part)=>part[0]).join('').slice(0,2).toUpperCase();
   const showcaseStatus = profile ? t(profile.is_published ? 'settings.published' : 'settings.unpublished') : null;
-  const publicUrl=profile?.handle?`${window.location.hostname==='localhost'?window.location.origin:'https://mova-beauty.co'}/a/${encodeURIComponent(profile.handle)}`:undefined;
+  const localHost = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const publicUrl = profile?.handle
+    ? `${localHost ? window.location.origin : 'https://mova-beauty.co'}/a/${encodeURIComponent(profile.handle)}`
+    : undefined;
   const localeName=i18n.resolvedLanguage==='es-US'?t('onboarding.spanish'):t('onboarding.english');
   return <main className="mova-page mova-settings-page">
-    <ScreenHeader title={t('navigation.settings')} leadingIcon="close" backLabel={t('settings.close')} onBack={() => navigate(operatorUrl(businessId,''))} />
+    <ScreenHeader title={t('navigation.settings')} leadingIcon="close" backLabel={t('settings.close')} onBack={() => navigate(settingsUrl(''))} />
     <Card tone="inverse" className="mova-settings-profile">
       <Avatar label={profile?.display_name ?? t('settings.profile')} src={profile?.photoUrl ?? null} {...(initials ? { initials } : { placeholder: true })} size={56} />
       <span>
@@ -128,21 +133,21 @@ export function SettingsPage() {
       </span>
     </Card>
     <div className="mova-settings-actions">{profile?.is_published
-      ? <Button variant="secondary" disabled={!publicUrl} onClick={()=>publicUrl&&window.open(publicUrl,'_blank','noopener,noreferrer')}>{t('settings.viewMyPage')}</Button>
+      ? publicUrl && <a className="mova-button mova-button--secondary" href={publicUrl}>{t('settings.viewMyPage')}</a>
       : <Button loading={publishing} disabled={!profile} onClick={()=>void publishShowcase()}>{t('settings.publishShowcase')}</Button>}
-      <Button variant="secondary" onClick={()=>navigate(operatorUrl(businessId,'settings/qr'))}>{t('settings.showMyQr')}</Button>
+      <Button variant="secondary" onClick={()=>navigate(settingsUrl('settings/qr'))}>{t('settings.showMyQr')}</Button>
     </div>
     {publishError && <p role="alert">{t('settings.publishShowcaseError')}</p>}
     <Card className="mova-settings-menu">
-      <ListRow title={t('settings.profilePortfolio')} trailing={<Icon name="chevron" size={18}/>} href={operatorUrl(businessId,'settings/profile')} />
-      <ListRow title={t('settings.servicesPricesDeposits')} trailing={serviceCount===null?'—':String(serviceCount)} href={operatorUrl(businessId,'settings/services')} />
-      <ListRow title={t('settings.locationsHours')} trailing={locationCount===null?'—':String(locationCount)} href={operatorUrl(businessId,'settings/locations')} />
+      <ListRow title={t('settings.profilePortfolio')} trailing={<Icon name="chevron" size={18}/>} href={settingsUrl('settings/profile')} />
+      <ListRow title={t('settings.servicesPricesDeposits')} trailing={serviceCount===null?'—':String(serviceCount)} href={settingsUrl('settings/services')} />
+      <ListRow title={t('settings.locationsHours')} trailing={locationCount===null?'—':String(locationCount)} href={settingsUrl('settings/locations')} />
       {/* CN1: one Connections row replaces Calendar sync, Reviews & Google profile and Google · profile & calendar. */}
-      <ListRow title={t('connections.settingsRow')} trailing={connectionsSummary} href={operatorUrl(businessId,'settings/connections')} />
-      <ListRow title={t('settings.paymentsPayouts')} trailing={paymentSummary} href={operatorUrl(businessId,'settings/payments')} />
-      <ListRow title={t('settings.plan')} trailing={planTrailing} href={operatorUrl(businessId,'settings/plan')} />
-      <ListRow title={t('settings.languageNotifications')} trailing={localeName} href={operatorUrl(businessId,'settings/notifications')} />
-      <ListRow title={t('settings.privacyData')} href={operatorUrl(businessId,'settings/privacy')} />
+      <ListRow title={t('connections.settingsRow')} trailing={connectionsSummary} href={settingsUrl('settings/connections')} />
+      <ListRow title={t('settings.paymentsPayouts')} trailing={paymentSummary} href={settingsUrl('settings/payments')} />
+      <ListRow title={t('settings.plan')} trailing={planTrailing} href={settingsUrl('settings/plan')} />
+      <ListRow title={t('settings.languageNotifications')} trailing={localeName} href={settingsUrl('settings/notifications')} />
+      <ListRow title={t('settings.privacyData')} href={settingsUrl('settings/privacy')} />
       {help && <ListRow title={t('help.settingsRow')} trailing={<Icon name="chevron" size={18}/>} onClick={help.open} />}
     </Card>
     <button type="button" className="mova-settings-feedback" onClick={()=>setFeedbackOpen(true)}><Icon name="message" size={16}/>{t('feedback.link')} <span>{t('feedback.linkAction')}</span></button>

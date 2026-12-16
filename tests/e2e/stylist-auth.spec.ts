@@ -85,7 +85,7 @@ test.describe('stylist sign-up (/signup)', () => {
     await expect.poll(() => events.length).toBe(1);
     const visit = events[0]?.visit;
     expect(events[0]).toMatchObject({ landing: '/calculator', path: '/calculator', channel: 'direct / unknown', source: '', medium: '', campaign: '', content: '', visitor: expect.any(String) });
-    await page.locator('a[href="/signup?from=calculator"]').first().click();
+    await page.locator('a[href^="/signup?from=calculator"]').first().click();
     await expect.poll(() => calculatorOrigin).toBe(new URL(page.url()).origin);
     await expect.poll(() => events.some(event => event.signupClick === true && event.visit === visit)).toBe(true);
     await expect.poll(() => events.some(event => event.path === '/signup' && event.visit === visit)).toBe(true);
@@ -130,7 +130,7 @@ test.describe('stylist sign-up (/signup)', () => {
         ...session(), user: { ...user, created_at: newAccount ? new Date().toISOString() : user.created_at },
       }));
       await page.goto('/calculator');
-      await page.locator('a[href="/signup?from=calculator"]').first().click();
+      await page.locator('a[href^="/signup?from=calculator"]').first().click();
       await page.getByLabel('First name').fill('Ari');
       await page.getByLabel('Last name').fill('Monroe');
       await page.getByLabel('Email', { exact: true }).fill('new-stylist@mova.invalid');

@@ -1,3 +1,4 @@
+import { CLIENT_EMAIL_MAX, CLIENT_NAME_MAX, CLIENT_PHONE_MAX, validateClientContact } from '../../../../../packages/domain/src/client-contact';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +57,10 @@ export function BookingRoute() {
   const [artist,setArtist]=useState<PublicArtist|null>(null);const [groups,setGroups]=useState<Group[]>([]);const [openDays,setOpenDays]=useState<OpenDay[]>([]);const [availabilityLoading,setAvailabilityLoading]=useState(true);const [day,setDay]=useState(draft?.day??'');const [dayPage,setDayPage]=useState(0);const [serviceIds,setServiceIds]=useState<string[]>(draft?.serviceIds ?? requestedServiceIds);
   const [slot,setSlot]=useState<Slot|null>(draft?.slot??null);const [locationId,setLocationId]=useState(draft?.locationId??'');const [alternateStartsAt,setAlternateStartsAt]=useState(draft?.alternateStartsAt??'');const [clientNote,setClientNote]=useState('');const [name,setName]=useState('');const [email,setEmail]=useState('');const [phone,setPhone]=useState('');const [consents,setConsents]=useState<ConsentChoices>(emptyConsentChoices);const [step,setStep]=useState<'times'|'details'>('times');const [busy,setBusy]=useState(false);const [error,setError]=useState(false);const [windowNotice,setWindowNotice]=useState('');const [availabilityRefresh,setAvailabilityRefresh]=useState(0);
   const [captchaToken,setCaptchaToken]=useState<string|null>(null);const [captchaReset,setCaptchaReset]=useState(0);
+  const contact = validateClientContact(email, phone);
+  const detailsMissing = !name.trim() || contact.contact;
+  const invalidDetails = detailsMissing || name.trim().length > CLIENT_NAME_MAX || contact.email || contact.phone;
+  const verificationMissing = Boolean(hcaptchaSiteKey) && !captchaToken;
   const addServiceSelect = useRef<HTMLSelectElement>(null);
   const requestIdentity=useRef<{key:string;token:string}|null>(null);
   const [clientSession, setClientSession] = useState<'checking' | 'signed-in' | 'guest'>('checking');
@@ -166,12 +171,12 @@ export function BookingRoute() {
   if (selectedLook) signInQuery.set('portfolio_item_id', selectedLook.id);
   const signIn=()=>{if(typeof window!=='undefined')window.sessionStorage.setItem(`mova_booking_draft_${handle}`,JSON.stringify({serviceIds,day,slot,locationId,alternateStartsAt} satisfies BookingDraft));};
   const create=async()=>{
-    if(!slot||!locationId)return;
+    if (!slot || !locationId || invalidDetails || verificationMissing || busy) return;
     setBusy(true);setError(false);
     try{
       requestIdentity.current??={key:crypto.randomUUID(),token:btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')};
       const profileVisit = await profileVisitForBooking(handle);
-      const response=await fetch(api('booking-create'),{method:'POST',headers:{'Content-Type':'application/json',apikey:publicEnv.VITE_SUPABASE_ANON_KEY??'','Idempotency-Key':requestIdentity.current.key},body:JSON.stringify({...(captchaToken?{captcha_token:captchaToken}:{}),location_id:locationId,service_ids:serviceIds,starts_at:slot.starts_at,alternate_starts_at:alternateStartsAt||undefined,client_note:clientNote.trim()||undefined,portfolio_item_id:selectedLook?.id,client_name:name,client_email:email||undefined,client_phone:phone||undefined,client_locale:locale,manage_token:requestIdentity.current.token,profile_visit_key:profileVisit,consents})});
+      const response=await fetch(api('booking-create'),{method:'POST',headers:{'Content-Type':'application/json',apikey:publicEnv.VITE_SUPABASE_ANON_KEY??'','Idempotency-Key':requestIdentity.current.key},body:JSON.stringify({...(captchaToken?{captcha_token:captchaToken}:{}),location_id:locationId,service_ids:serviceIds,starts_at:slot.starts_at,alternate_starts_at:alternateStartsAt||undefined,client_note:clientNote.trim()||undefined,portfolio_item_id:selectedLook?.id,client_name:name.trim(),client_email:email.trim()||undefined,client_phone:phone.trim()||undefined,client_locale:locale,manage_token:requestIdentity.current.token,profile_visit_key:profileVisit,consents})});
       const body=await response.json();if(!response.ok||!body.data?.manage_url){setCaptchaReset((n)=>n+1);if(['SLOT_OUTSIDE_BOOKING_WINDOW','SLOT_OUTSIDE_LOCATION_HOURS','SLOT_TAKEN'].includes(body.data?.code)){linkedSlotChecked.current = true;setWindowNotice(t(body.data?.code === 'SLOT_OUTSIDE_BOOKING_WINDOW' ? 'booking.slotWindowExpired' : 'booking.chatSlotUnavailable'));setStep('times');setSlot(null);setLocationId('');setAvailabilityRefresh((value)=>value+1);return;}throw new Error();}
       if(typeof body.data.id==='string'&&/^[0-9a-f-]{36}$/i.test(body.data.id))trackProfileEvent(handle,'booking_completed',body.data.id);
       if(typeof window!=='undefined'){
@@ -295,9 +300,9 @@ export function BookingRoute() {
       </Card>
       {clientProfilesEnabled&&clientSession==='guest'&&<Card className="mova-booking__signin"><Icon name="user" size={28}/><Link to={`/signin?artist=${encodeURIComponent(handle)}&returnTo=${encodeURIComponent(`/a/${handle}/book?${signInQuery}`)}`} onClick={signIn}><strong>{t('identity.haveProfileSignIn')}</strong><small>{t('identity.fillDetailsPrompt')}</small></Link><Icon name="chevron" size={24}/></Card>}
       <section className="mova-booking__details"><h2>{t('booking.yourDetails')}</h2>{slot?.booking_mode==='request'&&<><p className="mova-booking__request-honesty">{t('booking.requestNotConfirmed')}</p><label className="mova-field"><span>{t('booking.anotherTimeOptional')}</span><select value={alternateStartsAt} onChange={(event)=>setAlternateStartsAt(event.target.value)}><option value="">{t('booking.noAlternate')}</option>{alternateSlots.map((item)=><option key={item.starts_at} value={item.starts_at}>{formatSlot(item)}</option>)}</select></label><TextArea label={t('booking.noteForStylist')} value={clientNote} onChange={(event)=>setClientNote(event.currentTarget.value.slice(0,1000))}/></>}
-        <TextField label={t('booking.name')} autoComplete="name" value={name} onChange={(event)=>setName(event.target.value)} required/>
-        <TextField label={t('booking.email')} type="email" autoComplete="email" value={email} onChange={(event)=>{setEmail(event.target.value);updateConsentContact('email',Boolean(event.target.value));}}/>
-        <TextField label={t('booking.phone')} type="tel" autoComplete="tel" value={phone} onChange={(event)=>{setPhone(event.target.value);updateConsentContact('sms',Boolean(event.target.value));}}/>
+        <TextField label={t('booking.name')} maxLength={CLIENT_NAME_MAX} autoComplete="name" value={name} onChange={(event)=>setName(event.target.value)} required/>
+        <TextField label={t('booking.email')} aria-label={t('booking.email')} type="email" maxLength={CLIENT_EMAIL_MAX} {...(contact.email ? { error: t('scheduling.client.error.email') } : {})} autoComplete="email" value={email} onChange={(event)=>{setEmail(event.target.value);updateConsentContact('email',Boolean(event.target.value));}}/>
+        <TextField label={t('booking.phone')} aria-label={t('booking.phone')} type="tel" maxLength={CLIENT_PHONE_MAX} {...(contact.phone ? { error: t('scheduling.client.error.mobile') } : {})} autoComplete="tel" value={phone} onChange={(event)=>{setPhone(event.target.value);updateConsentContact('sms',Boolean(event.target.value));}}/>
         <fieldset className="mova-booking__consents"><legend>{t('booking.communicationChoices')}</legend><p>{t('booking.appointmentUpdatesNotice')}</p>
           {Boolean(email)&&<label><input type="checkbox" checked={consents.review_requests.email} onChange={(event)=>setConsent('review_requests','email',event.target.checked)}/><span>{t('booking.reviewRequestsChoice')}</span></label>}
           {Boolean(email)&&<label><input type="checkbox" checked={consents.rebooking_reminders.email} onChange={(event)=>setConsent('rebooking_reminders','email',event.target.checked)}/><span>{t('booking.rebookingEmailChoice')}</span></label>}
@@ -306,9 +311,9 @@ export function BookingRoute() {
           {textsEnabled&&Boolean(phone)&&<label><input type="checkbox" checked={consents.offers.sms} onChange={(event)=>setConsent('offers','sms',event.target.checked)}/><span>{t('booking.offersSmsChoice')}</span></label>}
         </fieldset>
         <HCaptcha siteKey={hcaptchaSiteKey} locale={locale} onToken={setCaptchaToken} resetKey={captchaReset} />
-        <Button loading={busy} disabled={!name.trim()||(!email.trim()&&!phone.trim())||(Boolean(hcaptchaSiteKey)&&!captchaToken)} onClick={()=>void create()}>{slot?.booking_mode==='instant'?t('booking.bookAppointment'):t('booking.submit')}</Button>
-        {(!name.trim()||(!email.trim()&&!phone.trim()))&&<p className="mova-field__hint" role="status">{t('booking.detailsRequiredHint')}</p>}
-        {name.trim()&&(email.trim()||phone.trim())&&Boolean(hcaptchaSiteKey)&&!captchaToken&&<p className="mova-field__hint" role="status">{t('booking.verificationRequiredHint')}</p>}
+        <Button loading={busy} disabled={invalidDetails || verificationMissing} onClick={()=>void create()}>{slot?.booking_mode==='instant'?t('booking.bookAppointment'):t('booking.submit')}</Button>
+        {detailsMissing &&<p className="mova-field__hint" role="status">{t('booking.detailsRequiredHint')}</p>}
+        {!invalidDetails && verificationMissing &&<p className="mova-field__hint" role="status">{t('booking.verificationRequiredHint')}</p>}
       </section>
     </>}
   </main>;

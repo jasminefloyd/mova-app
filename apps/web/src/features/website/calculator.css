@@ -6,9 +6,10 @@
 .mova-calc__hero > .mova-site__button { align-self: flex-start; }
 
 .mova-calc__compare { padding-bottom: 20px; }
-.mova-calc__compare-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+.mova-calc__compare-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; margin-bottom: 10px; }
 .mova-calc__compare-head h2 { margin: 0; font: 700 16px/1.2 "DM Sans", system-ui, sans-serif; }
 .mova-calc__compare-head span { font-size: 13px; color: var(--site-muted); }
+.mova-calc__compare-head .mova-calc__reset { min-height: 44px; margin-inline-start: auto; font-size: 13px; }
 .mova-calc__picks { display: flex; flex-wrap: wrap; gap: 12px; }
 .mova-calc__pick { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 16px; border: 1.5px solid var(--site-line); background: var(--site-white); cursor: pointer; min-height: 44px; }
 .mova-calc__pick[data-on] { border-color: var(--site-ink); box-shadow: inset 0 0 0 1px var(--site-ink); }

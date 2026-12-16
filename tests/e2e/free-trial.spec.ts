@@ -51,11 +51,13 @@ test('T1: an eligible owner who chose the trial sees the offer once and can cont
   await expect(page).toHaveURL(/\/BID-1\/?$/);
 });
 
-test('an eligible owner who chooses Free or Pro skips the trial offer', async ({ page }) => {
+test('an eligible owner who chooses Free stays on Home', async ({ page }) => {
   await withPlan(page, '/', summary('free', { should_offer: true }));
   await expect(page.getByRole('heading', { name: /good (morning|afternoon|evening)/i })).toBeVisible();
   await expect(page).toHaveURL(/\/BID-1\/?$/);
+});
 
+test('an eligible owner who chooses Pro opens the plan review', async ({ page }) => {
   const calls = await withPlan(page, '/', summary('free', { should_offer: true }), 'pro');
   await expect(page).toHaveURL(/\/BID-1\/settings\/plan\?plan=pro$/);
   await expect(page.getByText('You selected Pro at signup. Review it below whenever you’re ready.')).toBeVisible();

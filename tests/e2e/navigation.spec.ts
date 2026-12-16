@@ -61,6 +61,13 @@ test('language selection lives in Settings and Settings matches its menu structu
 test('payment settings is reachable from Settings and Money is reachable from Reports', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openOperatorPage(page, '/settings');
+  await page.route('**/functions/v1/payment-settings', route => route.fulfill({
+    status: route.request().method() === 'OPTIONS' ? 204 : 200,
+    headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+    ...(route.request().method() === 'OPTIONS' ? {} : {
+      json: { data: { cash_enabled: true, other_enabled: true, salon_locations: [] }, error: null },
+    }),
+  }));
   await page.getByRole('link', { name: 'Payments & payouts' }).click();
   await expect(page).toHaveURL(/\/BID-1\/settings\/payments$/);
   await expect(page.getByRole('heading', { level: 1, name: 'How you get paid' })).toBeVisible();
