@@ -1,6 +1,8 @@
-import { useLoaderData } from 'react-router';
+import { isRouteErrorResponse, useLoaderData, useRevalidator, useRouteError } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { PUBLIC_PROFILE_LOCALE as locale } from '../../app/locale';
+import { ErrorState } from '../../components';
 import { PublicArtistPage } from './PublicArtistPage';
 import type { PublicArtist } from './PublicArtistPage';
 import { profileSearchCopy } from './profile-search';
@@ -13,19 +15,45 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const anonKey = env?.SUPABASE_ANON_KEY ?? env?.VITE_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !anonKey || !params.handle) throw new Response('Public artist service is not configured', { status: 503 });
   const publicBaseUrl = ((env?.PUBLIC_BASE_URL) || 'https://mova-beauty.co').replace(/\/$/, '');
-  const response = await fetch(`${supabaseUrl}/functions/v1/public-artist`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: anonKey },
-    body: JSON.stringify({ handle: params.handle, tab: 'looks', locale }),
-  });
-  if (!response.ok) throw new Response('Artist not found', { status: response.status });
-  const envelope = await response.json() as { data?: PublicArtist };
-  if (!envelope.data) throw new Response('Artist not found', { status: 404 });
+  let response: Response;
+  try {
+    response = await fetch(`${supabaseUrl}/functions/v1/public-artist`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: anonKey },
+      body: JSON.stringify({ handle: params.handle, tab: 'looks', locale }),
+    });
+  } catch {
+    throw new Response('Public artist service is unavailable', { status: 503 });
+  }
+  if (response.status === 404) throw new Response('Artist not found', { status: 404 });
+  if (!response.ok) throw new Response('Public artist service is unavailable', { status: 503 });
+  let envelope: { data?: PublicArtist };
+  try {
+    envelope = await response.json() as { data?: PublicArtist };
+  } catch {
+    throw new Response('Public artist service is unavailable', { status: 503 });
+  }
+  if (!envelope.data) throw new Response('Public artist service is unavailable', { status: 503 });
   const artist = envelope.data;
   const locations = artist.locations.map(({ address, ...location }) => ({
     ...location,
     ...(address ? { address: { city: address.city ?? null, state: address.state ?? null } } : {}),
   }));
   return { artist: { ...artist, locations }, publicBaseUrl };
+}
+
+export function ErrorBoundary() {
+  const { t } = useTranslation('common', { lng: locale });
+  const error = useRouteError();
+  const revalidator = useRevalidator();
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  return <main className="mova-page">
+    <ErrorState
+      title={notFound ? t('identity.artistUnavailable') : t('showcase.loadError')}
+      detail={notFound ? t('identity.artistUnavailableDetail') : undefined}
+      retryLabel={notFound ? t('identity.retry') : t('showcase.retry')}
+      onRetry={() => void revalidator.revalidate()}
+    />
+  </main>;
 }
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {

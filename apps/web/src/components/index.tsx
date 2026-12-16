@@ -155,8 +155,8 @@ export function EmptyState({ title, detail, action }: { title: string; detail?: 
   return <div className="mova-state mova-empty-state"><span aria-hidden="true"><Icon name="sparkle" size={24} /></span><strong>{title}</strong>{detail && <p>{detail}</p>}{action}</div>;
 }
 
-export function ErrorState({ title, retryLabel, onRetry }: { title: string; retryLabel: string; onRetry: () => void }) {
-  return <div className="mova-state mova-error-state" role="alert"><span aria-hidden="true"><Icon name="info" size={24} /></span><strong>{title}</strong><Button variant="secondary" onClick={onRetry}>{retryLabel}</Button></div>;
+export function ErrorState({ title, detail, retryLabel, onRetry }: { title: string; detail?: string; retryLabel: string; onRetry: () => void }) {
+  return <div className="mova-state mova-error-state" role="alert"><span aria-hidden="true"><Icon name="info" size={24} /></span><strong>{title}</strong>{detail && <p>{detail}</p>}<Button variant="secondary" onClick={onRetry}>{retryLabel}</Button></div>;
 }
 
 export function PermissionDeniedState({ title, detail }: { title: string; detail: string }) {

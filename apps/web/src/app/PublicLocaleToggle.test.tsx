@@ -197,13 +197,13 @@ describe('public booking', () => {
     });
     const reviewCheckbox = Array.from(view.host.querySelectorAll('.mova-booking__consents input'))[0] as HTMLInputElement;
     const rebookingEmail = Array.from(view.host.querySelectorAll('.mova-booking__consents input'))[1] as HTMLInputElement;
-    expect(reviewCheckbox.checked).toBe(true);
+    expect(reviewCheckbox.checked).toBe(false);
     expect(rebookingEmail.checked).toBe(false);
     act(() => { rebookingEmail.click(); });
     const submitButton = Array.from(view.host.querySelectorAll('button')).find((button) => button.textContent?.trim() === submit) as HTMLButtonElement;
     expect(submitButton.disabled).toBe(false);
     await act(async () => { submitButton.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     const bookingRequest = calls.find((call) => call.url.includes('/booking-create'));
-    expect(bookingRequest?.body.consents).toEqual({ rebooking_reminders: { email: true, sms: false }, offers: { email: false, sms: false }, review_requests: { email: true } });
+    expect(bookingRequest?.body.consents).toEqual({ rebooking_reminders: { email: true, sms: false }, offers: { email: false, sms: false }, review_requests: { email: false } });
   });
 });

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { LegalPage, legalMeta } from './LegalPage';
 
 export const meta = legalMeta('/terms', 'Terms and Conditions', 'The terms for using Mova Beauty, booking with stylists, and managing payments and subscriptions.');
@@ -5,7 +6,7 @@ export const meta = legalMeta('/terms', 'Terms and Conditions', 'The terms for u
 export default function TermsPage() {
   return (
     <LegalPage title="Terms and Conditions">
-      <p>These Terms apply to your use of the Mova Beauty website and app, including when you visit a stylist’s public page or book as a guest. In these Terms, “Mova,” “we,” or “us” means the operator of Mova Beauty. By creating an account or accepting these Terms in a booking flow, you agree to them. Our <a href="/privacy">Privacy Policy</a> explains how we handle personal information.</p>
+      <p>These Terms apply to your use of the Mova Beauty website and app, including when you visit a stylist’s public page or book as a guest. In these Terms, “Mova,” “we,” or “us” means the operator of Mova Beauty. By creating an account or accepting these Terms in a booking flow, you agree to them. Our <Link to="/privacy">Privacy Policy</Link> explains how we handle personal information.</p>
       <h2>Accounts and using Mova</h2>
       <p>Provide accurate information, keep access to your account and sign-in codes secure, and tell us if you think someone has accessed your account without permission. You must be able to enter into an agreement under applicable law to create an account. If you use Mova for a business, you confirm that you have authority to act for it.</p>
       <p>Use Mova lawfully and respect other people’s privacy and rights. You may not impersonate someone, post fraudulent bookings or reviews, send spam, collect information without authorization, access another account without permission, or interfere with Mova’s security or operation.</p>

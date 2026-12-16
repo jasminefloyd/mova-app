@@ -133,7 +133,7 @@ export function SettingsPage() {
       </span>
     </Card>
     <div className="mova-settings-actions">{profile?.is_published
-      ? publicUrl && <a className="mova-button mova-button--secondary" href={publicUrl}>{t('settings.viewMyPage')}</a>
+      ? publicUrl && <a className="mova-button mova-button--secondary" href={publicUrl} target="_blank" rel="noopener noreferrer">{t('settings.viewMyPage')}</a>
       : <Button loading={publishing} disabled={!profile} onClick={()=>void publishShowcase()}>{t('settings.publishShowcase')}</Button>}
       <Button variant="secondary" onClick={()=>navigate(settingsUrl('settings/qr'))}>{t('settings.showMyQr')}</Button>
     </div>
