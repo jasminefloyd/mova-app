@@ -45,7 +45,7 @@ export function newLocationDefaults(timeZone: string): NewLocationDraft {
     kind: '', name: '', address: '', timeZone,
     mode: 'instant', collector: 'artist',
     weekdays: [], hoursByWeekday: {},
-    bufferMinutes: 15, noticeHours: 12, bookAheadWeeks: 8,
+    bufferMinutes: 0, noticeHours: 1, bookAheadWeeks: 8,
   };
 }
 

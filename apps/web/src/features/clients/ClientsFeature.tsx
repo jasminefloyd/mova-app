@@ -7,11 +7,11 @@ import { operatorUrl } from '../../app/operator-url';
 import { displayId, displayIdLabel } from '../../lib/display-ids';
 import { callFunction } from '../scheduling/api';
 import { CLIENT_EMAIL_MAX, CLIENT_NAME_MAX, CLIENT_PHONE_MAX, validateClientContact } from '../../../../../packages/domain/src/client-contact';
+import { parseClientImportCsv, type ClientImportPreview } from '../../../../../packages/domain/src/client-import';
 
 type Client={id:string;client_number:number;display_name:string;email:string|null;phone:string|null;preferred_locale:string;source:string;marketing_opted_out:boolean;last_visit_at:string|null;visit_count:number;last_service_name?:string|null};
-type ImportMatch={id:string;display_name:string};
-type ImportPreview={name:string;match_count:number;matches:ImportMatch[];decision:string|null;target_client_id?:string};
-function parseCsv(text:string):string[][]{const table:string[][]=[];let row:string[]=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}else if(ch==='"')quoted=true;else if(ch===','){row.push(cell);cell='';}else if(ch==='\n'){row.push(cell.replace(/\r$/,''));table.push(row);row=[];cell='';}else cell+=ch;}if(cell||row.length){row.push(cell.replace(/\r$/,''));table.push(row);}return table;}
+
+const recentClientKey = (businessId: string) => `mova_recent_quick_add:${businessId}`;
 export function ClientsDirectory() {
   const { t, i18n } = useTranslation();
   const { client, businessId, loading } = useArtistBusiness();
@@ -44,6 +44,11 @@ export function ClientsDirectory() {
       const payload = await response.json();
       if (!response.ok) throw new Error('CLIENT_LIST_FAILED');
       const clients = (payload.data ?? []) as Client[];
+      const recentNumber = Number(sessionStorage.getItem(recentClientKey(businessId)));
+      if (recentNumber > 0 && !clients.some((row) => row.client_number === recentNumber)) {
+        const recent = await callFunction<Client>(client, businessId, 'client-crud', { action: 'get', client_number: recentNumber }).catch(() => null);
+        if (recent) clients.unshift(recent);
+      }
       const { data: appointments, error: visitsError } = await client.from('mova_appointments')
         .select('client_id,service_name_snapshot,starts_at').eq('artist_business_id', businessId).eq('status', 'completed')
         .order('starts_at', { ascending: false }).limit(500);
@@ -94,6 +99,7 @@ export function ClientsDirectory() {
         throw new Error('CLIENT_CREATE_FAILED');
       }
       attempt.current = null;
+      sessionStorage.setItem(recentClientKey(businessId), String(created.client_number));
       navigate(operatorUrl(businessId, `clients/${displayId('CID', created.client_number)}`));
     } catch {
       setAddError(true);
@@ -106,6 +112,9 @@ export function ClientsDirectory() {
   const searched = rows.filter((row) => !search.trim() || [row.display_name, row.email, row.phone].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())));
   const due = (row: Client) => Boolean(row.last_visit_at && Date.now() - Date.parse(row.last_visit_at) >= 42 * 86_400_000);
   const filtered = searched.filter((row) => filter === 'all' || (filter === 'due' ? due(row) : row.visit_count === 0));
+  const recentNumber = businessId && typeof window !== 'undefined' ? Number(sessionStorage.getItem(recentClientKey(businessId))) : 0;
+  const recentIndex = filtered.findIndex((row) => row.client_number === recentNumber);
+  if (recentIndex > 0) filtered.unshift(...filtered.splice(recentIndex, 1));
   const allCount = searched.length;
   const dueCount = searched.filter(due).length;
   const newCount = searched.filter((row) => row.visit_count === 0).length;
@@ -139,7 +148,7 @@ export function ClientsDirectory() {
         <Link to={operatorUrl(businessId, `clients/${displayId('CID',row.client_number)}`)} className={`mova-client-row${row.marketing_opted_out ? ' mova-client-row--opted-out' : ''}`}>
           <Avatar label={row.display_name} initials={row.display_name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()} size={56} />
           <span className="mova-client-row__copy"><strong>{row.display_name}</strong><small>{displayIdLabel('CID',row.client_number)} · {row.last_service_name ?? (row.visit_count ? `${row.visit_count} ${t('clients.visits')}` : t('clients.noVisits'))}{row.last_visit_at ? ` · ${new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium' }).format(new Date(row.last_visit_at))}` : ''}{row.marketing_opted_out ? ` · ${t('clients.optedOut')}` : ''}</small></span>
-          {due(row) ? <span className="mova-client-row__badge">{t('clients.rebookDue')}</span> : row.visit_count === 0 ? <span className="mova-client-row__badge mova-client-row__badge--new">{t('clients.filterNewLabel')}</span> : row.last_visit_at && new Date(row.last_visit_at).toDateString() === new Date().toDateString() ? <span className="mova-client-row__trailing">{t('clients.todayLabel')}</span> : null}
+          {row.client_number === recentNumber ? <span className="mova-client-row__badge mova-client-row__badge--new">{t('clients.justAdded')}</span> : due(row) ? <span className="mova-client-row__badge">{t('clients.rebookDue')}</span> : row.visit_count === 0 ? <span className="mova-client-row__badge mova-client-row__badge--new">{t('clients.filterNewLabel')}</span> : row.last_visit_at && new Date(row.last_visit_at).toDateString() === new Date().toDateString() ? <span className="mova-client-row__trailing">{t('clients.todayLabel')}</span> : null}
         </Link>
       </li>)}</ul>
     </Card>}
@@ -148,8 +157,125 @@ export function ClientsDirectory() {
 
 export { ClientDetail, VisitNotesEditor } from './ClientScreens';
 
-export function ClientImport(){const{t}=useTranslation();const{client,businessId}=useArtistBusiness();const[rows,setRows]=useState<Record<string,string>[]>([]);const[preview,setPreview]=useState<ImportPreview[]>([]);const[error,setError]=useState(false);const[done,setDone]=useState(false);const[idempotencyKey,setIdempotencyKey]=useState('');const read=async(file:File)=>{const parsed=parseCsv(await file.text());const header=parsed[0]??[];const dataRows=parsed.slice(1);const keys=header.map(x=>x.trim().toLowerCase());setRows(dataRows.filter(row=>row.some(Boolean)).map(row=>Object.fromEntries(row.map((value,i)=>[keys[i]??`column_${i}`,value.trim()]))));setPreview([]);setDone(false);setIdempotencyKey(crypto.randomUUID());};
- const call=async(action:string)=>{if(!client||!businessId)return;const{data:{session}}=await client.auth.getSession();const r=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/client-import`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session?.access_token}`,'x-mova-artist-business-id':businessId,'Idempotency-Key':idempotencyKey},body:JSON.stringify({action,rows:rows.map((r,i)=>({...r,decision:preview[i]?.decision,target_client_id:preview[i]?.decision==='merge'?(preview[i]?.target_client_id??preview[i]?.matches?.[0]?.id):undefined}))})});const j=await r.json();if(!r.ok){setError(true);return;}if(action==='preview')setPreview(j.data.preview);else setDone(true);};
- return <main className="mova-page"><ScreenHeader title={t('clients.import')} onBack={()=>history.back()}/><h1>{t('clients.import')}</h1><Card><p>{t('clients.importDescription')}</p><TextField label={t('clients.csvFile')} type="file" accept=".csv,text/csv" onChange={e=>{const f=e.target.files?.[0];if(f)void read(f);}}/><p>{rows.length} {t('clients.rows')}</p><Button type="button" disabled={!rows.length} onClick={()=>void call('preview')}>{t('clients.previewImport')}</Button></Card>{error&&<p role="alert">{t('clients.error')}</p>}{preview.length>0&&<><p>{t('clients.importedNoConsent')}</p><p>{t('clients.importCounts',{newCount:preview.filter(p=>p.match_count===0).length,exactCount:preview.filter(p=>p.match_count===1).length,reviewCount:preview.filter(p=>p.match_count>1).length})}</p>{preview.map((p,i)=><Card key={i}><strong>{p.name}</strong><p>{p.match_count===0?t('clients.newClient'):p.match_count===1?t('clients.exactDuplicate'):t('clients.ambiguousDuplicate')}</p>{p.match_count>1&&<><label className="mova-field"><span>{t('clients.decision')}</span><select onChange={e=>{setPreview(old=>old.map((x,j)=>j===i?{...x,decision:e.target.value}:x));setIdempotencyKey(crypto.randomUUID());}}><option value="">{t('clients.choose')}</option><option value="merge">{t('clients.merge')}</option><option value="keep_both">{t('clients.keepBoth')}</option></select></label>{p.decision==='merge'&&<label className="mova-field"><span>{t('clients.mergeTarget')}</span><select required value={p.target_client_id??''} onChange={e=>{setPreview(old=>old.map((x,j)=>j===i?{...x,target_client_id:e.target.value}:x));setIdempotencyKey(crypto.randomUUID());}}><option value="">{t('clients.choose')}</option>{p.matches.map(match=><option key={match.id} value={match.id}>{match.display_name}</option>)}</select></label>}</>}</Card>)}<Button type="button" disabled={preview.some(p=>p.match_count>1&&(!p.decision||(p.decision==='merge'&&!p.target_client_id)))} onClick={()=>void call('commit')}>{t('clients.commitImport')}</Button></>}{done&&<p role="status">{t('clients.importComplete')}</p>}</main>;
-}
+export function ClientImport() {
+  const { t } = useTranslation();
+  const { client, businessId } = useArtistBusiness();
+  const [rows, setRows] = useState<ReturnType<typeof parseClientImportCsv>>([]);
+  const [preview, setPreview] = useState<ClientImportPreview[]>([]);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [key, setKey] = useState('');
+  const running = useRef(false);
 
+  const read = async (file: File) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setPreview([]);
+    setError('');
+    setDone(false);
+    try {
+      setRows(parseClientImportCsv(await file.text()));
+      setKey(crypto.randomUUID());
+    } catch {
+      setRows([]);
+      setError('clients.importFileInvalid');
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  const call = async (action: 'preview' | 'commit') => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const input = action === 'preview' ? rows : rows.map((row, index) => ({
+        ...row, decision: preview[index]?.decision, target_client_id: preview[index]?.target_client_id,
+      }));
+      const result = await callFunction<{ preview: ClientImportPreview[] }>(
+        client, businessId, 'client-import', { action, rows: input }, { 'Idempotency-Key': key },
+      );
+      if (action === 'preview') setPreview(result.preview);
+      else setDone(true);
+    } catch (failure) {
+      const changed = failure instanceof Error && failure.message === 'IMPORT_PREVIEW_CHANGED';
+      if (changed) {
+        setPreview([]);
+        setKey(crypto.randomUUID());
+      }
+      setError(changed ? 'clients.importPreviewChanged' : 'clients.error');
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  const update = (index: number, changes: Partial<Pick<ClientImportPreview, 'decision' | 'target_client_id'>>) => {
+    setPreview((previous) => previous.map((item) => item.index === index ? { ...item, ...changes } : item));
+    setKey(crypto.randomUUID());
+  };
+
+  const statuses: Record<ClientImportPreview['status'], string> = {
+    new: 'clients.newClient', match: 'clients.exactDuplicate', review: 'clients.importReview',
+    duplicate: 'clients.importRepeated', invalid: 'clients.importInvalidRow',
+  };
+  const unresolved = preview.some((item) => item.decision === null || (item.decision === 'merge' && !item.target_client_id));
+  const ready = !unresolved && preview.some((item) => item.decision !== 'skip');
+  const count = (status: ClientImportPreview['status']) => preview.filter((item) => item.status === status).length;
+
+  return <main className="mova-page">
+    <ScreenHeader title={t('clients.import')} onBack={() => history.back()} />
+    <h1>{t('clients.import')}</h1>
+    <Card>
+      <p>{t('clients.importDescription')}</p>
+      <TextField label={t('clients.csvFile')} type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
+        const file = event.target.files?.[0];
+        if (file) void read(file);
+        event.currentTarget.value = '';
+      }} />
+      <p>{rows.length} {t('clients.rows')}</p>
+      <Button type="button" disabled={!rows.length || busy || done} onClick={() => void call('preview')}>{t('clients.previewImport')}</Button>
+    </Card>
+    {error && <p role="alert">{t(error)}</p>}
+    {preview.length > 0 && <>
+      <p>{t('clients.importedNoConsent')}</p>
+      <p role="status">{t('clients.importCounts', {
+        newCount: count('new'), exactCount: count('match'), reviewCount: count('review'),
+        duplicateCount: count('duplicate'), invalidCount: count('invalid'),
+      })}</p>
+      {preview.map((item) => <Card key={item.index}>
+        <strong>{t('clients.importRow', { number: item.row_number })}{item.name && ` · ${item.name}`}</strong>
+        <p>{t(statuses[item.status])}</p>
+        {item.issues.length > 0 && <ul>{item.issues.map((issue) => <li key={issue}>{t(`clients.importIssues.${issue}`)}</li>)}</ul>}
+        {(item.status === 'review' || item.status === 'match') && <>
+          <label className="mova-field">
+            <span>{t('clients.decision')}</span>
+            <select disabled={busy || done} value={item.decision ?? ''} onChange={(event) => {
+              const value = event.target.value;
+              const decision = value === 'merge' || value === 'keep_both' || value === 'skip' ? value : null;
+              update(item.index, { decision, target_client_id: decision === 'merge' && item.matches.length === 1 ? item.matches[0]!.id : null });
+            }}>
+              <option value="">{t('clients.choose')}</option>
+              {item.matches.length > 0 && <option value="merge">{t('clients.merge')}</option>}
+              <option value="keep_both">{t('clients.keepBoth')}</option>
+              <option value="skip">{t('clients.importSkip')}</option>
+            </select>
+          </label>
+          {item.decision === 'merge' && <label className="mova-field">
+            <span>{t('clients.mergeTarget')}</span>
+            <select disabled={busy || done} value={item.target_client_id ?? ''} onChange={(event) => update(item.index, { target_client_id: event.target.value || null })}>
+              <option value="">{t('clients.choose')}</option>
+              {item.matches.map((match) => <option key={match.id} value={match.id}>{match.display_name}</option>)}
+            </select>
+          </label>}
+        </>}
+      </Card>)}
+      <Button type="button" loading={busy} disabled={!ready || done} onClick={() => void call('commit')}>{t('clients.commitImport')}</Button>
+    </>}
+    {done && <p role="status">{t('clients.importComplete')}</p>}
+  </main>;
+}

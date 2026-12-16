@@ -1,0 +1,4 @@
+Browser preview classified 17 new, 2 repeated and 1 invalid. No rows written.
+Browser commit wrote 17 correctly named clients. The same request replayed without writing more.
+Reimport classified the 17 contacts as existing matches and created no duplicates.
+Two concurrent batches targeting the same new contact produced one record.

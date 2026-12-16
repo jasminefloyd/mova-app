@@ -1,0 +1,78 @@
+[
+  {
+    "path": "/functions/v1/booking-status",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/booking-status",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/plan-management",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/calendar-google-connect",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/client-crud",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/before-you-start",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/availability-search",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/booking-reschedule",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/booking-status",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/plan-management",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/calendar-google-connect",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/client-crud",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/before-you-start",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/plan-management",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/paylink-create",
+    "status": 201
+  },
+  {
+    "path": "/functions/v1/plan-management",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/calendar-google-connect",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/client-crud",
+    "status": 200
+  },
+  {
+    "path": "/functions/v1/before-you-start",
+    "status": 200
+  }
+]

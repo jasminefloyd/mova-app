@@ -1,0 +1,49 @@
+ plan 
+------
+ 1..8
+(1 row)
+
+                                              is                                              
+----------------------------------------------------------------------------------------------
+ ok 1 - S10-008 booked service value is $1,110, including the already posted canceled service
+(1 row)
+
+                  is                   
+---------------------------------------
+ ok 2 - S10-008 collections total $900
+(1 row)
+
+                                     is                                      
+-----------------------------------------------------------------------------
+ ok 3 - S10-008 artist estimate excludes salon collections and open balances
+(1 row)
+
+                              ok                              
+--------------------------------------------------------------
+ ok 4 - S09-005 the alternative is within the studio schedule
+(1 row)
+
+                               is                               
+----------------------------------------------------------------
+ ok 5 - S09-005 confirmed booking moves to eligible alternative
+(1 row)
+
+                         ok                          
+-----------------------------------------------------
+ ok 6 - S09-005 the new slot and duration are stored
+(1 row)
+
+                      ok                       
+-----------------------------------------------
+ ok 7 - Deleting the synthetic client succeeds
+(1 row)
+
+                          is                          
+------------------------------------------------------
+ ok 8 - Deletion retains the monthly financial totals
+(1 row)
+
+ finish 
+--------
+(0 rows)
+

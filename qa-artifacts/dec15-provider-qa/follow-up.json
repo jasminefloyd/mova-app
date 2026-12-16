@@ -1,0 +1,36 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "S10-001 unable",
+    "error": "locator.click: Timeout 12000ms exceeded."
+  },
+  {
+    "test": "S10-002 QR UI context",
+    "error": "locator.click: Timeout 12000ms exceeded."
+  },
+  {
+    "test": "S10-002 balance paid",
+    "balance": 0,
+    "paymentCount": 2
+  },
+  {
+    "test": "S09-011 partial refund",
+    "provider": "re_3Un9WeG…hsxk9",
+    "event": "evt_3Un9We…2Y7Ol",
+    "amount": 1200,
+    "status": "succeeded",
+    "webhook": "processed"
+  },
+  {
+    "test": "S09-010 full refund",
+    "provider": "re_3Un9USG…EYGWj",
+    "event": "evt_3Un9US…sTLU0",
+    "amount": 1000,
+    "status": "succeeded",
+    "webhook": "processed"
+  }
+]

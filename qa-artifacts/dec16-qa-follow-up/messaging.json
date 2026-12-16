@@ -1,0 +1,14 @@
+[
+  {
+    "test": "Resend signed delivery, forged receipt rejection and late sent receipt",
+    "status": "PASS"
+  },
+  {
+    "test": "Resend signed bounce and one suppression after duplicate delivery",
+    "status": "PASS"
+  },
+  {
+    "test": "Twilio signed status is applied and records the callback cost",
+    "status": "PASS"
+  }
+]

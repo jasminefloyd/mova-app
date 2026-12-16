@@ -122,7 +122,7 @@ test('S11-015 quick-add validates before saving, then retries without duplicatin
       if (posts === 1) return json(route, { error: { code: 'REQUEST_FAILED' } }, 503);
       return json(route, { data: created.get(body.creation_id), error: null });
     }
-    const rows = [...created.values()];
+    const rows = [...created.values()].sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));
     return json(route, { data: body.action === 'get' ? rows.find((row) => row.client_number === body.client_number) : body.action === 'list' ? rows : [], error: null });
   });
 
@@ -162,13 +162,20 @@ test('S11-015 quick-add validates before saving, then retries without duplicatin
 
   await page.goto('/BID-1/clients');
   await showForm.click();
-  await name.fill('QA Email Client');
+  await name.fill('Zzz QA Email Client');
   await email.fill('qa-client@example.invalid');
   await save.click();
-  await expect(page.getByRole('heading', { name: 'QA Email Client' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Zzz QA Email Client' })).toBeVisible();
   expect(created.size).toBe(2);
+  await page.goBack();
+  const recentlyAdded = page.locator('.mova-client-row').first();
+  await expect(recentlyAdded).toContainText('Zzz QA Email Client');
+  await expect(recentlyAdded).toContainText('Just added');
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(recentlyAdded).toContainText('Zzz QA Email Client');
+  await page.reload();
+  await expect(recentlyAdded).toContainText('Zzz QA Email Client');
 
-  await page.goto('/BID-1/clients');
   const search = page.getByRole('searchbox');
   for (const [text, clientName] of [['555-0224', 'QA Phone Client'], ['qa-client@example.invalid', 'QA Email Client']]) {
     await search.fill(text!);

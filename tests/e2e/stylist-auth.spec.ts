@@ -241,6 +241,63 @@ test.describe('stylist sign-up (/signup)', () => {
     await expect(page.getByRole('alert')).toContainText("We couldn't create your account.");
   });
 
+  test('S01-002 See plans preserves only the same-tab signup draft', async ({ page, context, browser, baseURL }) => {
+    await page.goto('/signup?offer=pro');
+    const first = page.getByLabel('First name');
+    const last = page.getByLabel('Last name');
+    const email = page.getByLabel('Email', { exact: true });
+    await first.fill('QA First');
+    await last.fill('QA Last');
+    await email.fill('signup-roundtrip@example.invalid');
+
+    await page.getByRole('link', { name: 'See plans' }).press('Enter');
+    await expect(page).toHaveURL(/\/pricing$/);
+    expect(context.pages()).toHaveLength(1);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/signup\?offer=pro$/);
+    await expect(first).toHaveValue('QA First');
+    await expect(last).toHaveValue('QA Last');
+    await expect(email).toHaveValue('signup-roundtrip@example.invalid');
+
+    await first.fill('QA Revised');
+    await page.goForward();
+    await expect(page).toHaveURL(/\/pricing$/);
+    const stored = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage }, history: history.state }));
+    expect(stored).not.toContain('signup-roundtrip@example.invalid');
+    await page.goBack();
+    await expect(first).toHaveValue('QA Revised');
+
+    await page.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goBack();
+    await expect(first).toHaveValue('');
+    await expect(last).toHaveValue('');
+    await expect(email).toHaveValue('');
+
+    const mobile = await browser.newContext({ ...(baseURL ? { baseURL } : {}), isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    try {
+      const phone = await mobile.newPage();
+      await phone.goto('/signup');
+      const mobileFirst = phone.getByLabel('First name');
+      const mobileLast = phone.getByLabel('Last name');
+      const mobileEmail = phone.getByLabel('Email', { exact: true });
+      await expect(mobileFirst).toHaveValue('');
+      await expect(mobileLast).toHaveValue('');
+      await expect(mobileEmail).toHaveValue('');
+      await mobileFirst.fill('Mobile First');
+      await mobileLast.fill('Mobile Last');
+      await mobileEmail.fill('mobile-roundtrip@example.invalid');
+      await phone.getByRole('link', { name: 'See plans' }).tap();
+      await expect(phone).toHaveURL(/\/pricing$/);
+      await phone.goBack();
+      await expect(mobileFirst).toHaveValue('Mobile First');
+      await expect(mobileLast).toHaveValue('Mobile Last');
+      await expect(mobileEmail).toHaveValue('mobile-roundtrip@example.invalid');
+    } finally {
+      await mobile.close();
+    }
+  });
+
   test('"See plans" goes to /pricing and "Sign in" goes to /login', async ({ page }) => {
     await page.goto('/signup');
     await expect(page.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/pricing');

@@ -1,0 +1,76 @@
+[
+  {
+    "step": 1,
+    "status": "PASS",
+    "detail": "Fresh stylist received local email OTP and entered onboarding in Chromium."
+  },
+  {
+    "step": 2,
+    "status": "PASS",
+    "detail": {
+      "profile": "Published",
+      "serviceMinor": 5000,
+      "depositMinor": 1000,
+      "qrPath": "/s/mova-qa-mx2ptp61",
+      "connect": "Active sandbox account attached to local fixture; OAuth onboarding outside the six requested steps."
+    }
+  },
+  {
+    "step": 3,
+    "status": "PASS",
+    "detail": {
+      "bookingStatus": "pending_payment",
+      "holdStatus": "active",
+      "heldStart": "2026-12-01T09:00:00-05:00"
+    }
+  },
+  {
+    "step": 4,
+    "status": "FAIL",
+    "detail": {
+      "session": "cs_test_a…HuDRmX",
+      "paymentIntent": "pi_3UhLOa…shuvt9",
+      "webhookEvent": "evt_1UhLO…wvuWqt",
+      "webhookStatus": "processed",
+      "amountMinor": 1000,
+      "livemode": false,
+      "paymentStatus": "succeeded",
+      "status": "confirmed",
+      "depositMinor": 0,
+      "balanceMinor": 4000,
+      "stylistDepositLabel": "No deposit required $0.00",
+      "clientDepositLabel": "Deposit due: $0.00"
+    }
+  },
+  {
+    "step": 5,
+    "status": "PASS",
+    "detail": {
+      "original": "2026-12-01T09:00:00-05:00",
+      "newStart": "2026-11-30T11:00:00-05:00",
+      "balanceMinor": 4000,
+      "clientAndStylistTimeVerified": true
+    }
+  },
+  {
+    "step": 6,
+    "status": "PASS",
+    "detail": {
+      "session": "cs_test_a…ur7dLS",
+      "paymentIntent": "pi_3UhLOq…qx898v",
+      "webhookEvent": "evt_1UhLO…Sq1ERc",
+      "webhookStatus": "processed",
+      "amountMinor": 4000,
+      "livemode": false,
+      "paymentStatus": "succeeded",
+      "balanceMinor": 0,
+      "successfulPayments": 2,
+      "ledgerMinor": [
+        1000,
+        4000
+      ],
+      "clientReceipt": "Payment received",
+      "stylistBalance": "$0.00"
+    }
+  }
+]

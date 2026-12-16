@@ -249,7 +249,7 @@ test('TC-SCR-19A-01 New location requires a type of place and working hours', as
   const body = sent[0]?.body as Record<string, unknown> | undefined;
   expect(body).toMatchObject({ name: 'Studio 9 Suites', location_type: 'suite', booking_mode: 'instant', calendar_ownership: 'mova', payment_collector: 'artist', address: { street: '210 Main St, Suite 4' } });
   expect((body?.hours as Array<{ weekday: number }>).map((row) => row.weekday)).toEqual([2, 4, 5]);
-  expect(body?.policies).toMatchObject({ lead_time_minutes: 720, booking_horizon_days: 56, buffer_after_minutes: 15 });
+  expect(body?.policies).toMatchObject({ lead_time_minutes: 60, booking_horizon_days: 56, buffer_after_minutes: 0 });
 });
 
 for (const width of [320, 430]) {

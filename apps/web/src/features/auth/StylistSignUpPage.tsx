@@ -12,6 +12,7 @@ import { completeCalculatorSignup } from '../website/calculator-analytics';
 import { installGoogleTagManager, trackTagManagerSignup } from '../website/google-tag-manager';
 import { discoverySignupVisit, trackDiscoveryPage } from '../website/discovery-analytics';
 import { useAuthCaptcha } from './use-auth-captcha';
+import { clearSignupPricingDraft, readSignupPricingDraft, saveSignupPricingDraft } from './signup-pricing-draft';
 import './stylist-auth.css';
 
 // Google can crawl the ad destination, and signup variants stay out of organic search.
@@ -36,9 +37,17 @@ function FeatureIcon({ children }: { children: ReactNode }) {
 export default function StylistSignUpPage() {
   const { t } = useTranslation();
   const supabase = useMemo(() => { try { return createMovaSupabaseClient(); } catch { return null; } }, []);
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
+  const { key } = useLocation();
+  const [fields, setFields] = useState(() => {
+    const restored = readSignupPricingDraft(key);
+    return { firstName: restored?.firstName ?? '', lastName: restored?.lastName ?? '', email: restored?.email ?? '' };
+  });
+  const { firstName, lastName, email } = fields;
+  const updateField = (field: keyof typeof fields, value: string) => {
+    const next = { ...fields, [field]: value };
+    if (readSignupPricingDraft(key)) saveSignupPricingDraft(key, next);
+    setFields(next);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
@@ -48,7 +57,6 @@ export default function StylistSignUpPage() {
   const signupStartedAt = useRef<number | null>(null);
   const navigate = useNavigate();
   useEffect(installGoogleTagManager, []);
-  const { key } = useLocation();
   useEffect(() => trackDiscoveryPage('/signup', key), [key]);
 
   // "Start free" in the pitch scrolls down to the form and puts the cursor in First name.
@@ -87,7 +95,7 @@ export default function StylistSignUpPage() {
     if (!firstName.trim() || !lastName.trim()) { setError(t('stylistAuth.signUp.nameRequired')); return; }
     setBusy(true);
     try {
-      if (await send()) setSent(true);
+      if (await send()) { clearSignupPricingDraft(); setSent(true); }
       else setError(t('stylistAuth.signUp.error'));
     } catch {
       setError(t('stylistAuth.signUp.error'));
@@ -121,7 +129,11 @@ export default function StylistSignUpPage() {
         </ul>
         <div className="stylist-auth__free">
           <button type="button" className="stylist-auth__start" onClick={startFree}>{t('stylistAuth.signUp.freeTitle')}</button>
-          <span>{t('stylistAuth.signUp.freeBody')} <Link className="stylist-auth__accent" to="/pricing">{t('stylistAuth.signUp.seePlans')}</Link></span>
+          <span>{t('stylistAuth.signUp.freeBody')} <Link className="stylist-auth__accent" to="/pricing" state={{ signupPricingKey: key }} onClick={(event) => {
+            if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+              saveSignupPricingDraft(key, fields);
+            }
+          }}>{t('stylistAuth.signUp.seePlans')}</Link></span>
         </div>
       </section>}
 
@@ -145,17 +157,17 @@ export default function StylistSignUpPage() {
           <div className="stylist-auth__name-row">
             <div className="stylist-auth__field">
               <label htmlFor="stylist-signup-first">{t('stylistAuth.signUp.firstName')}</label>
-              <input id="stylist-signup-first" name="given-name" autoComplete="given-name" required maxLength={80} value={firstName} onChange={(event) => setFirstName(event.currentTarget.value)} />
+              <input id="stylist-signup-first" name="given-name" autoComplete="given-name" required maxLength={80} value={firstName} onChange={(event) => updateField('firstName', event.currentTarget.value)} />
             </div>
             <div className="stylist-auth__field">
               <label htmlFor="stylist-signup-last">{t('stylistAuth.signUp.lastName')}</label>
-              <input id="stylist-signup-last" name="family-name" autoComplete="family-name" required maxLength={80} value={lastName} onChange={(event) => setLastName(event.currentTarget.value)} />
+              <input id="stylist-signup-last" name="family-name" autoComplete="family-name" required maxLength={80} value={lastName} onChange={(event) => updateField('lastName', event.currentTarget.value)} />
             </div>
           </div>
           <p className="stylist-auth__hint">{t('settings.stylistNamesPrivate')}</p>
           <div className="stylist-auth__field">
             <label htmlFor="stylist-signup-email">{t('stylistAuth.signUp.email')}</label>
-            <input id="stylist-signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(event) => setEmail(event.currentTarget.value)} />
+            <input id="stylist-signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(event) => updateField('email', event.currentTarget.value)} />
           </div>
 
           {error && <p className="stylist-auth__error" role="alert">{error}</p>}

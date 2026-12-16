@@ -420,6 +420,7 @@ body {
 .mova-money-breakdown li > span { display: grid; gap: 2px; }
 .mova-money-breakdown li strong { font-size: var(--fs-body); }
 .mova-money-breakdown li small { color: var(--ink-muted); font-size: var(--fs-body-s); }
+.mova-money-breakdown__note { margin: 0; color: var(--ink-muted); font-size: var(--fs-body-s); }
 .mova-money-breakdown li b { font-size: var(--fs-body); }
 .mova-money-breakdown__swatch { width: 10px; height: 10px; margin-top: 4px; border-radius: var(--radius-xs); background: var(--forest); }
 .mova-money-breakdown__swatch--recorded { background: var(--sage); }

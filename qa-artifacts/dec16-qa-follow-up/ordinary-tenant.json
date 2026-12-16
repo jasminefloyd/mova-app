@@ -1,0 +1,27 @@
+[
+  {
+    "test": "S05-002 ordinary active and paused service",
+    "result": "PASS",
+    "detail": "Both survived reload; public menu showed only active service at the selected studio."
+  },
+  {
+    "test": "S05-002 ordinary active service in Spanish",
+    "result": "PASS",
+    "detail": "Saved in Spanish, survived reload and was offered only at the selected studio."
+  },
+  {
+    "test": "C02-004 real booking endpoint validation",
+    "result": "PASS",
+    "detail": "Invalid email, malformed phone and missing contact returned 422 without an appointment. A valid email-only guest was confirmed."
+  },
+  {
+    "test": "S06-001 ordinary payment settings",
+    "result": "PASS",
+    "detail": "Other stayed off after reload and was absent in the new tab’s collection choices."
+  },
+  {
+    "test": "S11-013 ordinary client deletion",
+    "result": "PASS",
+    "detail": "Fresh list and DB omit the client. Appointment and service value remain."
+  }
+]

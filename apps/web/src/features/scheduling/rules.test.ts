@@ -38,7 +38,7 @@ describe('New location validation (board 19a)', () => {
     const payload = locationSavePayload(location({ kind: 'home_studio', mode: 'request', collector: 'salon', weekdays: [4, 2] }), 3);
     expect(payload).toMatchObject({ location_type: 'home_studio', booking_mode: 'request', calendar_ownership: 'external', payment_collector: 'salon', display_color_index: 3 });
     expect(payload.hours.map((row) => row.weekday)).toEqual([2, 4]);
-    expect(payload.policies).toMatchObject({ lead_time_minutes: 720, booking_horizon_days: 56, buffer_after_minutes: 15 });
+    expect(payload.policies).toMatchObject({ lead_time_minutes: 60, booking_horizon_days: 56, buffer_after_minutes: 0 });
     expect(payload.address).toEqual({ street: '210 Main St, Suite 4' });
     expect(locationSavePayload(location(), 0).calendar_ownership).toBe('mova');
   });

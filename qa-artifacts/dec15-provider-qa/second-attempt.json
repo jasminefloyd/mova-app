@@ -1,0 +1,17 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "Guest hold",
+    "status": "pending_payment",
+    "held": true,
+    "unavailableToSecondClient": true
+  },
+  {
+    "test": "Stopped",
+    "error": "paid checkout timeout"
+  }
+]

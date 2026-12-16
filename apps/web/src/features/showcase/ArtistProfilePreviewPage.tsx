@@ -5,6 +5,7 @@ import { ErrorState, HonestyBanner, ScreenHeader } from '../../components';
 import { PublicArtistPage } from './PublicArtistPage';
 import type { PublicArtist } from './PublicArtistPage';
 import { useArtistBusiness } from '../settings/useArtistBusiness';
+import { useLocale } from '../../app/LocaleProvider';
 import { operatorUrl } from '../../app/operator-url';
 
 type ProfileRow = Omit<PublicArtist['profile'], 'photo_urls'> & { photo_variants: PublicArtist['profile']['photo_urls'] | null };
@@ -14,7 +15,8 @@ type ServiceLocationRow = { service_id: string; location_id: string; price_minor
 type PortfolioRow = { id: string; media_path: string; alt_text: string; sort_order: number };
 
 export function ArtistProfilePreviewPage() {
-  const { t } = useTranslation();
+  const { locale } = useLocale();
+  const { t } = useTranslation('common', { lng: locale });
   const navigate = useNavigate();
   const { client, businessId, loading: identityLoading } = useArtistBusiness();
   const [artist, setArtist] = useState<PublicArtist | null>(null);
@@ -97,7 +99,7 @@ export function ArtistProfilePreviewPage() {
   return <div className="mova-profile-preview">
     <ScreenHeader onBack={() => navigate(operatorUrl(businessId, 'settings'))} backLabel={t('settings.close')} />
     <HonestyBanner tone="warm">{t('showcase.previewOnly')}</HonestyBanner>
-    <PublicArtistPage initialArtist={artist} preview handleOverride={artist.profile.handle} />
+    <PublicArtistPage initialArtist={artist} preview previewLocale={locale} handleOverride={artist.profile.handle} />
   </div>;
 }
 

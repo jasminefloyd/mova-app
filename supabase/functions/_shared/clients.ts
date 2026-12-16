@@ -1,3 +1,4 @@
+import { CLIENT_IMPORT_LIMIT, type ClientImportIssue, type ClientImportPreview } from '../../../packages/domain/src/client-import.ts';
 import { CLIENT_NAME_MAX, validateClientContact } from '../../../packages/domain/src/client-contact.ts';
 import { artistClient, corsHeaders, respond, serviceClient } from './booking.ts';
 
@@ -167,22 +168,117 @@ export async function consentsEndpoint(request: Request) {
 
 export async function importEndpoint(request: Request) {
   return send(request, async ({ businessId, user }, body) => {
-    const db = serviceClient(); const rows = Array.isArray(body.rows) ? body.rows.slice(0, 5000) : []; if (!rows.length) throw new Error('IMPORT_ROWS_INVALID');
-    const { data: clients, error } = await db.from('mova_clients').select('id,display_name,email_normalized,phone_normalized').eq('artist_business_id', businessId);
-    if (error) throw new Error('IMPORT_PREVIEW_FAILED');
-    const preview = rows.map((raw, index) => {
-      const row = raw as Record<string, unknown>; const email = normalizeEmail(row.email), phone = normalizePhone(row.phone);
-      const matches = (clients ?? []).filter((c: Record<string, unknown>) => (email && c.email_normalized === email) || (phone && c.phone_normalized === phone));
-      return { index, name: clean(row.name ?? row.display_name,160), email, phone, match_count: matches.length, matches, decision: matches.length === 1 ? 'merge' : matches.length > 1 ? null : 'new' };
+    const db = serviceClient();
+    const action = body.action;
+    if (action !== 'preview' && action !== 'commit') throw new Error('IMPORT_ACTION_INVALID');
+    const rows = Array.isArray(body.rows) ? body.rows as Array<Record<string, unknown>> : [];
+    if (!rows.length || rows.length > CLIENT_IMPORT_LIMIT || rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))) {
+      throw new Error('IMPORT_ROWS_INVALID');
+    }
+    const key = clean(request.headers.get('Idempotency-Key') ?? body.idempotency_key, 200);
+    const digest = action === 'commit' ? await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(rows))) : null;
+    const hash = digest ? Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('') : '';
+    const commit = async (accepted: Array<Record<string, unknown>>) => {
+      const { data, error } = await db.rpc('mova_client_import_commit', {
+        p_artist_business_id: businessId, p_actor_id: user.id, p_idempotency_key: key, p_payload_hash_hex: hash, p_rows: accepted,
+      });
+      if (error) {
+        if (error.message === 'IMPORT_PREVIEW_CHANGED') throw new Error(error.message);
+        throw new Error('IMPORT_COMMIT_FAILED');
+      }
+      return data;
+    };
+    if (action === 'commit') {
+      if (key.length < 8) throw new Error('IDEMPOTENCY_KEY_REQUIRED');
+      const { data, error } = await db.from('mova_client_import_batches').select('id').eq('artist_business_id', businessId).eq('idempotency_key', key).maybeSingle();
+      if (error) throw new Error('IMPORT_COMMIT_FAILED');
+      if (data) return await commit([]);
+    }
+
+    type Contact = { id: string; display_name: string; email_normalized: string | null; phone_normalized: string | null };
+    const contactsByKey = new Map<string, Contact[]>();
+    const chunk = 500;
+    for (let offset = 0; ; offset += chunk) {
+      const { data, error } = await db.from('mova_clients').select('id,display_name,email_normalized,phone_normalized')
+        .eq('artist_business_id', businessId).order('id').range(offset, offset + chunk - 1);
+      if (error) throw new Error('IMPORT_PREVIEW_FAILED');
+      const contacts = (data ?? []) as Contact[];
+      for (const contact of contacts) {
+        for (const [prefix, value] of [['email', contact.email_normalized], ['phone', contact.phone_normalized]]) {
+          if (!value) continue;
+          const contactKey = prefix + ':' + value;
+          const matches = contactsByKey.get(contactKey) ?? [];
+          matches.push(contact);
+          contactsByKey.set(contactKey, matches);
+        }
+      }
+      if (contacts.length < chunk) break;
+    }
+    const signatures = new Set<string>();
+    const seenContacts = new Set<string>();
+    const candidates = rows.map((row, index) => {
+      const name = clean(row.name, CLIENT_NAME_MAX + 1) || clean(row.display_name, CLIENT_NAME_MAX + 1) ||
+        clean(row.full_name, CLIENT_NAME_MAX + 1) ||
+        [clean(row.first_name, CLIENT_NAME_MAX + 1), clean(row.last_name, CLIENT_NAME_MAX + 1)].filter(Boolean).join(' ');
+      const email = typeof row.email === 'string' ? row.email.trim() : '';
+      const phone = typeof row.phone === 'string' ? row.phone.trim() : '';
+      const validation = validateClientContact(email, phone);
+      const issues: ClientImportIssue[] = [];
+      if (!name || name.length > CLIENT_NAME_MAX) issues.push('name');
+      if (validation.email) issues.push('email');
+      if (validation.phone) issues.push('phone');
+      if (row.malformed) issues.push('columns');
+      const emailNormalized = normalizeEmail(email);
+      const phoneNormalized = normalizePhone(phone);
+      const keys = [emailNormalized && 'email:' + emailNormalized, phoneNormalized && 'phone:' + phoneNormalized].filter((value): value is string => Boolean(value));
+      const matches = [...new Map(keys.flatMap((value) => contactsByKey.get(value) ?? []).map(({ id, display_name }) => [id, { id, display_name }])).values()];
+      const signature = JSON.stringify([name.toLowerCase(), emailNormalized, phoneNormalized]);
+      const repeated = keys.length > 0 && signatures.has(signature);
+      const overlaps = keys.some((value) => seenContacts.has(value));
+      const status = issues.length ? 'invalid' : repeated ? 'duplicate' : overlaps || matches.length > 1 ? 'review' : matches.length ? 'match' : 'new';
+      if (!issues.length && !repeated) {
+        signatures.add(signature);
+        keys.forEach((value) => seenContacts.add(value));
+      }
+      const preview: ClientImportPreview = {
+        index,
+        row_number: Number.isSafeInteger(row.row_number) && Number(row.row_number) >= 2 ? Number(row.row_number) : index + 2,
+        name, status, issues, matches,
+        decision: status === 'new' ? 'new' : status === 'match' ? 'merge' : status === 'review' ? null : 'skip',
+        target_client_id: status === 'match' ? matches[0].id : null,
+      };
+      return { preview, email, phone, emailNormalized, phoneNormalized };
     });
-    if (body.action === 'preview') return { preview, counts: { rows: preview.length, new: preview.filter((x) => !x.match_count).length, exact: preview.filter((x) => x.match_count === 1).length, need_review: preview.filter((x) => x.match_count > 1).length } };
-    if (body.action !== 'commit') throw new Error('IMPORT_ACTION_INVALID');
-    const key = clean(request.headers.get('Idempotency-Key') ?? body.idempotency_key, 200); if (key.length < 8) throw new Error('IDEMPOTENCY_KEY_REQUIRED');
-    const commitRows = rows.map((raw, index) => { const row = raw as Record<string, unknown>, p = preview[index], decision = clean(row.decision ?? p.decision, 16); return { name: p.name, email: clean(row.email,320) || null, email_normalized: p.email, phone: clean(row.phone,40) || null, phone_normalized: p.phone, preferred_locale: locale(row.preferred_locale), decision: decision === 'keep_both' ? 'keep_both' : decision === 'merge' && p.match_count === 1 ? 'merge' : decision === 'new' ? 'new' : null, target_client_id: decision === 'merge' && p.match_count === 1 ? p.matches[0].id : clean(row.target_client_id,64) || null }; });
-    if (commitRows.some((r) => !r.name || !r.decision || (r.decision === 'merge' && !r.target_client_id))) throw new Error('IMPORT_DECISIONS_REQUIRED');
-    const payloadHash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(commitRows))); const hashHex = [...new Uint8Array(payloadHash)].map((b) => b.toString(16).padStart(2,'0')).join('');
-    const { data, error: rpcError } = await db.rpc('mova_client_import_commit', { p_artist_business_id: businessId, p_actor_id: user.id, p_idempotency_key: key, p_payload_hash_hex: hashHex, p_rows: commitRows });
-    if (rpcError) throw new Error('IMPORT_COMMIT_FAILED'); return data;
+    if (action === 'preview') {
+      const preview = candidates.map(({ preview: item }) => ({
+        ...item, match_count: item.status === 'new' ? 0 : item.status === 'match' ? 1 :
+          item.status === 'review' ? Math.max(item.matches.length, 2) : -1,
+      }));
+      const count = (status: ClientImportPreview['status']) => preview.filter((item) => item.status === status).length;
+      return {
+        preview,
+        counts: { rows: preview.length, new: count('new'), exact: count('match'), need_review: count('review'), duplicate: count('duplicate'), invalid: count('invalid') },
+      };
+    }
+
+    const accepted = candidates.flatMap((candidate, index) => {
+      const p = candidate.preview;
+      const row = rows[index];
+      if (p.status === 'invalid' || p.status === 'duplicate' || row.decision === 'skip') return [];
+      const decision = row.decision ?? p.decision;
+      const target = decision === 'merge' ? row.target_client_id ?? p.target_client_id : null;
+      if (decision === 'new' && p.status !== 'new') throw new Error('IMPORT_PREVIEW_CHANGED');
+      if (decision !== 'new' && decision !== 'keep_both' && !(decision === 'merge' && p.matches.some(({ id }) => id === target))) {
+        throw new Error('IMPORT_DECISIONS_REQUIRED');
+      }
+      return [{
+        name: p.name, email: candidate.email || null, phone: candidate.phone || null,
+        email_normalized: candidate.emailNormalized, phone_normalized: candidate.phoneNormalized,
+        preferred_locale: locale(row.preferred_locale), decision, target_client_id: target,
+      }];
+    });
+    if (!accepted.length) throw new Error('IMPORT_ROWS_INVALID');
+    return await commit(accepted);
   });
 }
 

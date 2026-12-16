@@ -1,0 +1,16 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "S10-002 QR payment complete with same scanned link",
+    "session": "cs_test_a0…W1kXe",
+    "intent": "pi_3Un9aHG…ujG6U",
+    "event": "evt_1Un9aJ…VSpaj",
+    "webhook": "processed",
+    "amount": 5000,
+    "balanceDue": 0
+  }
+]

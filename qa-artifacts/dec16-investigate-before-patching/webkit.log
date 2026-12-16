@@ -1,0 +1,18 @@
+Running 10 tests using 2 workers
+
+(node:67624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:67625) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [webkit] › tests/e2e/booking-time-suggestion.spec.ts:73:5 › the picker can retry availability after an error (1.1s)
+  ✓   2 [webkit] › tests/e2e/booking-time-suggestion.spec.ts:57:5 › a pending request opens the picker and records an offered time without confirming the request (1.1s)
+  ✓   3 [webkit] › tests/e2e/booking-time-suggestion.spec.ts:82:5 › the same picker reschedules confirmed appointments directly (602ms)
+  ✓   4 [webkit] › tests/e2e/money-activity.spec.ts:6:5 › Money filters paginated activity independently of the month totals (824ms)
+  ✓   5 [webkit] › tests/e2e/r4-investigation.spec.ts:11:9 › mouse › W01-010 Terms Privacy link can be activated (527ms)
+  ✓   7 [webkit] › tests/e2e/r4-investigation.spec.ts:11:9 › touch › W01-010 Terms Privacy link can be activated (488ms)
+  ✓   6 [webkit] › tests/e2e/r4-investigation.spec.ts:34:9 › mouse › S05-002 inactive service validates the location and saves once (893ms)
+  ✓   9 [webkit] › tests/e2e/r4-investigation.spec.ts:11:9 › keyboard › W01-010 Terms Privacy link can be activated (515ms)
+  ✓   8 [webkit] › tests/e2e/r4-investigation.spec.ts:34:9 › touch › S05-002 inactive service validates the location and saves once (859ms)
+  ✓  10 [webkit] › tests/e2e/r4-investigation.spec.ts:34:9 › keyboard › S05-002 inactive service validates the location and saves once (739ms)
+
+  10 passed (5.9s)

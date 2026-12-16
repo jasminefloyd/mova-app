@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "Paid deposit reschedule",
+    "moved": true,
+    "originalSlotReopened": true,
+    "samePayment": true,
+    "balanceDue": 4000
+  },
+  {
+    "test": "Checkout expired",
+    "session": "cs_test_a0…jUAhx",
+    "event": "evt_1UnBY1…jbpmf",
+    "appointment": "expired",
+    "payment": "failed",
+    "slotReopened": true,
+    "idempotent": true
+  }
+]

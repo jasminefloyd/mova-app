@@ -1,0 +1,11 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "S06-007 UI obstacle",
+    "error": "locator.waitFor: Timeout 15000ms exceeded."
+  }
+]

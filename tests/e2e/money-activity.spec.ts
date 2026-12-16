@@ -22,7 +22,8 @@ test('Money filters paginated activity independently of the month totals', async
         json: { data: { totals: {
           service_value_minor: body.month === '2026-03' ? 5000 : 7500, mova_processed_minor: 0,
           recorded_by_artist_minor: 0, collected_by_salon_minor: 0,
-          mova_platform_fee_minor: 0, processor_fee_minor: 0, refunds_minor: 0, estimated_to_artist_minor: 0,
+          mova_platform_fee_minor: body.month === '2026-03' ? -75 : -150,
+          processor_fee_minor: 0, refunds_minor: 0, estimated_to_artist_minor: 0,
         } } },
       });
     }
@@ -48,6 +49,9 @@ test('Money filters paginated activity independently of the month totals', async
   await expect(filter.locator('option')).toHaveText(['Last 7 days', 'Last 14 days', 'Last 28 days', 'Last 3 months', 'Last 6 months', 'Custom']);
   await expect(page.getByText('Recorded payment · 2026-03-25')).toBeVisible();
   await expect(page.getByText('$50.00', { exact: true })).toBeVisible();
+  await expect(page.getByText('Mova platform fee', { exact: true })).toBeVisible();
+  await expect(page.getByText('-$0.75', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Service value counts bookings posted this month/)).toBeVisible();
   for (const [period, start] of [['days14', '2026-03-18'], ['days28', '2026-03-04'], ['months3', '2025-12-31']] as const) {
     await filter.selectOption(period);
     await expect(page.getByText('Recorded payment · ' + start)).toBeVisible();
@@ -70,6 +74,7 @@ test('Money filters paginated activity independently of the month totals', async
 
   await page.getByLabel('Choose month').fill('2026-02');
   await expect(page.getByText('$75.00', { exact: true })).toBeVisible();
+  await expect(page.getByText('-$1.50', { exact: true })).toBeVisible();
   await expect(page.getByText('Recorded payment · 2025-12-20')).toBeVisible();
   expect(requested).toHaveLength(activityRequests);
   expect(await page.locator('body').evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(320);

@@ -1,0 +1,50 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "Guest hold",
+    "status": "pending_payment",
+    "held": true,
+    "unavailableToSecondClient": true
+  },
+  {
+    "test": "S06-007 and C02-009 deposit",
+    "session": "cs_test_a0…hjHQy",
+    "intent": "pi_3UnBWxG…nND4Z",
+    "event": "evt_1UnBWy…RWjeF",
+    "webhook": "processed",
+    "amount": 1000,
+    "appointment": "confirmed",
+    "balanceDue": 4000
+  },
+  {
+    "test": "S10-002 pay link QR channel",
+    "session": "cs_test_a0…BLxjS",
+    "intent": "pi_3UnBXDG…tP6AJ",
+    "event": "evt_1UnBXE…pj0LJ",
+    "webhook": "processed",
+    "amount": 4000,
+    "balanceDue": 0,
+    "payments": 2,
+    "qrDecode": "not exercised"
+  },
+  {
+    "test": "S09-011 partial refund",
+    "provider": "re_3UnBXDG…k0BEW",
+    "event": "evt_3UnBXD…HiVh6",
+    "amount": 1200,
+    "status": "succeeded",
+    "webhook": "processed"
+  },
+  {
+    "test": "S09-010 full refund",
+    "provider": "re_3UnBWxG…apHkm",
+    "event": "evt_3UnBWx…hZxjz",
+    "amount": 1000,
+    "status": "succeeded",
+    "webhook": "processed"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "Partial refund UI with real sandbox",
+    "amount": 300,
+    "provider": "re_3Un9WeG…RCjdE",
+    "webhook": "evt_3Un9We…d5PUB"
+  },
+  {
+    "test": "Full remaining refund UI with real sandbox",
+    "amount": 2500,
+    "provider": "re_3Un9WeG…spGOU",
+    "webhook": "evt_3Un9We…rMXQA",
+    "historyAfterReload": true
+  }
+]

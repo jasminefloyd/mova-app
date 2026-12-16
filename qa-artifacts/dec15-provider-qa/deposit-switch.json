@@ -1,0 +1,13 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "S06-007 stylist deposit toggle",
+    "persistedOffAfterReload": true,
+    "restoredOn": true,
+    "oauthAvailabilityFlag": "fixture"
+  }
+]

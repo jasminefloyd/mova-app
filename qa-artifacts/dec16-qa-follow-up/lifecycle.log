@@ -1,0 +1,410 @@
+
+> mova-app@0.0.0 build /Users/jasminefloyd/Desktop/Vibes/Projects/mova-app
+> corepack pnpm check-locales && corepack pnpm --filter @mova/contracts build && corepack pnpm --filter @mova/web build
+
+
+> mova-app@0.0.0 check-locales /Users/jasminefloyd/Desktop/Vibes/Projects/mova-app
+> node scripts/check-locales.mjs
+
+Locale validation passed: en-US and es-US have matching keys, all literal translation calls resolve, and 6 critical strings exist.
+
+> @mova/contracts@0.0.0 build /Users/jasminefloyd/Desktop/Vibes/Projects/mova-app/packages/contracts
+> tsc -p tsconfig.json
+
+
+> @mova/web@0.0.0 build /Users/jasminefloyd/Desktop/Vibes/Projects/mova-app/apps/web
+> react-router build
+
+The `envFile` option is deprecated, please use `envDir: false` instead.
+The `envFile` option is deprecated, please use `envDir: false` instead.
+The `envFile` option is deprecated, please use `envDir: false` instead.
+The `envFile` option is deprecated, please use `envDir: false` instead.
+The `envFile` option is deprecated, please use `envDir: false` instead.
+The `envFile` option is deprecated, please use `envDir: false` instead.
+The `envFile` option is deprecated, please use `envDir: false` instead.
+vite v8.3.6 building client environment for production...
+transforming...
+✓ 703 modules transformed.
+rendering chunks...
+computing gzip size...
+build/client/manifest.webmanifest                                0.51 kB
+build/client/assets/manrope-latin-800-normal-CTuzW-HK.woff2     13.68 kB
+build/client/assets/dm-sans-latin-400-normal-COF6noiJ.woff2     14.11 kB
+build/client/assets/dm-sans-latin-600-normal-DrBIvsIy.woff2     14.14 kB
+build/client/assets/manrope-latin-600-normal-ZV4JKEZQ.woff2     14.15 kB
+build/client/assets/manrope-latin-700-normal-CvykrKJY.woff2     14.21 kB
+build/client/assets/dm-sans-latin-700-normal-1DREuLwQ.woff2     14.30 kB
+build/client/assets/dm-sans-latin-500-normal-kGSpR5A9.woff2     14.30 kB
+build/client/.vite/manifest.json                                80.54 kB │ gzip:   8.54 kB
+build/client/assets/LegalPage-BqJ0Hd3T.css                       0.61 kB │ gzip:   0.31 kB
+build/client/assets/CoverPickerPage-CEXb4olm.css                 3.43 kB │ gzip:   1.05 kB
+build/client/assets/ArtistPages-D9QD3EK0.css                     4.64 kB │ gzip:   1.19 kB
+build/client/assets/FeaturesPage-CR6J-ebi.css                    5.01 kB │ gzip:   1.31 kB
+build/client/assets/OnboardingShell-BZyWeDt2.css                 6.09 kB │ gzip:   1.64 kB
+build/client/assets/RevenuePages-J7enaA6m.css                    7.41 kB │ gzip:   1.73 kB
+build/client/assets/OperatorShellRoute-b_F9Md0l.css              9.27 kB │ gzip:   1.88 kB
+build/client/assets/stylist-auth-DjAlORwb.css                    9.38 kB │ gzip:   2.03 kB
+build/client/assets/google-DX7YyiZ6.css                          9.54 kB │ gzip:   1.88 kB
+build/client/assets/billing-BeOhlKgx.css                         9.93 kB │ gzip:   2.18 kB
+build/client/assets/concierge-board-1fJ9F_9c.css                10.34 kB │ gzip:   2.04 kB
+build/client/assets/ConnectionsPage-DV7e0PcI.css                10.67 kB │ gzip:   2.14 kB
+build/client/assets/scheduling-BJr-NyI0.css                     11.27 kB │ gzip:   2.21 kB
+build/client/assets/shared-CKCXIuzs.css                         11.81 kB │ gzip:   2.44 kB
+build/client/assets/BodyEditor-CvHP1sA5.css                     11.83 kB │ gzip:   2.84 kB
+build/client/assets/CalculatorPage-_xz2ZSa7.css                 14.66 kB │ gzip:   3.14 kB
+build/client/assets/MarketingPage-CDlssVuk.css                  15.68 kB │ gzip:   2.75 kB
+build/client/assets/components-BRrqNI5u.css                     31.16 kB │ gzip:   5.73 kB
+build/client/assets/WebsiteLayout-DnBraaOS.css                  31.29 kB │ gzip:   5.59 kB
+build/client/assets/AdminRoot-CY4nCcxS.css                      32.70 kB │ gzip:   6.16 kB
+build/client/assets/styles-Buo2MeXq.css                        183.18 kB │ gzip:  28.43 kB
+build/client/assets/booking-expiry-BvRk9kiK.js                   0.00 kB │ gzip:   0.02 kB
+build/client/assets/calculator-event-BvRk9kiK.js                 0.00 kB │ gzip:   0.02 kB
+build/client/assets/calendar-feed-BvRk9kiK.js                    0.00 kB │ gzip:   0.02 kB
+build/client/assets/calendar-sync-BvRk9kiK.js                    0.00 kB │ gzip:   0.02 kB
+build/client/assets/discovery-event-BvRk9kiK.js                  0.00 kB │ gzip:   0.02 kB
+build/client/assets/job-dispatch-BvRk9kiK.js                     0.00 kB │ gzip:   0.02 kB
+build/client/assets/paylink-redirect-BvRk9kiK.js                 0.00 kB │ gzip:   0.02 kB
+build/client/assets/reports-refresh-BvRk9kiK.js                  0.00 kB │ gzip:   0.02 kB
+build/client/assets/robots-BvRk9kiK.js                           0.00 kB │ gzip:   0.02 kB
+build/client/assets/rooted-demo-refresh-BvRk9kiK.js              0.00 kB │ gzip:   0.02 kB
+build/client/assets/sitemap-BvRk9kiK.js                          0.00 kB │ gzip:   0.02 kB
+build/client/assets/llms-BXlePbB0.js                             0.05 kB │ gzip:   0.06 kB
+build/client/assets/ConnectionsPage-CVBpsppW.js                  0.05 kB │ gzip:   0.07 kB
+build/client/assets/LocationNewPage-CD2dNiGH.js                  0.05 kB │ gzip:   0.07 kB
+build/client/assets/GoogleConnectPage-Xnv9aVjS.js                0.05 kB │ gzip:   0.07 kB
+build/client/assets/AdminDiscoveryPage-CNwb7YFS.js               0.05 kB │ gzip:   0.07 kB
+build/client/assets/PaymentSettingsPage-tnkZw67K.js              0.06 kB │ gzip:   0.08 kB
+build/client/assets/ServiceSettingsRoute-Bfd9NaL-.js             0.06 kB │ gzip:   0.08 kB
+build/client/assets/AdminSupportArticlesPage-CEe8SB2t.js         0.06 kB │ gzip:   0.08 kB
+build/client/assets/NotificationSettingsRoute-Dn_f0fkX.js        0.06 kB │ gzip:   0.08 kB
+build/client/assets/rollout-o843a4AM.js                          0.07 kB │ gzip:   0.09 kB
+build/client/assets/useQuery-CYaBvyVB.js                         0.09 kB │ gzip:   0.10 kB
+build/client/assets/CalendarSyncRedirectRoute-2cftOzyL.js        0.12 kB │ gzip:   0.12 kB
+build/client/assets/GoogleRedirectRoute-bcB4Xk-Z.js              0.13 kB │ gzip:   0.12 kB
+build/client/assets/public-booking-locations-Du46wpk5.js         0.14 kB │ gzip:   0.13 kB
+build/client/assets/Settings-DBxIGxIH.js                         0.15 kB │ gzip:   0.15 kB
+build/client/assets/Growth-BigwiIsA.js                           0.16 kB │ gzip:   0.15 kB
+build/client/assets/Clients-DTWb0Lr-.js                          0.16 kB │ gzip:   0.15 kB
+build/client/assets/ConciergeSetupRoute-D-QOYrbY.js              0.16 kB │ gzip:   0.15 kB
+build/client/assets/location-colors-Bs2GmCV9.js                  0.16 kB │ gzip:   0.15 kB
+build/client/assets/ClientDetailRoute-CHOkVX_A.js                0.16 kB │ gzip:   0.15 kB
+build/client/assets/ClientImportRoute-Be3B3HDf.js                0.16 kB │ gzip:   0.15 kB
+build/client/assets/ConciergeInboxRoute-CmCMEMmC.js              0.16 kB │ gzip:   0.15 kB
+build/client/assets/ConciergeThreadRoute-DXptCGSK.js             0.16 kB │ gzip:   0.16 kB
+build/client/assets/VisitNotesRoute-DJjJpBXk.js                  0.16 kB │ gzip:   0.15 kB
+build/client/assets/Home-Cq4_cW9H.js                             0.17 kB │ gzip:   0.16 kB
+build/client/assets/AuthRedirect-BS1YDTNu.js                     0.18 kB │ gzip:   0.16 kB
+build/client/assets/Reports-BIjy5LJB.js                          0.18 kB │ gzip:   0.16 kB
+build/client/assets/MoneyAlias-Bt-qrRpA.js                       0.20 kB │ gzip:   0.17 kB
+build/client/assets/ReportsAlias-BXzJuGVY.js                     0.20 kB │ gzip:   0.17 kB
+build/client/assets/PlanAlias-CikfARnY.js                        0.21 kB │ gzip:   0.18 kB
+build/client/assets/GrowthAlias-CaCR5QzF.js                      0.21 kB │ gzip:   0.18 kB
+build/client/assets/query-client-SiRqza8j.js                     0.23 kB │ gzip:   0.20 kB
+build/client/assets/Components-CL6KQfsO.js                       0.26 kB │ gzip:   0.21 kB
+build/client/assets/GrowthActivityAlias-C1IMZicq.js              0.29 kB │ gzip:   0.23 kB
+build/client/assets/GrowthTemplatesAlias-BSBLMCr-.js             0.29 kB │ gzip:   0.23 kB
+build/client/assets/client-contact-BwoDo36M.js                   0.33 kB │ gzip:   0.24 kB
+build/client/assets/ConnectionsRedirect-Bk33FRAa.js              0.35 kB │ gzip:   0.24 kB
+build/client/assets/logger-CdEwYzsU.js                           0.36 kB │ gzip:   0.24 kB
+build/client/assets/QueryClientProvider-DdMsG5Kc.js              0.38 kB │ gzip:   0.27 kB
+build/client/assets/RouteTrail-ByBHuwra.js                       0.38 kB │ gzip:   0.26 kB
+build/client/assets/ClientShell-Bocn2RC6.js                      0.39 kB │ gzip:   0.29 kB
+build/client/assets/operator-url-DblBzNnB.js                     0.39 kB │ gzip:   0.26 kB
+build/client/assets/locale-7XsLYRcx.js                           0.43 kB │ gzip:   0.24 kB
+build/client/assets/read-client-profile-BysE3euu.js              0.45 kB │ gzip:   0.34 kB
+build/client/assets/MetaConnectionPage-DgyBlHrD.js               0.46 kB │ gzip:   0.31 kB
+build/client/assets/GrowthDetail-B9HA2vmF.js                     0.47 kB │ gzip:   0.33 kB
+build/client/assets/ErrorFallback-bbBU9q0y.js                    0.49 kB │ gzip:   0.31 kB
+build/client/assets/StylistAuthShell-B2Z003im.js                 0.50 kB │ gzip:   0.36 kB
+build/client/assets/CoverPhotoCredit-CP6RINOt.js                 0.51 kB │ gzip:   0.31 kB
+build/client/assets/display-ids-SVwq51BR.js                      0.52 kB │ gzip:   0.27 kB
+build/client/assets/device-lMs8tJsq.js                           0.52 kB │ gzip:   0.28 kB
+build/client/assets/guide-format-ArW8ApJj.js                     0.54 kB │ gzip:   0.37 kB
+build/client/assets/calculator-analytics-BpNz-C18.js             0.54 kB │ gzip:   0.34 kB
+build/client/assets/signup-offer-BOF7Cu6k.js                     0.55 kB │ gzip:   0.28 kB
+build/client/assets/profile-search-BiUEZgQy.js                   0.56 kB │ gzip:   0.35 kB
+build/client/assets/offline-data-DLNuOsUL.js                     0.60 kB │ gzip:   0.35 kB
+build/client/assets/LegalPage-CYjxQVR5.js                        0.65 kB │ gzip:   0.40 kB
+build/client/assets/LocaleProvider-BaV_eq1y.js                   0.72 kB │ gzip:   0.44 kB
+build/client/assets/PublicShell-C98XNLXh.js                      0.76 kB │ gzip:   0.49 kB
+build/client/assets/AdminRoot-C5tQZZ-7.js                        0.78 kB │ gzip:   0.50 kB
+build/client/assets/use-auth-captcha-D5JJ5TvX.js                 0.79 kB │ gzip:   0.52 kB
+build/client/assets/admin-session-Bx1K5qtN.js                    0.80 kB │ gzip:   0.47 kB
+build/client/assets/LocaleSwitcher-C08R7mZo.js                   0.80 kB │ gzip:   0.46 kB
+build/client/assets/shim-C6shMKGQ.js                             0.82 kB │ gzip:   0.44 kB
+build/client/assets/googleApi-Cj4kGjo5.js                        0.95 kB │ gzip:   0.54 kB
+build/client/assets/OperatorAlias-DP_lcPRt.js                    0.96 kB │ gzip:   0.56 kB
+build/client/assets/parts-BMFRpoMo.js                            1.08 kB │ gzip:   0.60 kB
+build/client/assets/PwaInstallProvider-QSkXYK6r.js               1.08 kB │ gzip:   0.55 kB
+build/client/assets/virtual_pwa-register-DhyJ1aqn.js             1.13 kB │ gzip:   0.60 kB
+build/client/assets/StylistNameFields-hK0_qjPR.js                1.15 kB │ gzip:   0.60 kB
+build/client/assets/useArtistBusiness-CnE7ey0m.js                1.20 kB │ gzip:   0.56 kB
+build/client/assets/HCaptcha-Ci2AaToS.js                         1.21 kB │ gzip:   0.64 kB
+build/client/assets/admin-asset-recovery-DIo7ezWA.js             1.29 kB │ gzip:   0.61 kB
+build/client/assets/env-CENr3CdI.js                              1.39 kB │ gzip:   0.57 kB
+build/client/assets/track-3Ps_R5TX.js                            1.45 kB │ gzip:   0.85 kB
+build/client/assets/stylist-workspace-Bk1NbLJ6.js                1.70 kB │ gzip:   0.82 kB
+build/client/assets/UnsubscribePage-DneR2wqs.js                  1.82 kB │ gzip:   0.85 kB
+build/client/assets/api-DT6tYhjt.js                              1.86 kB │ gzip:   0.87 kB
+build/client/assets/OfflineBanner-DveCmjyQ.js                    1.95 kB │ gzip:   0.94 kB
+build/client/assets/PlanGate-Cjoe6Op7.js                         1.98 kB │ gzip:   0.97 kB
+build/client/assets/support-model-DD36ZehI.js                    2.00 kB │ gzip:   0.92 kB
+build/client/assets/AccountClosurePage-CkPcKhvL.js               2.31 kB │ gzip:   1.03 kB
+build/client/assets/usePushDevice-CVi9e0v7.js                    2.35 kB │ gzip:   1.16 kB
+build/client/assets/NotificationInboxRoute-DZ7JPwTz.js           2.36 kB │ gzip:   1.16 kB
+build/client/assets/connections-api-N2oZKHHo.js                  2.46 kB │ gzip:   0.88 kB
+build/client/assets/PublicArtistRoute-CJcWvyle.js                2.57 kB │ gzip:   1.20 kB
+build/client/assets/GoogleConnectPage-D4SXG0FE.js                2.67 kB │ gzip:   1.11 kB
+build/client/assets/ClientCardLandingPage-X59ORxaS.js            2.75 kB │ gzip:   1.19 kB
+build/client/assets/PlanProvider-01cQZkzO.js                     2.81 kB │ gzip:   1.42 kB
+build/client/assets/CalendarAddPage-DoIsyCVl.js                  2.82 kB │ gzip:   1.06 kB
+build/client/assets/UnlockSheet-Mnv78lRq.js                      2.86 kB │ gzip:   1.28 kB
+build/client/assets/AuthConfirmPage-CnEbz28N.js                  2.87 kB │ gzip:   1.20 kB
+build/client/assets/ScanLandingPage-DjLV3Auw.js                  3.31 kB │ gzip:   1.43 kB
+build/client/assets/ShellFrame-5uO-Pa-N.js                       3.61 kB │ gzip:   1.65 kB
+build/client/assets/PrivacyPage-CXRm-t_D.js                      3.74 kB │ gzip:   1.65 kB
+build/client/assets/StylistSignInPage-BFSkmo5N.js                3.80 kB │ gzip:   1.39 kB
+build/client/assets/react-dom-VXRtZUEr.js                        3.86 kB │ gzip:   1.39 kB
+build/client/assets/shared-Dsp9WSVG.js                           3.90 kB │ gzip:   1.66 kB
+build/client/assets/ShowMyQrPage-CrWH_QW2.js                     4.01 kB │ gzip:   1.74 kB
+build/client/assets/discovery-analytics-DTTPnCvQ.js              4.07 kB │ gzip:   1.98 kB
+build/client/assets/PricePilotReviewPage-D_Z8xdei.js             4.14 kB │ gzip:   1.56 kB
+build/client/assets/rules-B_gkIGps.js                            4.19 kB │ gzip:   1.89 kB
+build/client/assets/help-catalog-cNJNGaJ0.js                     4.21 kB │ gzip:   1.26 kB
+build/client/assets/WebsiteLayout-BUOzdDpm.js                    4.25 kB │ gzip:   1.44 kB
+build/client/assets/GuideArticlePage-BsoTJV8q.js                 4.25 kB │ gzip:   1.54 kB
+build/client/assets/AppleCalendarConnectionPage-Dv19S7eZ.js      4.40 kB │ gzip:   1.54 kB
+build/client/assets/ArtistProfilePreviewRoute-BvLLlAs_.js        4.53 kB │ gzip:   1.83 kB
+build/client/assets/AdminSupportArticlesPage-rJmbVT5b.js         4.53 kB │ gzip:   1.69 kB
+build/client/assets/AdminBlogListPage-CcPmTOkc.js                4.78 kB │ gzip:   1.89 kB
+build/client/assets/ClaimSlotPage-Qic8c0-j.js                    4.84 kB │ gzip:   1.80 kB
+build/client/assets/useTranslation-B8NiiKb0.js                   4.84 kB │ gzip:   2.36 kB
+build/client/assets/AdminAccountClosure-3vuFYQ3g.js              4.86 kB │ gzip:   1.91 kB
+build/client/assets/SignInPage-736RoIXy.js                       4.93 kB │ gzip:   2.09 kB
+build/client/assets/PricePilotComparePage-B5Koh6jG.js            5.02 kB │ gzip:   1.67 kB
+build/client/assets/ReviewPage-CznM5TTA.js                       5.03 kB │ gzip:   1.74 kB
+build/client/assets/PricingPage-ryNk2BH5.js                      5.05 kB │ gzip:   1.67 kB
+build/client/assets/AdminLayout-D-3XUH0M.js                      5.11 kB │ gzip:   2.15 kB
+build/client/assets/AdminSignInPage-D5xPJFkY.js                  5.14 kB │ gzip:   2.13 kB
+build/client/assets/AdminFlagsPage-CRfl7GtM.js                   5.18 kB │ gzip:   2.29 kB
+build/client/assets/StartTrialPage-BF0xjghw.js                   5.26 kB │ gzip:   1.96 kB
+build/client/assets/email-code-DzNvf19R.js                       5.28 kB │ gzip:   1.94 kB
+build/client/assets/GuideBlocks-DvNj5Q7T.js                      5.34 kB │ gzip:   1.85 kB
+build/client/assets/PricePilotSettingsPage-Dql55eMq.js           5.37 kB │ gzip:   1.94 kB
+build/client/assets/workbox-window.prod.es5-Bd17z0YL.js          5.65 kB │ gzip:   2.20 kB
+build/client/assets/GuidesPage-xSSn9b0u.js                       5.66 kB │ gzip:   1.86 kB
+build/client/assets/ConnectionsPage-BHQ5URcj.js                  5.67 kB │ gzip:   1.86 kB
+build/client/assets/CoverPickerPage-C3irQGai.js                  5.80 kB │ gzip:   2.20 kB
+build/client/assets/seo-kKbGVxbZ.js                              5.84 kB │ gzip:   2.20 kB
+build/client/assets/AdminActivityPage-yEeTRfet.js                5.89 kB │ gzip:   2.25 kB
+build/client/assets/AdminStylistsPage-CpDC4Rt4.js                5.89 kB │ gzip:   2.01 kB
+build/client/assets/admin-api-BP4_13N7.js                        5.94 kB │ gzip:   2.57 kB
+build/client/assets/BlockTimePage-DClc4xSs.js                    5.99 kB │ gzip:   2.06 kB
+build/client/assets/admin-format-RwgV2_gq.js                     6.05 kB │ gzip:   2.32 kB
+build/client/assets/AdminHelpUsagePage-Bf_hfXsO.js               6.15 kB │ gzip:   2.10 kB
+build/client/assets/ConciergePages-BALG59b1.js                   6.37 kB │ gzip:   2.57 kB
+build/client/assets/NewClientPage-uvC11RQg.js                    6.51 kB │ gzip:   2.06 kB
+build/client/assets/FeaturesPage-Dqf-d_KI.js                     6.54 kB │ gzip:   1.92 kB
+build/client/assets/GoogleCalendarConnectionPage-C4J-_kGs.js     6.55 kB │ gzip:   2.13 kB
+build/client/assets/AdminInboxPage-CUJtOPv9.js                   6.67 kB │ gzip:   2.39 kB
+build/client/assets/ConciergeQuotePage-BBu4u5ty.js               6.70 kB │ gzip:   2.68 kB
+build/client/assets/GoogleListingPage-D5mw8hOo.js                6.71 kB │ gzip:   2.03 kB
+build/client/assets/AdminAuditLogPage-QFTN8ixt.js                6.96 kB │ gzip:   2.53 kB
+build/client/assets/AdminHealthPage-BUfYhPCW.js                  7.25 kB │ gzip:   2.04 kB
+build/client/assets/TermsPage-D-oh-JJC.js                        7.42 kB │ gzip:   2.79 kB
+build/client/assets/PortfolioSettingsRoute-CHdC5v2z.js           7.45 kB │ gzip:   2.72 kB
+build/client/assets/StripeConnectionPage-CKAOa937.js             7.83 kB │ gzip:   2.52 kB
+build/client/assets/useBaseQuery-DQwrS4q2.js                     7.96 kB │ gzip:   2.93 kB
+build/client/assets/GoogleConnectionPage-CPBDRa9_.js             8.21 kB │ gzip:   2.60 kB
+build/client/assets/LocationsRoute-TqiIKxXY.js                   8.34 kB │ gzip:   2.70 kB
+build/client/assets/StylistSignUpPage-CTtePSpx.js                8.47 kB │ gzip:   2.77 kB
+build/client/assets/AdminSupportArticleEditorPage-DjWKBBhQ.js    8.50 kB │ gzip:   3.04 kB
+build/client/assets/PricePilotOverviewPage-CddiRMQL.js           9.03 kB │ gzip:   2.52 kB
+build/client/assets/PlanPage-Bi1eHzkC.js                         9.05 kB │ gzip:   2.98 kB
+build/client/assets/PrivacyPolicyPage-BPyW_jBQ.js                9.34 kB │ gzip:   3.34 kB
+build/client/assets/Money-CFPeb4QF.js                            9.40 kB │ gzip:   3.23 kB
+build/client/assets/AdminLogsPage-fjLe9nr-.js                    9.52 kB │ gzip:   2.94 kB
+build/client/assets/root-OhSoWUrP.js                             9.52 kB │ gzip:   3.35 kB
+build/client/assets/NewAppointmentPage-YxuA-4J2.js              10.18 kB │ gzip:   3.43 kB
+build/client/assets/HomeEntryRoute-CZ78Hlcm.js                  10.18 kB │ gzip:   2.28 kB
+build/client/assets/PaymentSettingsPage-DKPLJi2G.js             10.21 kB │ gzip:   3.25 kB
+build/client/assets/queryClient-ChwT76bi.js                     10.29 kB │ gzip:   3.03 kB
+build/client/assets/NotificationSettingsPage-DeL-fA0n.js        10.69 kB │ gzip:   3.07 kB
+build/client/assets/CalendarPage-Dcx5rJ4X.js                    10.72 kB │ gzip:   3.74 kB
+build/client/assets/blog-model-DAetCd-o.js                      10.74 kB │ gzip:   3.80 kB
+build/client/assets/AdminFeesPage-BruLLX3V.js                   10.80 kB │ gzip:   3.27 kB
+build/client/assets/AdminBlogEditorPage-7oLE5oU3.js             10.92 kB │ gzip:   3.53 kB
+build/client/assets/BookingManageRoute-LfiwzfZp.js              10.93 kB │ gzip:   3.31 kB
+build/client/assets/AdminDiscoveryPage-CvWiPGak.js              11.15 kB │ gzip:   3.74 kB
+build/client/assets/AdminOverviewPage-DDuU3TYL.js               11.17 kB │ gzip:   3.56 kB
+build/client/assets/Trans-DkHctNs0.js                           11.52 kB │ gzip:   4.85 kB
+build/client/assets/GetPaidPage-CF-V6UAF.js                     11.54 kB │ gzip:   3.95 kB
+build/client/assets/ReputationPage-Bxj8il7T.js                  12.65 kB │ gzip:   3.82 kB
+build/client/assets/PricePilotServicePage-CntIlHmW.js           12.89 kB │ gzip:   3.63 kB
+build/client/assets/ClientProfilePage-Bx-PXjHR.js               13.15 kB │ gzip:   4.10 kB
+build/client/assets/components-CfgLEdR4.js                      13.44 kB │ gzip:   3.95 kB
+build/client/assets/ConciergeBoard-Cm1UAl2r.js                  13.52 kB │ gzip:   3.82 kB
+build/client/assets/LocationNewPage-Dya0C7np.js                 14.46 kB │ gzip:   4.16 kB
+build/client/assets/query-BPKhOIlr.js                           14.93 kB │ gzip:   5.09 kB
+build/client/assets/ServiceSettingsPage-CBLhfkly.js             15.10 kB │ gzip:   4.58 kB
+build/client/assets/PublicArtistPage-CmDOJxu0.js                15.82 kB │ gzip:   5.15 kB
+build/client/assets/ProfileSettingsPage-BPHKnWap.js             17.57 kB │ gzip:   5.83 kB
+build/client/assets/BookingRoute-BfwSNCh_.js                    20.60 kB │ gzip:   6.77 kB
+build/client/assets/OnboardingShell-TdAPsNHi.js                 20.75 kB │ gzip:   6.02 kB
+build/client/assets/QrCode-CtPTiYcx.js                          24.26 kB │ gzip:   9.23 kB
+build/client/assets/MarketingPage-DZQSxdMU.js                   28.04 kB │ gzip:   7.35 kB
+build/client/assets/AppointmentRoute-H_XCJ8TR.js                28.10 kB │ gzip:   6.97 kB
+build/client/assets/AdminStylistDetailPage-ZZr-y3G7.js          29.10 kB │ gzip:   8.16 kB
+build/client/assets/OperatorShellRoute-C1ICv2Zz.js              30.28 kB │ gzip:   8.65 kB
+build/client/assets/RevenuePages-DsMpq9-A.js                    30.57 kB │ gzip:   8.52 kB
+build/client/assets/CalculatorPage-Hy5One4C.js                  31.87 kB │ gzip:  10.09 kB
+build/client/assets/ClientsFeature-B9L6CAG7.js                  34.65 kB │ gzip:   9.32 kB
+build/client/assets/ArtistPages-BF1dwLyc.js                     38.88 kB │ gzip:  10.89 kB
+build/client/assets/i18nInstance-B-8esDV3.js                    50.31 kB │ gzip:  16.17 kB
+build/client/assets/schemas-BkdoCqox.js                         79.07 kB │ gzip:  22.74 kB
+build/client/assets/jsx-runtime-DR_mDDhF.js                    130.71 kB │ gzip:  43.17 kB
+build/client/assets/entry.client-Dj1VIJBb.js                   211.03 kB │ gzip:  66.33 kB
+build/client/assets/supabase-aG_nh7DU.js                       216.74 kB │ gzip:  55.94 kB
+build/client/assets/i18n-9DOH5WNn.js                           333.21 kB │ gzip: 107.74 kB
+build/client/assets/BodyEditor-BEInQeUV.js                     500.42 kB │ gzip: 156.18 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.31s
+
+PWA v2.0.0
+Building src/sw.ts service worker ("es" format)...
+vite v8.3.6 building client environment for production...
+
+ WARN  inlineDynamicImports option is deprecated, please use codeSplitting: false instead.
+
+transforming...
+✓ 79 modules transformed.
+rendering chunks...
+computing gzip size...
+build/client/sw.mjs  26.12 kB │ gzip: 8.67 kB
+
+✓ built in 18ms
+
+PWA v2.0.0
+mode      injectManifest
+format:   es
+precache  263 entries (3110.63 KiB)
+files generated
+  build/client/sw.js
+The `envFile` option is deprecated, please use `envDir: false` instead.
+  ⚠️  Future Flag Warning: Route middleware support is changing in React Router v8.
+     You can use the `future.v8_middleware` flag to opt in early.
+     -> https://reactrouter.com/v7/upgrading/future#futurev8_middleware
+  ⚠️  Future Flag Warning: Route module splitting behavior is changing in React Router v8.
+     You can use the `future.v8_splitRouteModules` flag to opt in early.
+     -> https://reactrouter.com/v7/upgrading/future#futurev8_splitroutemodules
+  ⚠️  Future Flag Warning: Vite Environment API usage is changing in React Router v8.
+     You can use the `future.v8_viteEnvironmentApi` flag to opt in early.
+     -> https://reactrouter.com/v7/upgrading/future#futurev8_viteenvironmentapi
+  ⚠️  Future Flag Warning: Request handling behavior is changing in React Router v8.
+     You can use the `future.v8_passThroughRequests` flag to opt in early.
+     -> https://reactrouter.com/v7/upgrading/future#futurev8_passthroughrequests
+  ⚠️  Future Flag Warning: Data request URL formats are changing in React Router v8.
+     You can use the `future.v8_trailingSlashAwareDataRequests` flag to opt in early.
+     -> https://reactrouter.com/v7/upgrading/future#futurev8_trailingslashawaredatarequests
+The `envFile` option is deprecated, please use `envDir: false` instead.
+vite v8.3.6 building ssr environment for production...
+transforming...
+✓ 285 modules transformed.
+rendering chunks...
+
+✓ 9 assets cleaned from React Router server build.
+build/client/assets/styles-Buo2MeXq.css
+build/client/assets/manrope-latin-600-normal-ZV4JKEZQ.woff2
+build/client/assets/manrope-latin-700-normal-CvykrKJY.woff2
+build/client/assets/manrope-latin-800-normal-CTuzW-HK.woff2
+build/client/assets/dm-sans-latin-400-normal-COF6noiJ.woff2
+build/client/assets/dm-sans-latin-500-normal-kGSpR5A9.woff2
+build/client/assets/dm-sans-latin-600-normal-DrBIvsIy.woff2
+build/client/assets/dm-sans-latin-700-normal-1DREuLwQ.woff2
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/server-build-CaMsTDjx.css
+
+computing gzip size...
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/manifest.webmanifest                                0.51 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/.vite/manifest.json                                 3.36 kB │ gzip:   0.62 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/manrope-latin-800-normal-CTuzW-HK.woff2     13.68 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/dm-sans-latin-400-normal-COF6noiJ.woff2     14.11 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/dm-sans-latin-600-normal-DrBIvsIy.woff2     14.14 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/manrope-latin-600-normal-ZV4JKEZQ.woff2     14.15 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/manrope-latin-700-normal-CvykrKJY.woff2     14.21 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/dm-sans-latin-700-normal-1DREuLwQ.woff2     14.30 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/dm-sans-latin-500-normal-kGSpR5A9.woff2     14.30 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/styles-Buo2MeXq.css                        183.18 kB │ gzip:  28.43 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/server-build-CaMsTDjx.css                  246.80 kB │ gzip:  38.56 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/virtual_pwa-register-DHczJqK2.js             2.36 kB │ gzip:   0.81 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/assets/workbox-window.prod.es5-BCPlqN6M.js          7.42 kB │ gzip:   2.61 kB
+build/server/nodejs_eyJydW50aW1lIjoibm9kZWpzIn0/index.js                                        2,334.78 kB │ gzip: 498.90 kB
+
+✓ built in 704ms
+[WebServer] (node:59086) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:59096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] The `envFile` option is deprecated, please use `envDir: false` instead.
+[WebServer] The `envFile` option is deprecated, please use `envDir: false` instead.
+[WebServer] The `envFile` option is deprecated, please use `envDir: false` instead.
+[WebServer] (node:59113) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 38 tests using 4 workers
+
+(node:59117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:59114) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:59116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:59115) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 tests/e2e/account-closure.spec.ts:10:7 › stylist confirms immediate free account closure (757ms)
+  ✓   1 tests/e2e/account-closure.spec.ts:10:7 › stylist confirms scheduled paid account closure (764ms)
+  ✓   3 tests/e2e/account-closure.spec.ts:96:5 › farewell email links accept optional feedback and require a click to reactivate (850ms)
+  ✓   4 tests/e2e/account-closure.spec.ts:43:5 › admin sees the request, archives, restores and must give three confirmations to delete (1.2s)
+  ✓   6 tests/e2e/booking-time-suggestion.spec.ts:73:5 › the picker can retry availability after an error (633ms)
+  ✓   5 tests/e2e/booking-time-suggestion.spec.ts:57:5 › a pending request opens the picker and records an offered time without confirming the request (662ms)
+  ✓   7 tests/e2e/booking-time-suggestion.spec.ts:82:5 › the same picker reschedules confirmed appointments directly (589ms)
+  ✓   8 tests/e2e/calculator-cta.spec.ts:8:5 › calculator offers signup above the inputs and at the bottom, even with invalid inputs (337ms)
+  ✓  10 tests/e2e/calculator-cta.spec.ts:49:5 › starting signup from the breakdown offer preserves calculator attribution (459ms)
+  ✓  11 tests/e2e/stylist-auth.spec.ts:70:7 › stylist sign-up (/signup) › keeps the landing visit and ignores unapproved UTMs through signup (489ms)
+  ✓   9 tests/e2e/calculator-cta.spec.ts:19:5 › on mobile, closing the offer restores focus and continuing reveals the breakdown without signup (572ms)
+  ✓  12 tests/e2e/stylist-auth.spec.ts:99:7 › stylist sign-up (/signup) › attributes direct signup landing to the PricePilot ad even after an earlier visit (512ms)
+  ✓  13 tests/e2e/stylist-auth.spec.ts:122:9 › stylist sign-up (/signup) › calculator attribution counts a newly verified account (556ms)
+  ✓  14 tests/e2e/stylist-auth.spec.ts:122:9 › stylist sign-up (/signup) › calculator attribution counts no conversion for an existing account (654ms)
+  ✓  17 tests/e2e/stylist-auth.spec.ts:195:7 › stylist sign-up (/signup) › anyone can create an account: no invite or waitlist gate (182ms)
+  ✓  15 tests/e2e/stylist-auth.spec.ts:145:9 › stylist sign-up (/signup) › Tag Manager queues a verified new signup once (834ms)
+  ✓  18 tests/e2e/stylist-auth.spec.ts:202:7 › stylist sign-up (/signup) › asks for first name, last name and email, then sends a sign-in code (278ms)
+  ✓  16 tests/e2e/stylist-auth.spec.ts:145:9 › stylist sign-up (/signup) › Tag Manager queues no conversion for a returning account (855ms)
+  ✓  19 tests/e2e/stylist-auth.spec.ts:223:7 › stylist sign-up (/signup) › "Use a different email" goes back to the form (356ms)
+  ✓  20 tests/e2e/stylist-auth.spec.ts:234:7 › stylist sign-up (/signup) › a failed request shows the account error (307ms)
+  ✓  21 tests/e2e/stylist-auth.spec.ts:244:7 › stylist sign-up (/signup) › "See plans" goes to /pricing and "Sign in" goes to /login (305ms)
+  ✓  22 tests/e2e/stylist-auth.spec.ts:253:7 › stylist sign-in (/login) › emails a sign-in code without creating an account (335ms)
+  ✓  24 tests/e2e/stylist-auth.spec.ts:275:7 › stylist sign-in (/login) › an email with no account gets the same answer, so the page never reveals who has an account (243ms)
+[WebServer] <Navigate> must not be used on the initial render in a <StaticRouter>. This is a no-op, but you should modify your code so the <Navigate> is only ever rendered in response to some user interaction or state change.
+  ✓  23 tests/e2e/stylist-auth.spec.ts:263:7 › stylist sign-in (/login) › returns to a calendar appointment after email code verification (460ms)
+  ✓  25 tests/e2e/stylist-auth.spec.ts:283:7 › stylist sign-in (/login) › a failed request shows the sign-in error and stays on /login (308ms)
+  ✓  26 tests/e2e/stylist-auth.spec.ts:292:7 › stylist sign-in (/login) › client sign-in stays at /signin and sign-up is linked from sign-in (257ms)
+  ✓  27 tests/e2e/stylist-auth.spec.ts:300:7 › stylist sign-in (/login) › the retired /reset-password page sends stylists to sign-in (206ms)
+  ✓  29 tests/e2e/stylist-auth.spec.ts:313:7 › email link landing (/auth/confirm) › a stylist with no business goes to onboarding (263ms)
+  ✓  28 tests/e2e/stylist-auth.spec.ts:307:7 › email link landing (/auth/confirm) › a stylist with one finished business opens that business (324ms)
+[WebServer] <Navigate> must not be used on the initial render in a <StaticRouter>. This is a no-op, but you should modify your code so the <Navigate> is only ever rendered in response to some user interaction or state change.
+[WebServer] <Navigate> must not be used on the initial render in a <StaticRouter>. This is a no-op, but you should modify your code so the <Navigate> is only ever rendered in response to some user interaction or state change.
+  ✓  31 tests/e2e/stylist-auth.spec.ts:325:7 › email link landing (/auth/confirm) › an expired link explains itself and offers a new one (285ms)
+  ✓  30 tests/e2e/stylist-auth.spec.ts:319:7 › email link landing (/auth/confirm) › a stylist part-way through setup resumes onboarding (326ms)
+  ✓  32 tests/e2e/stylist-auth.spec.ts:334:7 › /auth redirect › /auth lands on /login and keeps the returnTo query (206ms)
+  ✓  33 tests/e2e/stylist-auth.spec.ts:340:7 › /auth redirect › the bare /auth path also lands on /login (214ms)
+  ✓  34 tests/e2e/stylist-auth.spec.ts:349:11 › stylist auth layout › /login has no horizontal scroll at 320px (en-US) (186ms)
+  ✓  35 tests/e2e/stylist-auth.spec.ts:349:11 › stylist auth layout › /signup has no horizontal scroll at 320px (en-US) (189ms)
+  ✓  36 tests/e2e/stylist-auth.spec.ts:349:11 › stylist auth layout › /login has no horizontal scroll at 320px (es-US) (189ms)
+  ✓  37 tests/e2e/stylist-auth.spec.ts:349:11 › stylist auth layout › /signup has no horizontal scroll at 320px (es-US) (188ms)
+  ✓  38 tests/e2e/stylist-auth.spec.ts:361:5 › S01-004 signup policy links open by keyboard and preserve the signup form (436ms)
+
+  38 passed (6.4s)

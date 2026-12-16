@@ -1,3 +1,4 @@
+import { scopeSignupPricingDraft } from '../src/features/auth/signup-pricing-draft';
 import { isEnglishOnlyPublicShell } from '../src/app/locale';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useMatches, useRouteError } from 'react-router';
 import { useEffect } from 'react';
@@ -13,6 +14,7 @@ export const links: LinksFunction = () => [{ rel: 'stylesheet', href: stylesheet
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
+  useEffect(() => scopeSignupPricingDraft(location), [location]);
   const englishOnly = useMatches().some(match => isEnglishOnlyPublicShell(match.id));
   const lang = !englishOnly && new URLSearchParams(location.search).get('locale') === 'es-US' ? 'es-US' : 'en-US';
   useEffect(() => {

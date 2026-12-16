@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, EmptyState, ErrorState, Icon } from '../../components';
 import { publicEnv, publicReviewsEnabled, webChatEnabled } from '../../lib/env';
 import { ErrorFallback } from '../../app/ErrorFallback';
-import { PUBLIC_PROFILE_LOCALE as locale } from '../../app/locale';
+import { PUBLIC_PROFILE_LOCALE } from '../../app/locale';
+import type { Locale } from '@mova/contracts';
 import { WebChat } from '../concierge/WebChat';
 import { trackProfileEvent } from '../reports/track';
 import { CoverPhotoCredit } from './CoverPhotoCredit';
@@ -18,10 +19,11 @@ export type PublicArtist = {
   services: Service[]; looks: Look[]; locations: PublicLocation[]; bookable: boolean; web_chat_available?: boolean; card_payments_available?: boolean;
 };
 
-export function PublicArtistPage({ initialArtist = null, preview = false, handleOverride }: { initialArtist?: PublicArtist | null; preview?: boolean; handleOverride?: string }) {
+export function PublicArtistPage({ initialArtist = null, preview = false, handleOverride, previewLocale }: { initialArtist?: PublicArtist | null; preview?: boolean; handleOverride?: string; previewLocale?: Locale }) {
   const routeParams = useParams();
   const handle = handleOverride ?? routeParams.handle ?? '';
   const [params, setParams] = useSearchParams();
+  const locale = preview ? previewLocale ?? PUBLIC_PROFILE_LOCALE : PUBLIC_PROFILE_LOCALE;
   const { t } = useTranslation('common', { lng: locale });
   const navigate = useNavigate();
   const [artist, setArtist] = useState<PublicArtist | null>(initialArtist);
@@ -65,7 +67,11 @@ export function PublicArtistPage({ initialArtist = null, preview = false, handle
 
   const switchTab = (next: 'looks' | 'services') => {
     scrollPositions.current[tab] = window.scrollY;
-    setParams({ locale, tab: next });
+    if (preview) {
+      const nextParams = new URLSearchParams(params);
+      nextParams.set('tab', next);
+      setParams(nextParams);
+    } else setParams({ locale, tab: next });
   };
 
   const shareProfile = async () => {

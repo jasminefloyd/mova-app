@@ -97,10 +97,67 @@ test('S03-019 published profile opens with the keyboard even when popup scripts 
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/a\/nia-flores$/);
   await expect(page.getByRole('heading', { name: 'Nia Flores' })).toBeVisible();
+  expect(page.context().pages()).toHaveLength(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/BID-1\/settings$/);
+  await view.click();
+  await expect(page).toHaveURL(/\/a\/nia-flores$/);
+  expect(page.context().pages()).toHaveLength(1);
   published = false;
   await page.goto('/BID-1/settings');
   await expect(page.getByRole('button', { name: /Publish my showcase/i })).toBeEnabled();
   await expect(view).toHaveCount(0);
+});
+
+test('S03-010 private preview uses the stylist language while the public profile remains English', async ({ page }) => {
+  await openOperatorPage(page, '/');
+  const reference = artists['nia-flores'];
+  const location = { ...reference.locations[0], payment_collector: 'artist' };
+  const service = { ...reference.services[0], location_assignment_mode: 'all', buffer_minutes: 0 };
+  const profile = { ...reference.profile, photo_variants: {}, bio: 'Stylist-authored profile copy' };
+  const previewTables: Record<string, unknown> = {
+    mova_artist_profiles: profile,
+    mova_services: [service],
+    mova_locations: [location],
+    mova_location_hours: [{ location_id: location.id }],
+    mova_service_locations: [],
+    mova_portfolio_items: [{ id: 'qa-look', media_path: 'qa.png', alt_text: 'Stylist-authored caption', sort_order: 0 }],
+    mova_portfolio_service_links: [{ service_id: service.id }],
+  };
+  for (const [table, json] of Object.entries(previewTables)) {
+    await page.route(`**/rest/v1/${table}?*`, route => route.fulfill({ headers: cors, json }));
+  }
+  await page.route('**/storage/v1/object/sign/**', route =>
+    route.fulfill({ headers: cors, json: { signedURL: '/object/sign/qa.png?token=fixture' } }));
+  await page.route('**/storage/v1/object/sign/qa.png?*', route =>
+    route.fulfill({ headers: cors, status: 204 }));
+  await page.evaluate(() => {
+    localStorage.setItem('mova_artist_locale', 'es-US');
+    localStorage.setItem('mova_guest_locale', 'en-US');
+  });
+
+  const preview = '/BID-1/settings/profile/preview';
+  await page.goto(preview);
+  await expect(page.getByText('Vista previa privada. Solo tú puedes ver esta página.')).toBeVisible();
+  await expect(page.locator('main[lang="es-US"]')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Estilos' })).toBeVisible();
+  await expect(page.getByText('Stylist-authored caption')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reservar este estilo' })).toBeDisabled();
+  await page.getByRole('tab', { name: 'Servicios' }).click();
+  await expect(page).toHaveURL(/\?tab=services$/);
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Servicios' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Stylist-authored profile copy')).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(page).toHaveURL(/\/BID-1\/settings$/);
+
+  await page.goto('/a/nia-flores?locale=es-US');
+  await expect(page.getByRole('tab', { name: 'Looks' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mova_guest_locale'))).toBe('en-US');
+  await page.evaluate(() => localStorage.setItem('mova_artist_locale', 'en-US'));
+  await page.goto(preview);
+  await expect(page.getByText('Private preview. Only you can see this page.')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Looks' })).toBeVisible();
 });
 
 test('W01-004 calculator reset restores the starting example and comparison on mobile', async ({ page }) => {

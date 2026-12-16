@@ -1,0 +1,13 @@
+Running 5 tests using 2 workers
+
+(node:64685) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:64684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/e2e/pwa.spec.ts:56:5 › C01-008 and C02-011 QR and booking stay English with older Spanish links (646ms)
+  ✓  2 tests/e2e/pwa.spec.ts:44:5 › artist locale is selected in Settings without a landing-page selector (952ms)
+  ✓  3 tests/e2e/qa-followup.spec.ts:86:5 › S03-019 published profile opens with the keyboard even when popup scripts are blocked (745ms)
+  ✓  4 tests/e2e/qa-followup.spec.ts:112:5 › S03-010 private preview uses the stylist language while the public profile remains English (976ms)
+  ✓  5 tests/e2e/stylist-auth.spec.ts:244:7 › stylist sign-up (/signup) › S01-002 See plans preserves only the same-tab signup draft (952ms)
+
+  5 passed (4.2s)

@@ -1,0 +1,7 @@
+[
+  {
+    "test": "S04-011 real location edit and cancel",
+    "result": "PASS",
+    "detail": "Cancel saved nothing. Closing time persisted after reload, the other location and existing appointments stayed unchanged, and original hours were restored."
+  }
+]

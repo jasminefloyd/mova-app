@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "C02-009 guest starts checkout through UI",
+    "session": "cs_test_a0…K9H45",
+    "depositDue": 1000,
+    "status": "pending_payment"
+  },
+  {
+    "test": "C02-009 guest browser deposit completes",
+    "session": "cs_test_a0…K9H45",
+    "intent": "pi_3Un9ZlG…sfITE",
+    "event": "evt_1Un9Zn…batHz",
+    "webhook": "processed",
+    "amount": 1000,
+    "status": "confirmed",
+    "balanceDue": 4000
+  }
+]

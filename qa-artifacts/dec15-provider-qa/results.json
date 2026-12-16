@@ -1,0 +1,27 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "Guest hold",
+    "status": "pending_payment",
+    "held": true,
+    "unavailableToSecondClient": true
+  },
+  {
+    "test": "S06-007 and C02-009 deposit",
+    "session": "cs_test_a0…Xl7Dm",
+    "intent": "pi_3Un9USG…a8xXg",
+    "event": "evt_1Un9UT…WsHBL",
+    "webhook": "processed",
+    "amount": 1000,
+    "appointment": "confirmed",
+    "balanceDue": 4000
+  },
+  {
+    "test": "Stopped",
+    "error": "paid checkout timeout"
+  }
+]

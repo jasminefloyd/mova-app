@@ -1,0 +1,28 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "S06-007 deposit off and re-enabled",
+    "withoutDeposit": "confirmed",
+    "depositDue": 0,
+    "cardSettingRestored": true
+  },
+  {
+    "test": "S10-001 pay link compose",
+    "linkOpens": true,
+    "amountDue": 5000,
+    "delivery": "device SMS not sent"
+  },
+  {
+    "test": "S10-002 QR decoded and opened",
+    "decodedMatchesPayLink": true,
+    "checkoutOpens": true
+  },
+  {
+    "test": "S10-002 QR checkout",
+    "error": "paid checkout timeout"
+  }
+]

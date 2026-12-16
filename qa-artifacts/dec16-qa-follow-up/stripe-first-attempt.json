@@ -1,0 +1,27 @@
+[
+  {
+    "test": "Sandbox connected account fixture",
+    "account": "acct_1UhLB…qKMcI",
+    "livemode": false
+  },
+  {
+    "test": "Guest hold",
+    "status": "pending_payment",
+    "held": true,
+    "unavailableToSecondClient": true
+  },
+  {
+    "test": "S06-007 and C02-009 deposit",
+    "session": "cs_test_a0…d4fAh",
+    "intent": "pi_3UnBVsG…ZVWBX",
+    "event": "evt_1UnBVu…3zBtQ",
+    "webhook": "processed",
+    "amount": 1000,
+    "appointment": "confirmed",
+    "balanceDue": 4000
+  },
+  {
+    "test": "Stopped",
+    "error": "paylink-create HTTP 503 STRIPE_CONNECT_UNAVAILABLE"
+  }
+]

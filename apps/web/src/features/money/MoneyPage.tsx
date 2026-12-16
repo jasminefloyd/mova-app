@@ -31,10 +31,11 @@ export function MoneyPage(){
       <Card className="mova-money-breakdown"><div className="mova-money-breakdown__total"><h2>{t('money.serviceValue')}</h2><strong>{currency(data.service_value_minor)}</strong></div>
         <div className="mova-money-breakdown__bar" role="img" aria-label={t('money.breakdownLabel')}><span className="mova-money-breakdown__bar--processed" style={{width:width(data.mova_processed_minor)}}/><span className="mova-money-breakdown__bar--recorded" style={{width:width(data.recorded_by_artist_minor)}}/><span className="mova-money-breakdown__bar--salon" style={{width:width(data.collected_by_salon_minor)}}/></div>
         <ul>{rows.map(([key,value])=><li key={key}><i className={`mova-money-breakdown__swatch mova-money-breakdown__swatch--${key}`} aria-hidden="true"/><span><strong>{t(`money.${key}`)}</strong><small>{t(`money.${key}Description`)}</small></span><b>{currency(value)}</b></li>)}</ul>
+        <p className="mova-money-breakdown__note">{t('money.totalsExplanation')}</p>
         <div className="mova-visually-hidden"><table><caption>{t('money.breakdownLabel')}</caption><tbody>{rows.map(([key,value])=><tr key={key}><th>{t(`money.${key}`)}</th><td>{currency(value)}</td></tr>)}</tbody></table></div>
       </Card>
       <Card className="mova-money-estimate"><dl>
-        <div><dt>{t('money.platformFee',{rate:'1.5%'})}</dt><dd>{currency(data.mova_platform_fee_minor)}</dd></div>
+        <div><dt>{t('money.platformFee')}</dt><dd>{currency(data.mova_platform_fee_minor)}</dd></div>
         <div><dt>{t('money.processorFees')}</dt><dd>{currency(data.processor_fee_minor)}</dd></div>
         <div><dt>{t('money.refunds')}</dt><dd>{currency(data.refunds_minor)}</dd></div>
         <div className="mova-money-estimate__total"><dt>{t('money.estimatedToYou')}</dt><dd>{currency(data.estimated_to_artist_minor)}</dd></div>
