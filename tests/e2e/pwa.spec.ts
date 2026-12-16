@@ -53,15 +53,13 @@ test('artist locale is selected in Settings without a landing-page selector', as
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-US');
 });
 
-test('public guest locale persists across pages and explicit URL locale takes precedence', async ({ page }) => {
+test('C01-008 and C02-011 QR and booking stay English with older Spanish links', async ({ page }) => {
   const artist = {
     profile: { display_name: 'Nia Flores', handle: 'nia-flores', specialties: ['Color'], bio: '', photo_urls: {} },
     services: [], locations: [], looks: [], bookable: false,
   };
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
-  await page.addInitScript(() => {
-    if (localStorage.getItem('mova_guest_locale') === null) localStorage.setItem('mova_guest_locale', 'en-US');
-  });
+  await page.addInitScript(() => localStorage.setItem('mova_guest_locale', 'es-US'));
   await page.route('**/functions/v1/public-artist', route => route.fulfill({
     status: 200, contentType: 'application/json', headers: cors,
     body: JSON.stringify({ data: artist, error: null, request_id: 'public-locale-fixture' }),
@@ -71,21 +69,17 @@ test('public guest locale persists across pages and explicit URL locale takes pr
     body: JSON.stringify({ data: { recorded: true }, error: null, request_id: 'scan-locale-fixture' }),
   }));
 
-  await page.goto('/s/nia-flores');
+  await page.goto('/s/nia-flores?locale=es-US');
   await expect(page.getByRole('heading', { level: 1, name: 'Nia Flores' })).toBeVisible();
-  await page.getByRole('button', { name: 'ES', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es-US');
-  await expect(page.getByRole('button', { name: 'ES', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page).toHaveURL(/\?locale=es-US$/);
-  await expect(page.getByRole('link', { name: 'Reservar con Nia' })).toBeVisible();
-
-  await page.goto('/s/nia-flores');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es-US');
-  await expect(page.getByRole('link', { name: 'Reservar con Nia' })).toBeVisible();
-
-  await page.goto('/s/nia-flores?locale=en-US');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await expect(page.getByRole('button', { name: 'ES', exact: true })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('link', { name: 'Book with Nia' }).click();
+  await expect(page).toHaveURL(/\/a\/nia-flores\/book$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await page.goBack();
   await expect(page.getByRole('link', { name: 'Book with Nia' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mova_guest_locale'))).toBe('es-US');
 });
 
 test('service worker never caches auth, function or storage responses, and keeps saved table reads separate', async ({ page }) => {

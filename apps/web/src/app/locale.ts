@@ -7,7 +7,7 @@ export const GUEST_LOCALE_KEY = 'mova_guest_locale';
 export const PUBLIC_PROFILE_LOCALE = 'en-US';
 
 export function isEnglishOnlyPublicShell(id: string): boolean {
-  return id === 'website-shell' || id === 'public-artist-shell';
+  return id === 'website-shell' || id === 'public-artist-shell' || id === 'artist-qr-scan-shell';
 }
 
 export function readStoredLocale(key: string): Locale {

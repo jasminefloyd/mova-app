@@ -34,6 +34,7 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
   const kindErrorId = `${kindId}-error`;
   const [zoneOpen, setZoneOpen] = useState(false);
   const [draft, setDraft] = useState<NewLocationDraft>(() => newLocationDefaults(Intl.DateTimeFormat().resolvedOptions().timeZone));
+  const [savedLocationName, setSavedLocationName] = useState('');
   const [differentHours, setDifferentHours] = useState(false);
   const [newColorIndex, setNewColorIndex] = useState(0);
   const [errors, setErrors] = useState<Partial<Record<NewLocationField, true>>>({});
@@ -77,6 +78,7 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
         setLoadError(true); setLoadingLocation(false); return;
       }
       const row = locationResult.data;
+      setSavedLocationName(row.name);
       const address = row.address && typeof row.address === 'object' && !Array.isArray(row.address) ? row.address as Record<string, unknown> : {};
       const hourRows = (hoursResult.data ?? []) as Array<{ weekday: number; opens_at: string; closes_at: string }>;
       const hoursByWeekday = Object.fromEntries(hourRows.map((entry) => [entry.weekday, { opens: entry.opens_at.slice(0, 5), closes: entry.closes_at.slice(0, 5) }]));
@@ -199,7 +201,8 @@ export function LocationNewPage({ embedded }: { embedded?: LocationEditorEmbed }
   const primaryHours = draft.hoursByWeekday[draft.weekdays[0] ?? 0] ?? { opens: '', closes: '' };
   return <Root className={`mova-scheduling mova-location-new${embedded ? ' mova-location-new--embedded' : ' mova-page mova-scheduling--screen'}`}>
     {!embedded && <ScreenHeader title={t(locationId ? 'scheduling.locationNew.editTitle' : 'scheduling.locationNew.title')} onBack={() => navigate(backTo)} backLabel={t('scheduling.locationNew.back')} />}
-    {!embedded && <h1 className="mova-location-new__title">{t('scheduling.locationNew.heading')}</h1>}
+    {!embedded && <h1 className="mova-location-new__title">{t(locationId ? 'scheduling.locationNew.editHeading' : 'scheduling.locationNew.heading')}</h1>}
+    {!embedded && locationId && savedLocationName && !loadError && <p>{savedLocationName}</p>}
     {loadError && <ErrorState title={t('scheduling.locationNew.loadError')} retryLabel={t('scheduling.retry')} onRetry={() => window.location.reload()} />}
     <form className="mova-scheduling__form" onSubmit={(event) => void submit(event)} noValidate>
       <div className="mova-field">

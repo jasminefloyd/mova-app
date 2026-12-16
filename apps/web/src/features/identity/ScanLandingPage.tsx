@@ -5,7 +5,7 @@ import { Avatar, EmptyState, Icon } from '../../components';
 import { clientProfilesEnabled, publicEnv } from '../../lib/env';
 import type { PublicArtist } from '../showcase/PublicArtistPage';
 import { trackProfileEvent } from '../reports/track';
-import { PublicLocaleToggle } from '../../app/PublicLocaleToggle';
+import { PUBLIC_PROFILE_LOCALE } from '../../app/locale';
 
 function post(functionName: string, body: Record<string, string>, signal?: AbortSignal) {
   return fetch(`${publicEnv.VITE_SUPABASE_URL}/functions/v1/${functionName}`, {
@@ -18,17 +18,16 @@ function post(functionName: string, body: Record<string, string>, signal?: Abort
 
 export function ScanLandingPage() {
   const { handle = '' } = useParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [artist, setArtist] = useState<PublicArtist | null>(null);
   const [loadedHandle, setLoadedHandle] = useState<string | null>(null);
   const trackedHandle = useRef<string | null>(null);
-  const locale = i18n.resolvedLanguage === 'es-US' ? 'es-US' : 'en-US';
 
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await post('public-artist', { handle, tab: 'looks', locale }, controller.signal);
+        const response = await post('public-artist', { handle, tab: 'looks', locale: PUBLIC_PROFILE_LOCALE }, controller.signal);
         const envelope = await response.json() as { data?: PublicArtist };
         if (!response.ok || !envelope.data) throw new Error('Public profile unavailable');
         if (controller.signal.aborted) return;
@@ -41,7 +40,7 @@ export function ScanLandingPage() {
     }
     void load();
     return () => controller.abort();
-  }, [handle, locale]);
+  }, [handle]);
 
   useEffect(() => {
     if (!artist || loadedHandle !== handle || trackedHandle.current === handle) return;
@@ -63,7 +62,6 @@ export function ScanLandingPage() {
   return <main className="mova-page mova-scan-landing">
     <header className="mova-scan-landing__brand">
       <span className="mova-wordmark">mova</span>
-      <PublicLocaleToggle />
     </header>
     <section className="mova-scan-landing__hero" aria-labelledby="scan-artist-name">
       <Avatar size={148} placeholder label={t('settings.profilePhotoAlt', { name: displayName })} src={photoUrls.profile?.['512'] ?? null} />

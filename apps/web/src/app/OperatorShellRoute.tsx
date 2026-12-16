@@ -18,11 +18,13 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     throw new Response('Not found', { status: 404 });
   }
   if (host !== 'ops.mova-beauty.co' && host !== 'mova-beauty.co' && host !== 'localhost' && host !== '127.0.0.1' && !host.endsWith('.vercel.app')) throw new Response('Not found', { status: 404 });
-  const [, , section, feature] = url.pathname.split('/');
+  const [, , section, feature, subpage] = url.pathname.split('/');
+  // Legacy message and activity links point to tools available independently of Autopilot.
+  const isAutopilotBookmark = subpage === 'messages' || subpage === 'activity';
   if (section === 'growth' && (
     (feature === 'concierge' && !conciergeEnabled && !conciergeReviewConfigured) ||
     (feature === 'slots' && !seatFillerEnabled) ||
-    (feature === 'autopilot' && !rebookingAutopilotEnabled)
+    (feature === 'autopilot' && !isAutopilotBookmark && !rebookingAutopilotEnabled)
   )) return redirect(operatorUrl(params.businessId, 'growth'));
   return null;
 }

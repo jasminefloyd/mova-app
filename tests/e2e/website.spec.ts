@@ -17,6 +17,27 @@ test.describe('public website', () => {
     await expect(page.locator('a[href="/auth"]')).toHaveCount(0);
   });
 
+  test('W01-007 the homepage describes the guides destination', async ({ page }) => {
+    await page.goto('/');
+    const card = page.getByRole('link', { name: /Practical guides for independent stylists/ });
+    await card.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/guides$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Notes for stylists who run their own book.');
+  });
+
+  test('W01-006 policy titles survive hydration, reload and Back', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Terms', exact: true }).click();
+    await expect(page).toHaveTitle('Terms and Conditions | Mova Beauty');
+    await page.getByRole('link', { name: 'Privacy Policy', exact: true }).first().click();
+    await expect(page).toHaveTitle('Privacy Policy | Mova Beauty');
+    await page.reload();
+    await expect(page).toHaveTitle('Privacy Policy | Mova Beauty');
+    await page.goBack();
+    await expect(page).toHaveTitle('Terms and Conditions | Mova Beauty');
+  });
+
   test('nav moves between the four public pages and marks the current one', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Website' });

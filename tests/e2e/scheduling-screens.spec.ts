@@ -268,6 +268,8 @@ for (const width of [320, 430]) {
     await functionMock(page, 'location-save', () => ({ id: locationId }), sent);
     await page.goto(`/BID-1/settings/locations/new?location_id=${locationId}`);
 
+    await expect(page.getByRole('heading', { level: 1, name: 'Edit hours & rules' })).toBeVisible();
+    await expect(page.getByText('Studio 9 Suites', { exact: true })).toBeVisible();
     const kind = page.getByRole('combobox', { name: 'Type of place' });
     const save = page.getByRole('button', { name: 'Save changes' });
     await expect(kind).toHaveValue('suite');
@@ -288,6 +290,11 @@ for (const width of [320, 430]) {
       policies: { lead_time_minutes: 60, booking_horizon_days: 28, buffer_after_minutes: 10 },
     });
     expect(sent[0]?.body).not.toHaveProperty('display_color_index');
+    await page.evaluate(() => localStorage.setItem('mova_artist_locale', 'es-US'));
+    await page.goto(`/BID-1/settings/locations/new?location_id=${locationId}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Editar horarios y reglas' })).toBeVisible();
+    await expect(page.getByText('Studio 9 Suites', { exact: true })).toBeVisible();
+    expect(sent).toHaveLength(1);
   });
 }
 
