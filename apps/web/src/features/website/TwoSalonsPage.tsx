@@ -35,23 +35,29 @@ function useReducedMotion() {
 
 function DemoPlayer() {
   const [playing, setPlaying] = useState(false);
+  const [mobile, setMobile] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const tracked = useRef(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 700px)');
+    const update = () => setMobile(query.matches);
+    update(); query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
   const play = async () => {
     setPlaying(true);
     requestAnimationFrame(() => { void video.current?.play().catch(() => setPlaying(false)); });
   };
   return <div className="two-salons__demo">
-    {playing ? <video ref={video} className="two-salons__demo-video" controls playsInline poster="/media/Mova_Walkthrough_poster.jpg" onPlay={() => {
+    {playing ? <video ref={video} className="two-salons__demo-video" src={mobile ? '/media/mova-two-salons-1x1.mp4' : '/media/mova-two-salons-16x9.mp4'} controls playsInline preload="metadata" onPlay={() => {
       if (!tracked.current) { tracked.current = true; trackDiscoveryDemoPlay('/two-salons'); }
     }} onEnded={() => { tracked.current = false; setPlaying(false); }}>
-      <source src="/media/Mova_Loop_40s.mp4" type="video/mp4" />
       Your browser does not support embedded video.
     </video> : <>
       <div className="two-salons__demo-link">↗ &nbsp;mova-beauty.co/a/jade-rivera</div>
       <PhoneMock mode="profile" compact />
-      <button className="two-salons__play" type="button" aria-label="Play the two-salon demo" onClick={play}><span aria-hidden="true">▶</span></button>
-      <button className="two-salons__demo-label" type="button" onClick={play}>Watch the demo</button>
+      <button className="two-salons__play" type="button" aria-label="Play the two-salon walkthrough" onClick={play}><span aria-hidden="true">▶</span></button>
+      <button className="two-salons__demo-label" type="button" onClick={play}>Watch the two-salon walkthrough</button>
     </>}
   </div>;
 }
@@ -136,7 +142,7 @@ export default function TwoSalonsPage() {
           <Link className="mova-site__button two-salons__hero-cta" to="/signup" data-discovery-placement="hero">Set up your booking page <span aria-hidden="true">→</span></Link>
         </div>
         <div className="two-salons__hero-grid">
-          <div><DemoPlayer /><p className="two-salons__caption">Play a short walkthrough · Captions on screen</p></div>
+          <div><DemoPlayer /><p className="two-salons__caption">Two-salon booking walkthrough · Transcript below</p></div>
           <aside className="two-salons__benefits"><h2>One page for both salons</h2><ul>
             <li><span>✓</span>Add each salon with its own days and hours</li>
             <li><span>✓</span>Share one link in your bio and at the chair</li>
@@ -150,6 +156,15 @@ export default function TwoSalonsPage() {
       <div className="two-salons__container">
         <Eyebrow>One link, two salons</Eyebrow><h2>Tuesday books Marigold.<br />Friday books Halcyon.</h2>
         <Walkthrough />
+        <div className="two-salons__transcript">
+          <Eyebrow>Walkthrough transcript</Eyebrow>
+          <h3>How to book clients at two salons with one link</h3>
+          <p>Share one Mova profile for both places. Clients choose a service and date; Mova shows the hours and available times for the salon where you work that day.</p>
+          <ol>
+            {steps.map((item) => <li key={item.title}><strong>{item.title}.</strong> {item.detail}</li>)}
+          </ol>
+          <p className="two-salons__transcript-note">The example uses separate schedules for Marigold Salon and Halcyon Suites. Your own page uses the locations, services and booking rules you set.</p>
+        </div>
       </div>
     </section>
 
@@ -166,6 +181,27 @@ export default function TwoSalonsPage() {
 
     <section className="two-salons__section two-salons__page">
       <div className="two-salons__container two-salons__page-grid"><div><Eyebrow>Your page</Eyebrow><h2>Your work and prices come with you.</h2><p>Clients see your services, prices and looks in one place, whichever salon they book. Change a price or add a salon, and the link you've already shared shows it right away.</p><div className="two-salons__chips"><span>Services and prices</span><span>Your looks</span><span>Both salons</span><span>Your link and QR code</span></div></div><PhoneMock mode="profile" /></div>
+    </section>
+
+    <section className="two-salons__section two-salons__checklist-section">
+      <div className="two-salons__container">
+        <div className="two-salons__checklist" id="two-location-checklist">
+          <div className="two-salons__checklist-head">
+            <div><Eyebrow>Free printable resource</Eyebrow><h2>Two-location booking checklist</h2><p>Use this before sharing your booking link or opening a new salon day.</p></div>
+            <button className="mova-site__button mova-site__button--secondary" type="button" onClick={() => window.print()}>Print checklist</button>
+          </div>
+          <ol>
+            <li><strong>Label both places clearly.</strong> Use the salon or suite name clients recognize, and confirm each location’s address and directions.</li>
+            <li><strong>Set days, hours and time zone for each location.</strong> Check split schedules, closed days and any different opening or closing times.</li>
+            <li><strong>Choose which services are offered at each place.</strong> Verify each service’s price, duration and deposit for that location.</li>
+            <li><strong>Review booking rules.</strong> Confirm buffers, how far ahead clients can book, and whether each location books instantly or requires your approval.</li>
+            <li><strong>Preview the booking flow on a phone.</strong> Pick dates for both salon schedules and make sure the right location and times appear.</li>
+            <li><strong>Check address privacy and confirmations.</strong> Make sure the public page reveals only the address details you intend, and the appointment confirmation gives the client the correct location information.</li>
+            <li><strong>Place a test booking for each location.</strong> Check that the appointment, confirmation and calendar entry all name the right salon and time.</li>
+          </ol>
+          <p className="two-salons__checklist-foot">A quick final check: if a client books on Tuesday, will they know exactly which salon to visit?</p>
+        </div>
+      </div>
     </section>
 
     <section className="two-salons__closing"><div className="two-salons__container"><div><h2>One link for every salon you work at.</h2><p>Free to start. Takes about 10 minutes.</p></div><Link className="mova-site__button mova-site__button--secondary" to="/signup" data-discovery-placement="footer">Set up your booking page <span aria-hidden="true">→</span></Link></div></section>

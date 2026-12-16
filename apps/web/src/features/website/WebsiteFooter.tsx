@@ -21,6 +21,7 @@ export function WebsiteFooter() {
           {!twoSalons && <nav aria-label={t('website.footer.learn')} className="mova-site__footer-col">
             <h2>{t('website.footer.learn')}</h2>
             <Link to="/calculator">{t('website.footer.calculatorLink')}</Link>
+            <Link to="/two-salons">{t('website.footer.twoSalons')}</Link>
             <Link to="/guides">{t('website.footer.guides')}</Link>
           </nav>}
           <nav aria-label={t('website.footer.account')} className="mova-site__footer-col">

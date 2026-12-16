@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MetaFunction } from 'react-router';
+import { Link, type MetaFunction } from 'react-router';
 import { Sheet } from '../../components';
 import { trialMarketingEnabled } from '../../lib/env';
 import { ButtonLink, Eyebrow, JsonLd, useSiteShell } from './parts';
@@ -90,9 +90,17 @@ export default function CalculatorPage() {
     <JsonLd data={calculatorLd(shell)} />
     <JsonLd data={breadcrumbLd(shell, [[t('website.nav.calculator'), '/calculator']])} />
     <section className="mova-site__container mova-calc__hero" aria-labelledby="calc-h">
-      <h1 id="calc-h" className="mova-site__h1">Commission, booth or suite? <span className="mova-site__accent">See what you really keep.</span></h1>
-      <p className="mova-site__lead">After costs, taxes and time off.</p>
+      <h1 id="calc-h" className="mova-site__h1">Booth rent vs. commission calculator for hairstylists</h1>
+      <p className="mova-site__lead">Compare weekly take-home pay as a commission stylist, booth renter, or suite renter. See what you’d keep after salon cuts, rent, expenses, taxes, and time off.</p>
       <CalculatorSignupLink />
+    </section>
+
+    <section className="mova-site__container mova-calc__search-context" aria-label="Calculator example and related guide">
+      <article className="mova-calc__example">
+        <h2>A quick break-even example</h2>
+        <p>If booth rent is <strong>$300 a week</strong> and a salon keeps <strong>40%</strong> of service revenue, they break even at <strong>$750 in weekly service revenue</strong> when other expenses are equal.</p>
+      </article>
+      <p className="mova-calc__related">Work at more than one salon? <Link to="/two-salons">Give clients one booking link for both locations.</Link></p>
     </section>
 
     <section className="mova-site__container mova-calc__compare" aria-labelledby="calc-compare-h">

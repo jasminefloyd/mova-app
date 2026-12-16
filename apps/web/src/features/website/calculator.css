@@ -4,6 +4,13 @@
 .mova-calc__hero .mova-site__h1 { max-width: 900px; font-size: clamp(34px, 4.4vw, 56px); }
 .mova-calc__hero .mova-site__lead { max-width: 680px; }
 .mova-calc__hero > .mova-site__button { align-self: flex-start; }
+.mova-calc__search-context { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(240px, .65fr); gap: 14px; padding-block: 0 24px; }
+.mova-calc__example, .mova-calc__related { margin: 0; padding: 18px 20px; border: 1px solid var(--site-line); border-radius: 16px; background: var(--site-white); }
+.mova-calc__example h2 { margin: 0 0 6px; font: 700 17px/1.3 Manrope, system-ui, sans-serif; }
+.mova-calc__example p, .mova-calc__related { font-size: 14px; line-height: 1.5; color: var(--site-body); }
+.mova-calc__example p { margin: 0; }
+.mova-calc__related { display: flex; align-items: center; }
+.mova-calc__related a { color: var(--site-ink); font-weight: 700; text-underline-offset: 3px; }
 
 .mova-calc__compare { padding-bottom: 20px; }
 .mova-calc__compare-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; margin-bottom: 10px; }
@@ -173,6 +180,7 @@
 }
 @media (max-width: 720px) {
   .mova-calc { padding-bottom: 96px; }
+  .mova-calc__search-context { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-bottom: 20px; }
   .mova-calc__picks { flex-direction: column; }
   .mova-calc__fields, .mova-calc__estimate { grid-template-columns: minmax(0, 1fr); }
   .mova-calc__progress { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 4px; font-size: 13px; font-weight: 700; color: var(--site-muted); }
