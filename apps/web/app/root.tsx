@@ -24,7 +24,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [location.pathname]);
   return <html lang={lang}>
     <head><meta charSet="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-      <meta name="business-profile-verification" content="NU-Z8HM0ZxpoemGfXP5MR7EwV-WizqoKUY8a-vhRrGk" />
+      <meta name="business-profile-verification" content="NU-Z8HMOZxpoemGfXP5MR7EwV-WizqoKUY8a-vhRrGk" />
       {isAdminPath(location.pathname) && <script dangerouslySetInnerHTML={{ __html: adminAssetRecoveryScript }} />}
       <meta name="theme-color" content="#18392F" /><link rel="manifest" href="/manifest.webmanifest" />
       <link rel="icon" href="/icons/favicon-48.png" type="image/png" sizes="48x48" /><link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32" />
