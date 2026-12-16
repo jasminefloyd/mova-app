@@ -105,3 +105,36 @@ test('the narrow appointment footer aligns its actions and cancellation requires
   await confirmation.getByRole('button', { name: 'Confirm cancellation' }).click();
   await expect.poll(() => transitions).toEqual([{ appointment_id: appointmentId, to_status: 'cancelled' }]);
 });
+
+for (const scenario of [
+  { kind: 'partial', amountMinor: 350, amount: '3.50', paymentStatus: 'partially_refunded' },
+  { kind: 'full', amountMinor: 1000, amount: '10.00', paymentStatus: 'refunded' },
+]) {
+test(`${scenario.kind} refund confirmation reads the Edge Function response and updates the appointment`, async ({ page }) => {
+  await openOperatorPage(page, '/');
+  const payment = { id: 'e2500000-0000-4000-8000-000000000081', provider: 'stripe', collector: 'mova_processed', provider_payment_id: 'pi_test', method: 'card', status: 'succeeded', amount_minor: 1000 };
+  const refunds: Record<string, unknown>[] = [];
+  await page.route('**/rest/v1/mova_payments?*', (route) => json(route, [payment]));
+  await page.route('**/rest/v1/mova_payment_refunds?*', (route) => json(route, refunds));
+  await page.route('**/functions/v1/refund-request', (route) => {
+    if (route.request().method() === 'OPTIONS') return json(route, null);
+    expect(route.request().postDataJSON()).toEqual({ payment_id: payment.id, amount_minor: scenario.amountMinor });
+    refunds.push({ id: 'e2500000-0000-4000-8000-000000000082', payment_id: payment.id, status: 'succeeded', amount_minor: scenario.amountMinor });
+    payment.status = scenario.paymentStatus;
+    return json(route, { data: { refund_id: refunds[0]?.id, status: 'succeeded' }, error: null, request_id: 'qa-refund' });
+  });
+  await page.goto('/BID-1/appointments/AID-1');
+  await page.getByRole('button', { name: 'Refund', exact: true }).click();
+  if (scenario.kind === 'partial') {
+    await page.getByRole('button', { name: 'Partial refund' }).click();
+    await page.getByRole('textbox', { name: 'Refund amount' }).fill(scenario.amount);
+  }
+  await page.getByRole('button', { name: 'Review confirmation' }).click();
+  await page.getByRole('button', { name: 'Submit refund' }).click();
+  await expect(page.getByRole('dialog', { name: 'Confirm this refund' })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: `Refund confirmed by Stripe · $${scenario.amount}` })).toBeVisible();
+  await expect(page.getByText('Stripe could not confirm the refund', { exact: false })).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.mova-appointment-detail__refund-row').getByText(`Refund confirmed by Stripe · $${scenario.amount}`)).toBeVisible();
+});
+}

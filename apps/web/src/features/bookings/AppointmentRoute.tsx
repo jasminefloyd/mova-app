@@ -99,7 +99,37 @@ export function AppointmentRoute(){
   const refundable=(payment:RefundablePayment)=>payment.provider==='stripe'&&payment.collector==='mova_processed'&&Boolean(payment.provider_payment_id)&&['succeeded','partially_refunded'].includes(payment.status);
   const refundedFor=(paymentId:string)=>refunds.filter(row=>row.payment_id===paymentId&&['pending','succeeded'].includes(row.status)).reduce((sum,row)=>sum+Number(row.amount_minor),0);
   const selectedPayment=payments.find(payment=>payment.id===refundPaymentId);const refundMinor=/^\d+(\.\d{1,2})?$/.test(refundAmount)?Math.round(Number(refundAmount)*100):0;const remainingRefund=selectedPayment?Math.max(0,selectedPayment.amount_minor-refundedFor(selectedPayment.id)):0;
-  const submitRefund=async()=>{if(!client||!businessId||!selectedPayment||refundMinor<1||refundMinor>remainingRefund)return;setRefundBusy(true);setRefundError(false);try{const{data:{session}}=await client.auth.getSession();const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/refund-request`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session?.access_token??''}`,'x-mova-artist-business-id':businessId,'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({payment_id:selectedPayment.id,amount_minor:refundMinor})});const payload=await response.json();if(!response.ok||!['succeeded','pending'].includes(payload.status))throw new Error(payload.error?.code??'REFUND_FAILED');setRefundResult(payload.status);setRefundResultAmount(refundMinor);setRefundStep(null);setRefundAmount('');await load();}catch{setRefundError(true);await load();}finally{setRefundBusy(false);}};
+  const submitRefund = async () => {
+    if (!client || !businessId || !selectedPayment || refundMinor < 1 || refundMinor > remainingRefund) return;
+    setRefundBusy(true);
+    setRefundError(false);
+    try {
+      const { data: { session } } = await client.auth.getSession();
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/refund-request`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token ?? ''}`,
+          'x-mova-artist-business-id': businessId,
+          'Idempotency-Key': crypto.randomUUID(),
+        },
+        body: JSON.stringify({ payment_id: selectedPayment.id, amount_minor: refundMinor }),
+      });
+      const payload = await response.json();
+      const status = payload.data?.status;
+      if (!response.ok || (status !== 'succeeded' && status !== 'pending')) throw new Error(payload.error?.code ?? 'REFUND_FAILED');
+      setRefundResult(status);
+      setRefundResultAmount(refundMinor);
+      setRefundStep(null);
+      setRefundAmount('');
+      await load();
+    } catch {
+      setRefundError(true);
+      await load();
+    } finally {
+      setRefundBusy(false);
+    }
+  };
   const fmt=(date:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat(i18n.language,{...options,timeZone:location?.time_zone}).format(new Date(date));
   if(loading)return <main className="mova-page" aria-busy="true"><p role="status">{t('booking.loading')}</p></main>;
   if(error&&!booking||!booking)return <main className="mova-page"><ErrorState title={t('booking.manageError')} retryLabel={t('booking.retry')} onRetry={()=>{setError(false);void load();}}/></main>;
@@ -189,7 +219,31 @@ export function AppointmentRoute(){
       {booking.reschedule_requested_starts_at&&<Card className="mova-appointment-detail__secondary"><h2>{t('booking.reschedule')}</h2><p>{fmt(booking.reschedule_requested_starts_at,{dateStyle:'full',timeStyle:'short'})}</p><div className="mova-actions"><Button loading={busy} type="button" onClick={()=>void rescheduleReview('accept')}>{t('booking.acceptReschedule')}</Button><Button variant="destructive" loading={busy} type="button" onClick={()=>void rescheduleReview('decline')}>{t('booking.declineReschedule')}</Button></div></Card>}
       {error&&<p className="mova-appointment-detail__error" role="alert">{t('appointmentDetail.actionError')}</p>}
       {refundHistoryError&&payments.some(refundable)&&<Card className="mova-appointment-detail__refund"><p role="alert">{t('money.refundHistoryError')}</p><Button variant="secondary" type="button" onClick={()=>void load()}>{t('money.retry')}</Button></Card>}
-      {!refundHistoryError&&payments.some(refundable)&&<Card className="mova-appointment-detail__refund"><h2>{t('money.refundTitle')}</h2><p>{t('money.refundIntro')}</p>{payments.filter(refundable).map(payment=>{const remaining=Math.max(0,payment.amount_minor-refundedFor(payment.id));return <div className="mova-appointment-detail__refund-row" key={payment.id}><span><strong>{currency(payment.amount_minor)}</strong><small>{t(`money.methods.${payment.method}`)} · {t('money.refundToOriginal')}</small>{refunds.filter(item=>item.payment_id===payment.id).map(item=><small key={item.id}>{t(`money.refundStatus.${item.status}`,{amount:currency(item.amount_minor)})}</small>)}</span><Button variant="secondary" disabled={remaining<=0} type="button" onClick={()=>{setRefundPaymentId(payment.id);setRefundAmount((remaining/100).toFixed(2));setRefundResult(null);setRefundError(false);setRefundStep('review');}}>{t('money.startRefund')}</Button></div>;})}{refundResult&&<p role="status">{t(`money.refundStatus.${refundResult}`,{amount:currency(refundResultAmount)})}</p>}{refundError&&<p role="alert">{t('money.refundError')}</p>}</Card>}
+      {!refundHistoryError && (payments.some(refundable) || refunds.length > 0) && <Card className="mova-appointment-detail__refund">
+        <h2>{t('money.refundTitle')}</h2>
+        <p>{t('money.refundIntro')}</p>
+        {payments.map(payment => {
+          const history = refunds.filter(item => item.payment_id === payment.id);
+          const canRefund = refundable(payment);
+          if (!canRefund && history.length === 0) return null;
+          const remaining = Math.max(0, payment.amount_minor - refundedFor(payment.id));
+          return <div className="mova-appointment-detail__refund-row" key={payment.id}>
+            <span>
+              <strong>{currency(payment.amount_minor)}</strong>
+              <small>{t(`money.methods.${payment.method}`)} · {t('money.refundToOriginal')}</small>
+              {history.map(item => <small key={item.id}>{t(`money.refundStatus.${item.status}`, { amount: currency(item.amount_minor) })}</small>)}
+            </span>
+            {canRefund && <Button variant="secondary" disabled={remaining <= 0} type="button" onClick={() => {
+              setRefundPaymentId(payment.id);
+              setRefundAmount((remaining / 100).toFixed(2));
+              setRefundResult(null);
+              setRefundError(false);
+              setRefundStep('review');
+            }}>{t('money.startRefund')}</Button>}
+          </div>;
+        })}
+      </Card>}
+      {refundResult && <p role="status">{t(`money.refundStatus.${refundResult}`, { amount: currency(refundResultAmount) })}</p>}
       {lateQueued&&<p role="status">{t('booking.runningLateQueued')}</p>}
     </OfflineFieldset></div>
     {timePicker}
@@ -219,7 +273,7 @@ export function AppointmentRoute(){
     <Sheet open={confirmDecline} title={t('booking.declineConfirmTitle')} closeLabel={t('booking.keepRequest')} onClose={()=>setConfirmDecline(false)}><p>{t('booking.declineConfirmBody')}</p><div className="mova-actions"><Button variant="secondary" type="button" onClick={()=>setConfirmDecline(false)}>{t('booking.keepRequest')}</Button><Button variant="destructive" loading={busy} type="button" onClick={()=>{setConfirmDecline(false);void action('declined');}}>{t('booking.confirmDecline')}</Button></div></Sheet>
     <Sheet open={confirmNoShow} title={t('booking.noShowConfirmTitle')} closeLabel={t('booking.keepAppointment')} onClose={()=>setConfirmNoShow(false)}><p>{t('booking.noShowConfirmBody')}</p><div className="mova-actions"><Button variant="secondary" type="button" onClick={()=>setConfirmNoShow(false)}>{t('booking.keepAppointment')}</Button><Button variant="destructive" loading={busy} type="button" onClick={()=>{setConfirmNoShow(false);void action('no_show');}}>{t('booking.confirmNoShow')}</Button></div></Sheet>
     <Sheet open={refundStep==='review'} title={t('money.refundReviewTitle')} closeLabel={t('booking.cancel')} onClose={()=>setRefundStep(null)}>{selectedPayment&&<div className="mova-refund-review"><p>{t('money.refundOriginalAmount',{amount:currency(selectedPayment.amount_minor)})}</p><p>{t('money.refundRemaining',{amount:currency(remainingRefund)})}</p><div className="mova-chip-list"><button type="button" className={`mova-chip${refundMinor===remainingRefund?' is-selected':''}`} aria-pressed={refundMinor===remainingRefund} onClick={()=>setRefundAmount((remainingRefund/100).toFixed(2))}>{t('money.refundFull')}</button><button type="button" className={`mova-chip${refundMinor>0&&refundMinor<remainingRefund?' is-selected':''}`} aria-pressed={refundMinor>0&&refundMinor<remainingRefund} onClick={()=>setRefundAmount('')}>{t('money.refundPartial')}</button></div><label>{t('money.refundAmount')}<input inputMode="decimal" value={refundAmount} onChange={event=>setRefundAmount(event.currentTarget.value)} aria-label={t('money.refundAmount')}/></label><p>{t('money.refundDestination')}</p><p>{t('money.refundPolicyNote')}</p>{refundError&&<p role="alert">{t('money.refundError')}</p>}<Button type="button" disabled={refundMinor<1||refundMinor>remainingRefund} onClick={()=>setRefundStep('confirm')}>{t('money.continueRefund')}</Button></div>}</Sheet>
-    <Sheet open={refundStep==='confirm'} title={t('money.refundConfirmTitle')} closeLabel={t('booking.cancel')} onClose={()=>setRefundStep(null)}>{selectedPayment&&<div className="mova-refund-review"><p>{t('money.refundConfirmBody',{amount:currency(refundMinor)})}</p><p>{t('money.refundDestination')}</p><div className="mova-actions"><Button variant="secondary" type="button" onClick={()=>setRefundStep('review')}>{t('money.backToReview')}</Button><Button variant="destructive" loading={refundBusy} type="button" onClick={()=>void submitRefund()}>{t('money.confirmRefund')}</Button></div></div>}</Sheet>
+    <Sheet open={refundStep==='confirm'} title={t('money.refundConfirmTitle')} closeLabel={t('booking.cancel')} onClose={()=>setRefundStep(null)}>{selectedPayment&&<div className="mova-refund-review"><p>{t('money.refundConfirmBody',{amount:currency(refundMinor)})}</p><p>{t('money.refundDestination')}</p>{refundError && <p role="alert">{t('money.refundError')}</p>}<div className="mova-actions"><Button variant="secondary" type="button" onClick={()=>setRefundStep('review')}>{t('money.backToReview')}</Button><Button variant="destructive" loading={refundBusy} type="button" onClick={()=>void submitRefund()}>{t('money.confirmRefund')}</Button></div></div>}</Sheet>
     <Sheet open={runningLateOpen} title={t('booking.runningLate')} closeLabel={t('settings.close')} onClose={()=>setRunningLateOpen(false)}><p>{t('booking.runningLateSelectDelay')}</p>{nextAppointment&&<Card tone="warm"><strong>{t('booking.runningLateNextClient',{name:nextAppointment.client_name})}</strong><p>{nextAppointment.service_name_snapshot} · {new Intl.DateTimeFormat(i18n.language,{timeZone:nextAppointment.time_zone,hour:'numeric',minute:'2-digit'}).format(new Date(nextAppointment.starts_at))} · {nextAppointment.location_name}</p></Card>}{!nextAppointment&&<Card tone="warm"><p role="status">{nextAppointmentResolved||lateUnavailable?t('booking.runningLateNoNext'):t('booking.loading')}</p></Card>}<div className="mova-chip-list">{[5,10,15,20].map((minute)=><button key={minute} className="mova-chip" type="button" aria-pressed={lateMinutes===minute} onClick={()=>setLateMinutes(minute)}>{minute===20?'20+':minute} {t('booking.minutes')}</button>)}</div><label className="mova-checkbox"><input type="checkbox" checked={offerNewTime} onChange={event=>setOfferNewTime(event.target.checked)}/><span/>{t('booking.offerNewTime')}</label><Card tone="warm"><strong>{t('booking.runningLatePreview',{minutes:lateMinutes===20?'20+':lateMinutes})}</strong><p>{offerNewTime?t('booking.runningLateOfferPreview'):t('booking.runningLateKeepPreview')}</p></Card><Button loading={busy} disabled={!nextAppointmentResolved||!nextAppointment} type="button" onClick={()=>void runningLate()}>{t('booking.runningLateConfirm')}</Button></Sheet>
   </main>;
 }
