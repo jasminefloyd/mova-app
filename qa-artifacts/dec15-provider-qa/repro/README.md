@@ -45,7 +45,7 @@ Run the local messaging callback service in a fourth terminal, then run its prob
 
 ```sh
 sed 's/port:55421/port:55422/' "$qa_work/gateway.ts" > "$qa_work/messaging-gateway.ts"
-export RESEND_WEBHOOK_SECRET=whsec_bW92YV9xYV9sb2NhbF9vbmx5
+export RESEND_WEBHOOK_SECRET="whsec_$(python3 -c 'import base64, secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())')"
 export TWILIO_AUTH_TOKEN=local-qa-twilio-key TWILIO_ACCOUNT_SID=AC00000000000000000000000000000001
 export MOVA_TWILIO_STATUS_CALLBACK_URL='http://127.0.0.1:55422/functions/v1/messaging-status?provider=twilio'
 deno run --no-lock --allow-env --allow-read --allow-net "$qa_work/messaging-gateway.ts"
