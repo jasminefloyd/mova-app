@@ -2480,7 +2480,7 @@
       "featureClientsTitle": "Clients and notes",
       "featureClientsBody": "Every visit, formula and preference in one private place.",
       "featureChairTitle": "Help filling your chair",
-      "featureChairBody": "Rebooking reminders and open-slot offers you approve.",
+      "featureChairBody": "See your revenue forecast and prepare messages for clients.",
       "freeTitle": "Start free",
       "freeBody": "$0/month + 1.5% per Mova payment. Pro and AI + Growth when you're ready.",
       "seePlans": "See plans",
@@ -2498,7 +2498,13 @@
       "firstName": "First name",
       "lastName": "Last name",
       "nameRequired": "Enter your first and last name.",
-      "freeTitleTrial": "30 days of AI + Growth, free"
+      "freeTitleTrial": "30 days of AI + Growth, free",
+      "offers": {
+        "free": "Start on Free for $0/month. No card is needed to create your account.",
+        "pro": "Start on Free. After setup, review Pro at $19/month. Add a card only if you choose to subscribe.",
+        "ai_growth": "Start on Free. After setup, review AI + Growth at $39/month. Add a card only if you choose to subscribe.",
+        "growth-trial": "Eligible stylists can start a 30-day AI + Growth trial after setup. A card is required to start the trial. It renews at $39/month unless you change plans before it ends."
+      }
     },
     "legal": {
       "terms": "Terms",
@@ -2571,7 +2577,8 @@
       "cancelled": "Checkout was cancelled. Your plan hasn't changed.",
       "failed": "We couldn't change your plan. Try again.",
       "saved": "Saved. We'll remind you before your trial ends."
-    }
+    },
+    "signupSelection": "You selected {{plan}} at signup. Review it below whenever you’re ready."
   },
   "messaging": {
     "settingsTitle": "Language & notifications",
@@ -2731,7 +2738,7 @@
       "productScreens": "Mova product screens",
       "homeScreenAlt": "Mova stylist home screen showing appointments and business activity",
       "showcaseScreenAlt": "Mova public stylist profile and booking page",
-      "revenueScreenAlt": "Mova AI Revenue Center with cancellation and rebooking tools",
+      "revenueScreenAlt": "Mova AI Revenue Center",
       "conciergeScreenAlt": "Mova AI Concierge inbox",
       "clientsScreenAlt": "Mova private client profile and appointment notes",
       "whatMovaDoes": "How Mova helps independent stylists",
@@ -2756,12 +2763,12 @@
       "step1Body": "Add a photo clients recognize, your services and deposits, and every place you work.",
       "step2Title": "Share one QR code",
       "step2Body": "Clients scan, pick a day and see where you are. Instant booking at your suite. Requests at the salon, clearly labelled.",
-      "step3Title": "Let Mova handle the rest",
-      "step3Body": "Reminders, filled cancellations and answers to routine questions. You approve what matters.",
+      "step3Title": "Manage your day",
+      "step3Body": "See upcoming visits, send booking updates and find your client notes before each appointment.",
       "campaignEyebrow": "AI Revenue Center",
-      "campaignTitleA": "Cancellations happen.",
-      "campaignTitleB": "Mova fills the chair.",
-      "campaignBody": "When a client cancels, Mova finds the regulars who are due, drafts a text and sends it in small waves once you approve. First to book gets the spot. Everyone else gets a polite \"just taken.\"",
+      "campaignTitleA": "See what’s booked.",
+      "campaignTitleB": "Plan what’s next.",
+      "campaignBody": "See your revenue forecast and open slots. Review suggestions for clients you could follow up with.",
       "campaign1": "Approve each text, or let rules you set do it",
       "campaign2": "Rebooking reminders that stop when a client books or opts out",
       "campaign3": "Win-back messages you send yourself, never on autopilot",
@@ -2857,12 +2864,12 @@
       "essentialsTitleA": "The everyday tools,",
       "essentialsTitleB": "in one app.",
       "clientCardWebBody": "After booking, clients can return to your page and rebook, whichever salon you’re at. They can book as a guest, or keep one free Mova profile for every stylist they see.",
-      "growthTitleA": "Fill cancellations. Bring regulars back.",
+      "growthTitleA": "See what’s booked. Plan what’s next.",
       "growthTitleB": "Get priced right.",
-      "growthIntro": "The AI + Growth plan fills your chair and markets you. Mova does the work and drafts every message. You approve it or set rules once.",
+      "growthIntro": "Forecast your revenue, draft marketing and compare your prices with local services. You decide what to send and what to charge.",
       "growthPrice": "${{price}}/month",
       "growthPlan": "Everything in Pro, plus the tools below.",
-      "growthPlanTrial": "Everything in Pro, plus the tools below. Try it free for 30 days.",
+      "growthPlanTrial": "Everything in Pro plus the available tools below. Eligible stylists can start a 30-day trial with a card. Then $39/month unless you change plans before it ends.",
       "approvalTitle": "You approve every change.",
       "approvalBody": "Texts only go to clients who said yes, and prices always come from you.",
       "comparePlans": "Compare plans",
@@ -2930,9 +2937,9 @@
       "faq1Q": "Why is there a percentage?",
       "faq1A": "The percentage covers payments that run through Mova, like deposits and pay links. It is never charged on cash you record or on money the salon collects.",
       "faq2Q": "Do my clients pay to book?",
-      "faq2A": "[TO BE CONFIRMED BEFORE LAUNCH]",
+      "faq2A": "Your stylist may require a deposit. The booking page shows the deposit before you confirm.",
       "faq3Q": "Can I change plans later?",
-      "faq3A": "Yes. Everyone starts on Free, and you can move to Pro or AI + Growth, or back, from Settings whenever you like.",
+      "faq3A": "Yes. You can change your plan in Settings.",
       "faq4Q": "Not sure if renting a booth makes sense?",
       "faq4A": "Try our free <calc>booth rent vs. commission calculator</calc>. No signup needed.",
       "includedTitle": "Included features",
@@ -2965,11 +2972,18 @@
         "missedCallTextback": "Missed-call text-back",
         "aiPricePilot": "PricePilot"
       },
-      "introTrial": "Try AI + Growth free for 30 days. Then pick the plan that fits.",
+      "introTrial": "Start on Free without a card, or choose a plan to review after setup. Eligible stylists can try AI + Growth for 30 days.",
       "startTrial": "Start your free trial",
-      "faq3ATrial": "Yes. Every new stylist gets 30 days of AI + Growth free. Before it ends, keep it, switch to Pro, or go to Free. You can change plans anytime in Settings.",
       "faq5Q": "Do I need a card for the trial?",
-      "faq5A": "Yes. You add a card when the trial starts. You won't be charged until it ends, and you can switch to Free before then to pay nothing."
+      "faq5A": "Yes. A card is required to start the optional trial. It renews at $39/month unless you switch plans before it ends.",
+      "choosePro": "Choose Pro",
+      "chooseGrowth": "Choose AI + Growth",
+      "offerNotes": {
+        "free": "$0/month. No card needed.",
+        "pro": "Create a Free account, then review Pro after setup.",
+        "ai_growth": "Create a Free account, then review AI + Growth after setup.",
+        "growth-trial": "30 days for eligible stylists. Card required to start the trial. Then $39/month unless you change plans before it ends."
+      }
     },
     "calculator": {
       "eyebrow": "Free calculator · no signup",
@@ -3052,14 +3066,14 @@
       "category": "Salon booking and client management software",
       "audience": "Independent hairstylists, booth renters, suite owners and commission stylists",
       "organizationDescription": "Mova makes booking, client and payment software for independent hairstylists. A stylist keeps one booking page, one QR code and one client list as they move between salons and suites.",
-      "softwareDescription": "Mova is a booking and client app for independent hairstylists. It gives each stylist a booking page and QR code that work across every location, private client notes, deposits and pay links, rebooking reminders, help filling cancellations and an AI concierge that answers clients in English or Spanish.",
+      "softwareDescription": "Mova is a booking and client app for independent hairstylists with a shareable booking page, multi-location scheduling, private client notes, deposits and pay links.",
       "home": {
         "title": "Mova: Booking app for independent hairstylists",
         "description": "One booking page, one QR code and one client list that move with you between salons and suites. Free to start, in English and Spanish."
       },
       "features": {
         "title": "Features: booking, clients, payments and AI tools | Mova",
-        "description": "See how Mova handles your booking page, calendar across locations, private client notes, payments, rebooking reminders and an AI concierge for stylists."
+        "description": "See how Mova helps independent stylists manage booking, calendars across locations, private client notes, payments and revenue forecasts."
       },
       "pricing": {
         "title": "Pricing: Free, Pro $19 and AI + Growth $39 | Mova",

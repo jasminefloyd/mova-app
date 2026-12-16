@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18nReady } from '../../i18n';
-import { offerTrialNow } from './trial-offer';
+import { saveSignupOffer, signupOffer, signupOfferDestination, takeSignupOffer } from './signup-offer';
 import { HomeBanner } from '../bookings/HomeBanner';
 import { PlanGate } from './PlanGate';
 import { PlanProvider } from './PlanProvider';
@@ -166,14 +166,24 @@ describe('free trial screens (WP6)', () => {
     });
   });
 
-  describe('T1 redirect', () => {
-    it('offers the trial once per session, never over T1 or Plan', () => {
-      expect(offerTrialNow(true, '/BID-1', null, 'BID-1')).toBe(true);
-      expect(offerTrialNow(false, '/BID-1', null, 'BID-1')).toBe(false);
-      expect(offerTrialNow(true, '/BID-1/start-trial', null, 'BID-1')).toBe(false);
-      expect(offerTrialNow(true, '/BID-1/settings/plan', null, 'BID-1')).toBe(false);
-      expect(offerTrialNow(true, '/BID-1', 'BID-1', 'BID-1')).toBe(false);
-      expect(offerTrialNow(true, '/BID-2', 'BID-1', 'BID-2')).toBe(true);
+  describe('Signup offer', () => {
+    it('keeps a normal signup on Free and honors only available explicit offers', () => {
+      expect(signupOffer(null, true)).toBe('free');
+      expect(signupOffer('unknown', true)).toBe('free');
+      expect(signupOffer('growth-trial', false)).toBe('free');
+      expect(signupOffer('growth-trial', true)).toBe('growth-trial');
+      expect(signupOfferDestination('free', true)).toBeNull();
+      expect(signupOfferDestination('pro', true)).toBe('settings/plan?plan=pro');
+      expect(signupOfferDestination('ai_growth', true)).toBe('settings/plan?plan=ai_growth');
+      expect(signupOfferDestination('growth-trial', true)).toBe('start-trial');
+      expect(signupOfferDestination('growth-trial', false)).toBe('settings/plan?plan=ai_growth');
+    });
+
+    it('consumes a choice once for the verified stylist only', () => {
+      saveSignupOffer('stylist-one', 'pro');
+      expect(takeSignupOffer('stylist-two')).toBe('free');
+      expect(takeSignupOffer('stylist-one')).toBe('pro');
+      expect(takeSignupOffer('stylist-one')).toBe('free');
     });
   });
 

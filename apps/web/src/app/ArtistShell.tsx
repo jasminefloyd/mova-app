@@ -7,7 +7,7 @@ import { ARTIST_LOCALE_KEY } from './locale';
 import { ShellFrame } from './ShellFrame';
 import { operatorUrl } from './operator-url';
 import { PlanProvider, usePlan } from '../features/billing/PlanProvider';
-import { offerTrialNow, TRIAL_OFFER_KEY } from '../features/billing/trial-offer';
+import { signupOfferDestination, takeSignupOffer } from '../features/billing/signup-offer';
 import { HelpProvider } from '../features/help/HelpProvider';
 
 export function ArtistShell() {
@@ -23,7 +23,7 @@ export function ArtistShell() {
   const isTabRoot = tabs.includes(location.pathname);
   const active = location.pathname === basePath || location.pathname === `${basePath}/` ? homePath : location.pathname;
   return <ShellFrame queryClient={queryClient} localeStorageKey={ARTIST_LOCALE_KEY} showBrandHeader={false} hasTabBar={isTabRoot}><PlanProvider>
-    <TrialOffer businessId={businessId} />
+    <SignupPlanDestination businessId={businessId} />
     <HelpProvider>
     <div className={isTabRoot ? 'mova-artist-view has-tab-bar' : 'mova-artist-view'}>
       <Outlet />
@@ -36,18 +36,21 @@ export function ArtistShell() {
   </PlanProvider></ShellFrame>;
 }
 
-/** T1 comes first on the stylist's first app entry after onboarding (owner only, once). */
-function TrialOffer({ businessId }: { businessId: string }) {
-  const { summary } = usePlan();
-  const location = useLocation();
+/** Resolve a verified signup preference when the stylist reaches their workspace. */
+function SignupPlanDestination({ businessId }: { businessId: string }) {
+  const { summary, client, businessId: resolvedBusinessId } = usePlan();
   const navigate = useNavigate();
-  const shouldOffer = summary?.trial?.should_offer === true;
   useEffect(() => {
-    let shown: string | null = null;
-    try { shown = window.sessionStorage.getItem(TRIAL_OFFER_KEY); } catch { /* storage unavailable */ }
-    if (!offerTrialNow(shouldOffer, location.pathname, shown, businessId)) return;
-    try { window.sessionStorage.setItem(TRIAL_OFFER_KEY, businessId); } catch { /* storage unavailable */ }
-    navigate(operatorUrl(businessId, 'start-trial'), { replace: true });
-  }, [businessId, location.pathname, navigate, shouldOffer]);
+    if (!client || !resolvedBusinessId || !summary) return;
+    let cancelled = false;
+    void client.auth.getSession().then(({ data: { session } }) => {
+      if (cancelled || !session) return;
+      const offer = takeSignupOffer(session.user.id);
+      if (summary.current_plan.plan_key !== 'free') return;
+      const destination = signupOfferDestination(offer, summary.trial?.should_offer === true);
+      if (destination) navigate(operatorUrl(businessId, destination), { replace: true });
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [businessId, client, navigate, resolvedBusinessId, summary]);
   return null;
 }

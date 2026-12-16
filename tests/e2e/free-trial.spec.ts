@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openOperatorPage } from './operator-session';
 
-// Free trial (CR-018): T1 on first entry, the trial strip and countdown on Home, locks with an unlock card,
+// Free trial (CR-018): T1 after an explicit trial selection, the trial strip and countdown on Home, locks with an unlock card,
 // and the after-trial choice on Plan. plan-management and trial-start are route-mocked; Stripe is never called.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-mova-artist-business-id', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 const features = (paid: boolean, growth: boolean) => ({ booking_page: true, reports_basic: true, google_calendar_sync: paid, reports_advanced: paid, custom_cover: paid, custom_handle: paid, reviews_public: paid, marketing_campaigns: growth, reports_ai_revenue: growth });
@@ -21,7 +21,7 @@ const summary = (plan: 'free' | 'pro' | 'ai_growth', trialState: Record<string, 
   return { current_plan: current, plans, usage: {}, features: current.entitlements.features, subscription: null, billing_available: true, billing_mode: 'test', trial: trial({ plan_key: plan, ...trialState }), locked_features: [] };
 };
 
-async function withPlan(page: Page, path: string, value: ReturnType<typeof summary>) {
+async function withPlan(page: Page, path: string, value: ReturnType<typeof summary>, selection?: string) {
   const calls: Array<{ name: string; body: Record<string, unknown> }> = [];
   await openOperatorPage(page, path);
   let current = value;
@@ -34,18 +34,32 @@ async function withPlan(page: Page, path: string, value: ReturnType<typeof summa
     if (body.action === 'after_trial') current = { ...current, trial: { ...current.trial, after_trial_plan: body.plan as string } };
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ data: current, error: null }) });
   });
-  await page.evaluate(() => window.sessionStorage.clear());
+  await page.evaluate((offer) => {
+    window.sessionStorage.clear();
+    if (offer) window.sessionStorage.setItem('mova_signup_offer_e2500000-0000-4000-8000-000000000777', offer);
+  }, selection);
   await page.goto(`/BID-1${path}`);
   return calls;
 }
 
-test('T1: an eligible owner lands on the trial offer once, and can continue on Free', async ({ page }) => {
-  await withPlan(page, '/', summary('free', { should_offer: true }));
+test('T1: an eligible owner who chose the trial sees the offer once and can continue on Free', async ({ page }) => {
+  await withPlan(page, '/', summary('free', { should_offer: true }), 'growth-trial');
   await expect(page).toHaveURL(/\/BID-1\/start-trial$/);
   await expect(page.getByRole('heading', { name: 'Try everything in AI + Growth, free.' })).toBeVisible();
   await expect(page.getByRole('checkbox')).not.toBeChecked();
   await page.getByRole('button', { name: 'Continue on Free' }).click();
   await expect(page).toHaveURL(/\/BID-1\/?$/);
+});
+
+test('an eligible owner who chooses Free or Pro skips the trial offer', async ({ page }) => {
+  await withPlan(page, '/', summary('free', { should_offer: true }));
+  await expect(page.getByRole('heading', { name: /good (morning|afternoon|evening)/i })).toBeVisible();
+  await expect(page).toHaveURL(/\/BID-1\/?$/);
+
+  const calls = await withPlan(page, '/', summary('free', { should_offer: true }), 'pro');
+  await expect(page).toHaveURL(/\/BID-1\/settings\/plan\?plan=pro$/);
+  await expect(page.getByText('You selected Pro at signup. Review it below whenever you’re ready.')).toBeVisible();
+  expect(calls.some((call) => call.name === 'trial-start')).toBe(false);
 });
 
 test('T1: starting the trial goes to Stripe Checkout', async ({ page }) => {
@@ -64,7 +78,9 @@ test('T3/T4: Home shows the trial strip early and the countdown in the last week
 });
 
 test('T8: Google Calendar sync is locked on Free while the Apple feed stays usable', async ({ page }) => {
-  await withPlan(page, '/settings/calendar-sync', summary('free', { state: 'free', eligible: false }));
+  await withPlan(page, '/settings/connections', summary('free', { state: 'free', eligible: false }));
+  await expect(page.getByRole('link', { name: /Apple Calendar/ })).toBeVisible();
+  await page.getByRole('link', { name: /Google Calendar/ }).click();
   await expect(page.getByRole('heading', { name: 'Calendar sync is locked' })).toBeVisible();
   await page.getByRole('button', { name: 'Unlock with Pro · $19/mo' }).click();
   await expect(page).toHaveURL(/\/BID-1\/settings\/plan$/);

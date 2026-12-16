@@ -19,7 +19,7 @@ describe('public website', () => {
     expect(html).not.toContain('/auth');
     expect(html).not.toContain('type="email"');
     expect(html.toLowerCase()).not.toContain('waitlist');
-    expect(html.toLowerCase()).not.toContain('coming soon');
+    expect(html).toContain('href="/features#seat-filler"');
     expect(html).toContain('Start free');
   });
 
@@ -29,7 +29,9 @@ describe('public website', () => {
     expect(html).toContain('$19');
     expect(html).toContain('$39');
     expect(html.toLowerCase()).not.toContain('proposed');
-    expect(html.match(/href="\/signup"/g)).toHaveLength(3);
+    expect(html).toContain('href="/signup"');
+    expect(html).toContain('href="/signup?offer=pro"');
+    expect(html).toMatch(/href="\/signup\?offer=(growth-trial|ai_growth)"/);
   });
 
   it('nav marks the current section and points sign-in at /login', () => {

@@ -1,7 +1,9 @@
+import { publicAutomation } from './rollout';
+import { signupOfferHref } from '../billing/signup-offer';
 import { useTranslation } from 'react-i18next';
 import type { MetaFunction } from 'react-router';
 import { Icon, type IconName } from '../../components';
-import { clientProfilesEnabled, conciergeEnabled, rebookingAutopilotEnabled, seatFillerEnabled, trialMarketingEnabled, walletClientCardEnabled } from '../../lib/env';
+import { clientProfilesEnabled, conciergeEnabled, trialMarketingEnabled, walletClientCardEnabled } from '../../lib/env';
 import { ButtonLink, Bullets, Eyebrow, JsonLd, useSiteShell } from './parts';
 import { breadcrumbLd, pageMeta, PLAN_PRICES, shellFromMatches, softwareLd } from './seo';
 import './features.css';
@@ -19,8 +21,8 @@ const essentials = [
 
 const growthTools = [
   { key: 'revenue', id: 'revenue', icon: 'trend', available: true },
-  { key: 'seatFiller', id: 'seat-filler', icon: 'seat', available: seatFillerEnabled },
-  { key: 'rebooking', id: 'rebooking', icon: 'refresh', available: rebookingAutopilotEnabled },
+  { key: 'seatFiller', id: 'seat-filler', icon: 'seat', available: publicAutomation.seatFiller },
+  { key: 'rebooking', id: 'rebooking', icon: 'refresh', available: publicAutomation.rebooking },
   { key: 'marketing', id: 'marketing', icon: 'megaphone', available: true },
   { key: 'pricePilot', id: 'pricepilot', icon: 'tag', available: true },
   { key: 'concierge', id: 'concierge', icon: 'message', available: conciergeEnabled },
@@ -95,8 +97,10 @@ export default function FeaturesPage() {
               {!available && <span className="features-card__status">{t('website.pricing.comingSoon')}</span>}
             </div>
             <h3 id={`${id}-h`}>{t(`website.features.tools.${key}.title`)}</h3>
-            <p>{t(`website.features.tools.${key}.body`)}</p>
-            <Bullets items={[1, 2].map(index => t(`website.features.tools.${key}.point${index}`))} />
+            {available && <>
+              <p>{t(`website.features.tools.${key}.body`)}</p>
+              <Bullets items={[1, 2].map(index => t(`website.features.tools.${key}.point${index}`))} />
+            </>}
           </article>)}
         </div>
         <div className="features-growth__actions">
@@ -105,7 +109,7 @@ export default function FeaturesPage() {
             <p>{t('website.features.approvalBody')}</p>
           </div>
           <div className="features-growth__buttons">
-            <ButtonLink to="/signup" variant="peach">{t(trialMarketingEnabled ? 'website.pricing.startTrial' : 'website.nav.startFree')}</ButtonLink>
+            <ButtonLink to={signupOfferHref(trialMarketingEnabled ? 'growth-trial' : 'ai_growth')} variant="peach">{t(trialMarketingEnabled ? 'website.pricing.startTrial' : 'website.pricing.chooseGrowth')}</ButtonLink>
             <ButtonLink to="/pricing" variant="secondary">{t('website.features.comparePlans')}</ButtonLink>
           </div>
         </div>

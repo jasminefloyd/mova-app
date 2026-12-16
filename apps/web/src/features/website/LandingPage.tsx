@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { conciergeEnabled } from '../../lib/env';
 import { Link } from 'react-router';
+import { publicAutomation } from './rollout';
 import type { MetaFunction } from 'react-router';
 import { ButtonLink, Check, Eyebrow, JsonLd, useSiteShell } from './parts';
 import { pageMeta, shellFromMatches, softwareLd } from './seo';
@@ -17,7 +18,7 @@ function LandingPhone({ screen, alt, className = '' }: { screen: string; alt: st
 export default function LandingPage() {
   const { t } = useTranslation();
   const shell = useSiteShell();
-  const campaignBullets = ['campaign1', 'campaign2', 'campaign3'] as const;
+  const campaignBullets = [publicAutomation.seatFiller && 'campaign1', publicAutomation.rebooking && 'campaign2', 'campaign3'] as const;
   const problems = [
     ['problem1Title', 'problem1Body'],
     ['problem2Title', 'problem2Body'],
@@ -85,7 +86,12 @@ export default function LandingPage() {
             <Eyebrow>{t('website.landing.campaignEyebrow')}</Eyebrow>
             <h2 className="mova-site__h2">{t('website.landing.campaignTitleA')} <span className="mova-site__accent">{t('website.landing.campaignTitleB')}</span></h2>
             <p className="mova-site__lead">{t('website.landing.campaignBody')}</p>
-            <ul className="mova-site__bullets">{campaignBullets.map((key) => <li key={key}><Check />{t(`website.landing.${key}`)}</li>)}</ul>
+            <ul className="mova-site__bullets">{campaignBullets.map((key) => key && <li key={key}><Check />{t(`website.landing.${key}`)}</li>)}</ul>
+            {(!publicAutomation.seatFiller || !publicAutomation.rebooking) && <p className="mova-site__fine">
+              {!publicAutomation.seatFiller && <><Link to="/features#seat-filler">{t('website.features.tools.seatFiller.title')}</Link> · {t('website.pricing.comingSoon')}</>}
+              {!publicAutomation.seatFiller && !publicAutomation.rebooking && <br />}
+              {!publicAutomation.rebooking && <><Link to="/features#rebooking">{t('website.features.tools.rebooking.title')}</Link> · {t('website.pricing.comingSoon')}</>}
+            </p>}
           </div>
           <div className="mova-site__split-art"><LandingPhone screen="revenue" alt={t('website.landing.revenueScreenAlt')} /></div>
         </article>

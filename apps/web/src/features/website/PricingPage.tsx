@@ -1,7 +1,9 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { MetaFunction } from 'react-router';
-import { conciergeEnabled, metaConciergeEnabled, publicReviewsEnabled, rebookingAutopilotEnabled, seatFillerEnabled, textsEnabled, trialMarketingEnabled, walletClientCardEnabled } from '../../lib/env';
+import { conciergeEnabled, metaConciergeEnabled, publicReviewsEnabled, textsEnabled, trialMarketingEnabled, walletClientCardEnabled } from '../../lib/env';
+import { signupOfferHref } from '../billing/signup-offer';
+import { publicAutomation } from './rollout';
 import { ButtonLink, JsonLd, useSiteShell } from './parts';
 import { breadcrumbLd, faqLd, pageMeta, shellFromMatches, softwareLd } from './seo';
 
@@ -21,10 +23,10 @@ const includedFeatures = {
 
 const rolloutVisibility: Readonly<Record<string, boolean>> = {
   publicReviews: publicReviewsEnabled,
-  seatFiller: seatFillerEnabled,
+  seatFiller: publicAutomation.seatFiller,
   textAutopilot: textsEnabled,
   textReminders: textsEnabled,
-  rebookingAutopilot: rebookingAutopilotEnabled,
+  rebookingAutopilot: publicAutomation.rebooking,
   concierge: conciergeEnabled,
   instagramConcierge: conciergeEnabled && metaConciergeEnabled,
   walletCard: walletClientCardEnabled,
@@ -43,7 +45,7 @@ export default function PricingPage() {
 
   return <div>
     <JsonLd data={softwareLd(shell, { withOffers: true })} />
-    <JsonLd data={faqLd()} />
+    <JsonLd data={faqLd(trialMarketingEnabled)} />
     <JsonLd data={breadcrumbLd(shell, [[t('website.nav.pricing'), '/pricing']])} />
     <section className="mova-site__container mova-site__centered" aria-labelledby="price-h" style={{ paddingBlock: 'clamp(40px, 6vw, 80px) 32px' }}>
       <h1 id="price-h" className="mova-site__h1" style={{ maxWidth: 820, fontSize: 'clamp(38px, 5vw, 60px)' }}>{t('website.pricing.headlineA')} <span className="mova-site__accent">{t('website.pricing.headlineB')}</span></h1>
@@ -52,7 +54,10 @@ export default function PricingPage() {
 
     <section className="mova-site__container" aria-label={t('website.pricing.headlineA')} style={{ paddingBottom: 'clamp(48px, 6vw, 80px)' }}>
       <div className="mova-site__plans">
-        {plans.map(({ key, price, fee, featured }) => <article key={key} aria-labelledby={`plan-${key}`} className={`mova-site__plan${featured ? ' mova-site__plan--featured' : ''}`}>
+        {plans.map(({ key, price, fee, featured }) => {
+          const offer = key === 'growth' ? trialMarketingEnabled ? 'growth-trial' : 'ai_growth' : key;
+          const action = offer === 'growth-trial' ? 'startTrial' : key === 'free' ? 'startFree' : key === 'pro' ? 'choosePro' : 'chooseGrowth';
+          return <article key={key} aria-labelledby={`plan-${key}`} className={`mova-site__plan${featured ? ' mova-site__plan--featured' : ''}`}>
           <div className="mova-site__plan-head">
             <h2 id={`plan-${key}`}>{t(`website.pricing.${key}`)}</h2>
             {featured && <span className="mova-site__plan-badge">{t('website.pricing.recommended')}</span>}
@@ -63,8 +68,10 @@ export default function PricingPage() {
             <p className="mova-site__feature-heading">{t('website.pricing.includedTitle')}</p>
             <ul>{includedFeatures[key].filter((feature) => rolloutVisibility[feature] ?? true).map((feature) => <li key={feature}>{t(`website.pricing.features.${feature}`)}</li>)}</ul>
           </div>
-          <ButtonLink to="/signup" variant={featured ? 'peach' : 'plan'}>{t(trialMarketingEnabled ? 'website.pricing.startTrial' : 'website.pricing.startFree')}</ButtonLink>
-        </article>)}
+          <ButtonLink to={signupOfferHref(offer)} variant={featured ? 'peach' : 'plan'}>{t(`website.pricing.${action}`)}</ButtonLink>
+          <p className="mova-site__fine">{t(`website.pricing.offerNotes.${offer}`)}</p>
+        </article>;
+        })}
       </div>
       <p className="mova-site__fine">{t('website.pricing.processing')}</p>
       <p className="mova-site__fine">{t('website.pricing.rollout')}</p>
@@ -86,7 +93,7 @@ export default function PricingPage() {
           <summary>{t(`website.pricing.faq${index}Q`)}</summary>
           {index === 4
             ? <p><Trans i18nKey="website.pricing.faq4A" components={{ calc: <Link to="/calculator" /> }} /></p>
-            : <p>{t(index === 3 && trialMarketingEnabled ? 'website.pricing.faq3ATrial' : `website.pricing.faq${index}A`)}</p>}
+            : <p>{t(`website.pricing.faq${index}A`)}</p>}
         </details>)}
       </div>
     </section>

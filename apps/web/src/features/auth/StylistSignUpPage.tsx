@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { CheckEmailPanel } from './CheckEmailPanel';
 import { sendStylistEmailCode } from './email-code';
 import { trialMarketingEnabled } from '../../lib/env';
+import { saveSignupOffer, signupOffer } from '../billing/signup-offer';
 import { completeCalculatorSignup } from '../website/calculator-analytics';
 import { installGoogleTagManager, trackTagManagerSignup } from '../website/google-tag-manager';
 import { discoverySignupVisit, trackDiscoveryPage } from '../website/discovery-analytics';
@@ -18,6 +19,13 @@ export const meta: MetaFunction = () => [
   { title: 'Mova Beauty Create Account' },
   { name: 'robots', content: 'noindex,follow' },
 ];
+
+function locationWithoutOffer(params: URLSearchParams) {
+  const next = new URLSearchParams(params);
+  next.delete('offer');
+  const search = next.toString();
+  return search ? `/signup?${search}` : '/signup';
+}
 
 function FeatureIcon({ children }: { children: ReactNode }) {
   return <span className="stylist-auth__feature-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{children}</svg></span>;
@@ -36,6 +44,7 @@ export default function StylistSignUpPage() {
   const [sent, setSent] = useState(false);
   const captcha = useAuthCaptcha();
   const [searchParams] = useSearchParams();
+  const offer = signupOffer(searchParams.get('offer'), trialMarketingEnabled);
   const signupStartedAt = useRef<number | null>(null);
   const navigate = useNavigate();
   useEffect(installGoogleTagManager, []);
@@ -55,6 +64,7 @@ export default function StylistSignUpPage() {
     if (!data.session || !data.user) return false;
     if (searchParams.get('from') === 'calculator') completeCalculatorSignup(signupStartedAt.current, data.user.created_at);
     trackTagManagerSignup(signupStartedAt.current, data.user);
+    saveSignupOffer(data.user.id, offer);
     navigate('/auth/confirm?returnTo=%2Fonboarding%2Fprofile', { replace: true });
     return true;
   };
@@ -110,7 +120,7 @@ export default function StylistSignUpPage() {
           <li><FeatureIcon><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z" /><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></FeatureIcon><span><strong>{t('stylistAuth.signUp.featureChairTitle')}</strong><span>{t('stylistAuth.signUp.featureChairBody')}</span></span></li>
         </ul>
         <div className="stylist-auth__free">
-          <button type="button" className="stylist-auth__start" onClick={startFree}>{t(trialMarketingEnabled ? 'stylistAuth.signUp.freeTitleTrial' : 'stylistAuth.signUp.freeTitle')}</button>
+          <button type="button" className="stylist-auth__start" onClick={startFree}>{t('stylistAuth.signUp.freeTitle')}</button>
           <span>{t('stylistAuth.signUp.freeBody')} <Link className="stylist-auth__accent" to="/pricing">{t('stylistAuth.signUp.seePlans')}</Link></span>
         </div>
       </section>}
@@ -128,6 +138,9 @@ export default function StylistSignUpPage() {
           </div>
           <span className="stylist-auth__step">{t('stylistAuth.signUp.step')}</span>
           <h1 id="stylist-signup-h" className="stylist-auth__title">{t('stylistAuth.signUp.title')}</h1>
+          <p className="stylist-auth__hint">{t(`stylistAuth.signUp.offers.${offer}`)}
+            {offer !== 'free' && <> <Link className="stylist-auth__strong" to={locationWithoutOffer(searchParams)}>{t('website.nav.startFree')}</Link></>}
+          </p>
 
           <div className="stylist-auth__name-row">
             <div className="stylist-auth__field">

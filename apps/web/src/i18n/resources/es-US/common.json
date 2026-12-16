@@ -2480,7 +2480,7 @@
       "featureClientsTitle": "Clientes y notas",
       "featureClientsBody": "Cada cita, fórmula y preferencia en un solo lugar privado.",
       "featureChairTitle": "Ayuda para llenar tu silla",
-      "featureChairBody": "Recordatorios para volver a reservar y ofertas de horarios libres que tú apruebas.",
+      "featureChairBody": "Consulta tu proyección de ingresos y prepara mensajes para tus clientes.",
       "freeTitle": "Empieza gratis",
       "freeBody": "$0/mes + 1.5% por cada pago de Mova. Pro y AI + Growth cuando estés lista.",
       "seePlans": "Ver planes",
@@ -2498,7 +2498,13 @@
       "firstName": "Nombre",
       "lastName": "Apellido",
       "nameRequired": "Escribe tu nombre y apellido.",
-      "freeTitleTrial": "30 días de AI + Growth, gratis"
+      "freeTitleTrial": "30 días de AI + Growth, gratis",
+      "offers": {
+        "free": "Empieza con el plan Gratis por $0 al mes. No necesitas tarjeta para crear tu cuenta.",
+        "pro": "Empieza con el plan Gratis. Después de configurar tu cuenta, revisa Pro por $19 al mes. Agrega una tarjeta solo si decides suscribirte.",
+        "ai_growth": "Empieza con el plan Gratis. Después de configurar tu cuenta, revisa IA + Crecimiento por $39 al mes. Agrega una tarjeta solo si decides suscribirte.",
+        "growth-trial": "Los estilistas elegibles pueden iniciar una prueba de 30 días de IA + Crecimiento después de configurar su cuenta. Se requiere una tarjeta para iniciar la prueba. Se renueva a $39 al mes si no cambias de plan antes de que termine."
+      }
     },
     "legal": {
       "terms": "Términos",
@@ -2571,7 +2577,8 @@
       "cancelled": "Se canceló el pago. Tu plan no cambió.",
       "failed": "No pudimos cambiar tu plan. Inténtalo de nuevo.",
       "saved": "Guardado. Te avisaremos antes de que termine tu prueba."
-    }
+    },
+    "signupSelection": "Elegiste {{plan}} al registrarte. Revísalo abajo cuando quieras."
   },
   "messaging": {
     "settingsTitle": "Idioma y notificaciones",
@@ -2731,7 +2738,7 @@
       "productScreens": "Pantallas del producto Mova",
       "homeScreenAlt": "Pantalla de inicio de Mova para estilistas con citas y actividad del negocio",
       "showcaseScreenAlt": "Perfil público y página de reservas de una estilista en Mova",
-      "revenueScreenAlt": "Centro de ingresos con IA de Mova, con herramientas para cancelaciones y nuevas reservas",
+      "revenueScreenAlt": "Centro de Ingresos con IA de Mova",
       "conciergeScreenAlt": "Bandeja de entrada del Conserje con IA de Mova",
       "clientsScreenAlt": "Perfil privado de cliente y notas de citas en Mova",
       "whatMovaDoes": "Cómo Mova ayuda a estilistas independientes",
@@ -2756,12 +2763,12 @@
       "step1Body": "Agrega una foto que tus clientes reconozcan, tus servicios y depósitos, y cada lugar donde trabajas.",
       "step2Title": "Comparte un código QR",
       "step2Body": "Tus clientes escanean, eligen un día y ven dónde estás. Reserva instantánea en tu suite. Solicitudes en el salón, claramente marcadas.",
-      "step3Title": "Deja que Mova se encargue del resto",
-      "step3Body": "Recordatorios, cancelaciones cubiertas y respuestas a preguntas rutinarias. Tú apruebas lo que importa.",
+      "step3Title": "Organiza tu día",
+      "step3Body": "Mira tus próximas citas, envía avisos y consulta tus notas antes de cada visita.",
       "campaignEyebrow": "Centro de ingresos con IA",
-      "campaignTitleA": "Las cancelaciones pasan.",
-      "campaignTitleB": "Mova llena la silla.",
-      "campaignBody": "Cuando una clienta cancela, Mova encuentra a las clientas frecuentes que les toca, redacta un mensaje y lo envía en pequeñas tandas cuando tú lo apruebas. Quien reserva primero se queda con el lugar. Las demás reciben un amable «ya se ocupó».",
+      "campaignTitleA": "Mira tus reservas.",
+      "campaignTitleB": "Planea tus próximos pasos.",
+      "campaignBody": "Consulta tu proyección de ingresos y los horarios libres. Revisa sugerencias de clientes con quienes puedes comunicarte.",
       "campaign1": "Aprueba cada mensaje, o deja que las reglas que configures lo hagan",
       "campaign2": "Recordatorios de reserva que se detienen cuando una clienta reserva o se da de baja",
       "campaign3": "Mensajes de recuperación que envías tú, nunca en piloto automático",
@@ -2857,12 +2864,12 @@
       "essentialsTitleA": "Las herramientas del día a día,",
       "essentialsTitleB": "en una sola app.",
       "clientCardWebBody": "Después de reservar, tus clientes pueden volver a tu página y reservar de nuevo, estés en el salón que estés. Pueden reservar como invitados o usar un perfil gratis de Mova con todos sus estilistas.",
-      "growthTitleA": "Llena los horarios cancelados. Haz que tus clientes habituales regresen.",
+      "growthTitleA": "Mira tus reservas. Planea tus próximos pasos.",
       "growthTitleB": "Pon el precio adecuado.",
-      "growthIntro": "El plan IA + Crecimiento te ayuda a llenar tu agenda y promocionar tu negocio. Mova prepara los mensajes. Tú los apruebas o defines las reglas una sola vez.",
+      "growthIntro": "Proyecta tus ingresos, prepara campañas y compara tus precios con los de servicios cercanos. Tú decides qué enviar y cuánto cobrar.",
       "growthPrice": "${{price}}/mes",
       "growthPlan": "Todo lo de Pro, más las herramientas de abajo.",
-      "growthPlanTrial": "Todo lo de Pro, más las herramientas de abajo. Pruébalo gratis por 30 días.",
+      "growthPlanTrial": "Todo lo de Pro más las herramientas disponibles abajo. Los estilistas elegibles pueden iniciar una prueba de 30 días con tarjeta. Después, $39 al mes si no cambias de plan antes de que termine.",
       "approvalTitle": "Tú apruebas cada cambio.",
       "approvalBody": "Los mensajes de texto solo se envían a quienes dieron su permiso. Tú siempre decides los precios.",
       "comparePlans": "Comparar planes",
@@ -2930,9 +2937,9 @@
       "faq1Q": "¿Por qué hay un porcentaje?",
       "faq1A": "El porcentaje cubre los pagos que pasan por Mova, como depósitos y enlaces de pago. Nunca se cobra en efectivo que registras ni en dinero que cobra el salón.",
       "faq2Q": "¿Mis clientes pagan para reservar?",
-      "faq2A": "[TO BE CONFIRMED BEFORE LAUNCH]",
+      "faq2A": "Tu estilista puede pedir un depósito. La página de reservas te muestra el depósito antes de confirmar.",
       "faq3Q": "¿Puedo cambiar de plan después?",
-      "faq3A": "Sí. Todas empiezan en Gratis y puedes pasar a Pro o AI + Growth, o volver, desde Configuración cuando quieras.",
+      "faq3A": "Sí. Puedes cambiar tu plan en Ajustes.",
       "faq4Q": "¿No estás segura de que rentar un booth te convenga?",
       "faq4A": "Prueba nuestra <calc>calculadora gratis de renta de booth vs. comisión</calc>. No necesitas registrarte.",
       "includedTitle": "Funciones incluidas",
@@ -2965,11 +2972,18 @@
         "missedCallTextback": "Mensaje de texto cuando pierdes una llamada",
         "aiPricePilot": "PricePilot"
       },
-      "introTrial": "Prueba AI + Growth gratis por 30 días. Luego elige el plan que te quede.",
+      "introTrial": "Empieza gratis sin tarjeta o elige un plan para revisar al terminar la configuración. Los estilistas elegibles pueden probar IA + Crecimiento durante 30 días.",
       "startTrial": "Empieza tu prueba gratis",
-      "faq3ATrial": "Sí. Cada estilista nueva recibe 30 días de AI + Growth gratis. Antes de que termine, quédate con él, cambia a Pro o pasa a Gratis. Puedes cambiar de plan cuando quieras en Configuración.",
       "faq5Q": "¿Necesito una tarjeta para la prueba?",
-      "faq5A": "Sí. Agregas una tarjeta cuando empieza la prueba. No se te cobra hasta que termine, y puedes cambiar a Gratis antes para no pagar nada."
+      "faq5A": "Sí. Se requiere una tarjeta para iniciar la prueba opcional. Se renueva a $39 al mes si no cambias de plan antes de que termine.",
+      "choosePro": "Elegir Pro",
+      "chooseGrowth": "Elegir IA + Crecimiento",
+      "offerNotes": {
+        "free": "$0 al mes. Sin tarjeta.",
+        "pro": "Crea una cuenta Gratis y revisa Pro al terminar la configuración.",
+        "ai_growth": "Crea una cuenta Gratis y revisa IA + Crecimiento al terminar la configuración.",
+        "growth-trial": "30 días para estilistas elegibles. Se requiere tarjeta para iniciar la prueba. Después, $39 al mes si no cambias de plan antes de que termine."
+      }
     },
     "calculator": {
       "eyebrow": "Calculadora gratis · sin registro",
@@ -3052,14 +3066,14 @@
       "category": "Software de reservas y gestión de clientas para salones",
       "audience": "Estilistas independientes, que rentan silla o suite, y estilistas a comisión",
       "organizationDescription": "Mova crea software de reservas, clientas y pagos para estilistas independientes. Cada estilista conserva una página de reservas, un código QR y una lista de clientas cuando cambia de salón o de suite.",
-      "softwareDescription": "Mova es una app de reservas y clientas para estilistas independientes. Le da a cada estilista una página de reservas y un código QR que funcionan en todos sus lugares de trabajo, notas privadas de clientas, depósitos y enlaces de pago, recordatorios para volver a reservar, ayuda para llenar cancelaciones y un asistente de IA que responde a las clientas en inglés o español.",
+      "softwareDescription": "Mova es una aplicación de reservas y gestión de clientes para estilistas independientes con una página de reservas, calendarios para varias ubicaciones, notas privadas, depósitos y enlaces de pago.",
       "home": {
         "title": "Mova: app de reservas para estilistas independientes",
         "description": "Una página de reservas, un código QR y una lista de clientas que se mueven contigo entre salones y suites. Gratis para empezar, en inglés y español."
       },
       "features": {
         "title": "Funciones: reservas, clientas, pagos e IA | Mova",
-        "description": "Mira cómo Mova maneja tu página de reservas, tu calendario en varios lugares, notas privadas, pagos, recordatorios y un asistente de IA para estilistas."
+        "description": "Descubre cómo Mova ayuda a estilistas independientes a gestionar reservas, calendarios para varias ubicaciones, notas privadas, pagos y proyecciones de ingresos."
       },
       "pricing": {
         "title": "Precios: Gratis, Pro $19 y AI + Growth $39 | Mova",

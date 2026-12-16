@@ -34,11 +34,11 @@ const PROBLEM_TEXT: Record<InputProblem['kind'], string> = {
 const SIGNUP_LABEL = trialMarketingEnabled ? 'Start your free trial' : 'Start free';
 const SIGNUP_TITLE = trialMarketingEnabled ? 'Try Mova free for 30 days' : 'Start with Mova Free';
 const SIGNUP_BODY = trialMarketingEnabled
-  ? 'Try AI + Growth for 30 days. Then keep it, switch to Pro, or move to Free.'
+  ? 'Eligible stylists can try AI + Growth for 30 days. A card is required to start the trial. Then $39/month unless you change plans before it ends.'
   : 'Get a booking page, a QR code, and client notes on the Free plan.';
 
 function CalculatorSignupLink() {
-  return <ButtonLink to="/signup?from=calculator" onClick={startCalculatorSignup}>{SIGNUP_LABEL}</ButtonLink>;
+  return <ButtonLink to={trialMarketingEnabled ? '/signup?from=calculator&offer=growth-trial' : '/signup?from=calculator'} onClick={startCalculatorSignup}>{SIGNUP_LABEL}</ButtonLink>;
 }
 
 const money = (value: number) => formatDollars(value);

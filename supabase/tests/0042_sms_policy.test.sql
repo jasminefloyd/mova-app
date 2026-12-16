@@ -17,7 +17,7 @@ select ('e4200000-0000-4000-8000-0000000004' || n)::uuid, 'e4200000-0000-4000-80
   'SMS service', 5000, 'Client ' || n, decode(md5('sms-' || n), 'hex') || decode(md5('tok-' || n), 'hex'), 'sms-fixture-' || n
 from (values ('01'), ('02')) v(n);
 insert into public.mova_client_consents(artist_business_id, client_id, purpose, channel, granted, changed_at)
-values ('e4200000-0000-4000-8000-000000000001', 'e4200000-0000-4000-8000-000000000301', 'offers', 'sms', true, now() - interval '30 days');
+values ('e4200000-0000-4000-8000-000000000001', 'e4200000-0000-4000-8000-000000000301', 'offers', 'sms', true, timestamptz '2026-10-11 15:00:00+00');
 insert into public.mova_sending_identities(artist_business_id, channel, address, provider, registration_status, status)
 values ('e4200000-0000-4000-8000-000000000001', 'sms', '+12025559999', 'fake', 'approved', 'active');
 

@@ -29,6 +29,8 @@ export function PlanPage() {
   const confirmed = useRef(false);
   const locale = i18n.resolvedLanguage;
   const trial = data?.trial ?? null;
+  const requestedPlan = new URLSearchParams(location.search).get('plan');
+  const selectedPlan = requestedPlan === 'pro' || requestedPlan === 'ai_growth' ? requestedPlan : null;
 
   const call = useCallback((name: string, body: Record<string, unknown>) => planCall(client, businessId, name, body), [client, businessId]);
 
@@ -149,6 +151,9 @@ export function PlanPage() {
       : error && !data ? <ErrorState title={t('plan.error')} retryLabel={t('plan.retry')} onRetry={() => void refresh()} />
       : data && <>
         {pastDue}{trialCard}{endedCard}{offerCard}
+        {selectedPlan && data.current_plan.plan_key !== selectedPlan && <p className="mova-plan-footnote">
+          {t('plan.signupSelection', { plan: name(selectedPlan) })}
+        </p>}
         {trial?.state !== 'trialing' && <div className="mova-plan-list">{data.plans.map((plan) => {
           const current = plan.plan_key === data.current_plan.plan_key;
           const label = name(plan.plan_key, plan.display_name);

@@ -12,7 +12,8 @@ test.describe('public website', () => {
     expect(await signUpLinks.count()).toBeGreaterThanOrEqual(3);
     await expect(page.getByText('Start free', { exact: true }).first()).toBeVisible();
     await expect(page.locator('input[type="email"]')).toHaveCount(0);
-    await expect(page.getByText(/waitlist|coming soon/i)).toHaveCount(0);
+    await expect(page.getByText(/waitlist/i)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Seat Filler' })).toHaveAttribute('href', '/features#seat-filler');
     await expect(page.locator('a[href="/auth"]')).toHaveCount(0);
   });
 
@@ -35,7 +36,7 @@ test.describe('public website', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/features');
     const essentials = page.getByRole('region', { name: 'The everyday tools, in one app.' });
-    const growth = page.getByRole('region', { name: 'Fill cancellations. Bring regulars back. Get priced right.' });
+    const growth = page.getByRole('region', { name: 'See what’s booked. Plan what’s next. Get priced right.' });
     const anchors = page.getByRole('navigation', { name: 'Jump to a feature' });
     await expect(essentials.getByRole('heading', { level: 3 }).first()).toHaveText('One page. One QR code. Every location.');
     await expect(growth.getByRole('heading', { level: 3 })).toHaveText([
@@ -43,7 +44,9 @@ test.describe('public website', () => {
     ]);
     await expect(growth.getByText('$39/month')).toBeVisible();
     await expect(growth.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
-    await expect(growth.locator('a[href="/signup"]')).toBeVisible();
+    await expect(growth.locator('a[href^="/signup?offer="]')).toBeVisible();
+    await expect(growth.locator('#seat-filler')).toContainText('Coming soon');
+    await expect(growth.locator('#rebooking')).toContainText('Coming soon');
     await expect(essentials.getByText('A profile photo clients recognize')).toBeVisible();
     const columns = (selector: string) => page.locator(selector).evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
     expect(await columns('.features-essentials__grid')).toBe(2);
@@ -70,7 +73,11 @@ test.describe('public website', () => {
     for (const price of ['$0', '$19', '$39']) await expect(page.getByText(price, { exact: true })).toBeVisible();
     await expect(page.getByText(/proposed/i)).toHaveCount(0);
     await expect(page.getByText('Recommended', { exact: true })).toBeVisible();
-    await expect(page.locator('.mova-site__plans a[href="/signup"]')).toHaveCount(3);
+    const plans = page.locator('.mova-site__plans');
+    await expect(plans.getByRole('link', { name: 'Start free', exact: true })).toHaveAttribute('href', '/signup');
+    await expect(plans.getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/signup?offer=pro');
+    await expect(plans.getByRole('link', { name: /Start your free trial|Choose AI \+ Growth/ })).toHaveAttribute('href', /\/signup\?offer=(growth-trial|ai_growth)$/);
+    await expect(plans.getByText(/Seat filler:|Rebooking autopilot for approved messages/)).toHaveCount(0);
     await page.getByText('Not sure if renting a booth makes sense?').click();
     await expect(page.getByRole('link', { name: 'booth rent vs. commission calculator' })).toHaveAttribute('href', '/calculator');
   });
@@ -89,7 +96,11 @@ test.describe('public website', () => {
     await expect(results.getByText('$41,156')).toBeVisible();
     await expect(results.getByText('Close call. It depends on the perks.')).toBeVisible();
     await expect(results.getByText(/Booth rental pays \$1,275 more a year in cash\. .* commission comes out \$1,605 ahead\./)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Where every dollar goes' })).toBeVisible();
+    const breakdown = page.getByRole('heading', { name: 'Where every dollar goes' });
+    await expect(breakdown).toBeHidden();
+    await page.getByRole('button', { name: /See the full breakdown/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'See the full breakdown' }).click();
+    await expect(breakdown).toBeVisible();
     await expect(page.getByText(/Above \$1,386 a week in services, booth pays more than commission/)).toBeVisible();
 
     await page.getByLabel('Service revenue per week').fill('1000');
@@ -104,8 +115,8 @@ test.describe('public website', () => {
     await expect(page.getByRole('alert')).toHaveText('Fill in your weekly service revenue and hours to see results.');
     await page.getByLabel('Service revenue per week').fill('1500');
 
-    await page.getByRole('link', { name: 'Start free for 30 days' }).click();
-    await expect(page).toHaveURL(/\/signup\?from=calculator$/);
+    await page.getByRole('link', { name: /^(Start free|Start your free trial)$/ }).and(page.locator('a[href*="from=calculator"]')).first().click();
+    await expect(page).toHaveURL(/\/signup\?from=calculator(?:&offer=growth-trial)?$/);
     await expect.poll(() => events).toEqual(['calculator_used', 'start_free_clicked']);
   });
 
