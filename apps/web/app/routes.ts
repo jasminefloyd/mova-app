@@ -9,6 +9,7 @@ export default [
       route('privacy', '../src/features/website/legal/PrivacyPolicyPage.tsx'),
       route('terms', '../src/features/website/legal/TermsPage.tsx'),
       route('calculator', '../src/features/website/CalculatorPage.tsx'),
+      route('two-salons', '../src/features/website/TwoSalonsPage.tsx'),
       route('guides', '../src/features/website/guides/GuidesPage.tsx', { id: 'guides-list' }),
       route('guides/:slug', '../src/features/website/guides/GuideArticlePage.tsx', { id: 'guide-article' }),
     ]),

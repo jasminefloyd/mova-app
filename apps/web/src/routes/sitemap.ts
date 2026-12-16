@@ -17,7 +17,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!guidesResponse.ok) return new Response('Sitemap temporarily unavailable', { status: 503 });
   const guides = await guidesResponse.json() as { slug: string; published_at: string; canonical_url: string | null }[];
   const esc = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!);
-  const staticPaths = ['/', '/features', '/pricing', '/calculator', '/guides'];
+  const staticPaths = ['/', '/features', '/pricing', '/calculator', '/two-salons', '/guides'];
   const staticUrls = staticPaths.map((path) => `<url><loc>${esc(`${base}${path}`)}</loc></url>`);
   const profileUrls = rows.map(({ handle, updated_at }) => {
     const loc = `${base}/a/${encodeURIComponent(handle)}`;

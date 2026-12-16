@@ -43,7 +43,10 @@ export default function WebsiteLayout() {
     <SiteShellContext.Provider value={shell}>
       <div className="mova-site" lang="en-US" onClickCapture={event => {
         const link = event.target instanceof Element ? event.target.closest('a') : null;
-        if (trackable && link?.origin === window.location.origin && link.pathname === '/signup') trackDiscoverySignupClick(pathname);
+        if (trackable && link?.origin === window.location.origin && link.pathname === '/signup') {
+          const placement = link.dataset.discoveryPlacement;
+          trackDiscoverySignupClick(pathname, placement === 'hero' || placement === 'footer' ? placement : undefined);
+        }
       }}>
         <WebsiteNav />
         <Outlet />

@@ -18,8 +18,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const englishOnly = useMatches().some(match => isEnglishOnlyPublicShell(match.id));
   const lang = !englishOnly && new URLSearchParams(location.search).get('locale') === 'es-US' ? 'es-US' : 'en-US';
   useEffect(() => {
-    // The calculator, policy pages, and guide articles supply their own route titles.
-    if (/^\/((?:calculator|terms|privacy)\/?|guides\/[^/]+\/?)$/.test(location.pathname)) return;
+    // Public campaign, calculator, policy pages, and guide articles supply their own titles.
+    if (/^\/((?:calculator|terms|privacy|two-salons)\/?|guides\/[^/]+\/?)$/.test(location.pathname)) return;
     document.title = `Mova Beauty ${pageName(location.pathname)}`;
   }, [location.pathname]);
   return <html lang={lang}>

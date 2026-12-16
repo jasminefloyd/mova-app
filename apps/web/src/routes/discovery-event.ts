@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs } from 'react-router';
-import { adCampaign, discoveryEvent } from '../features/website/discovery-contract';
+import { campaignAttribution, discoveryEvent } from '../features/website/discovery-contract';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return new Response(null, { status: 405 });
@@ -12,7 +12,7 @@ export async function action({ request }: ActionFunctionArgs) {
   const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
   if (!url || !key) return new Response(null, { status: 503 });
   const d = event.data;
-  const { campaign, content } = adCampaign(d.campaign, d.content);
+  const attribution = campaignAttribution(d.campaign, d.content, d.source, d.medium);
   const referrer = d.referrer ?? '';
   const { device, browser } = clientDimensions(request.headers.get('user-agent') ?? '');
   const geography = visitorGeography(request.headers);
@@ -23,9 +23,10 @@ export async function action({ request }: ActionFunctionArgs) {
       body: JSON.stringify({
         p_visit: d.visit, p_event: d.event, p_path: d.path, p_landing: d.landing,
         p_channel: d.channel,
-        p_source: referrer || (campaign ? 'google' : ['google', 'bing'].includes(d.source) && d.channel === 'paid search' ? d.source : ''),
-        p_campaign: campaign, p_content: content, p_signup_click: d.signupClick,
-        p_audience: { visitor: d.visitor ?? null, referrer, device, browser, ...geography },
+        p_source: attribution.source || (['google', 'bing'].includes(d.source) && d.channel === 'paid search' ? d.source : '') || referrer,
+        p_campaign: attribution.campaign, p_content: attribution.content, p_signup_click: d.signupClick,
+        p_audience: { visitor: d.visitor ?? null, referrer, device, browser, medium: attribution.medium || d.medium,
+          event_name: d.eventName, placement: d.placement ?? '', ...geography },
       }),
       signal: AbortSignal.timeout(2500),
     });

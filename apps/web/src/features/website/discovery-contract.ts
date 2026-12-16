@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-export const discoveryPath = z.string().regex(/^\/(?:features|pricing|calculator|signup|guides(?:\/[a-z0-9-]{1,140})?)?$/);
+export const discoveryPath = z.string().regex(/^\/(?:features|pricing|calculator|signup|two-salons|guides(?:\/[a-z0-9-]{1,140})?)?$/);
 export const discoveryLabel = z.string().regex(/^[a-z0-9._-]{0,100}$/);
 export const discoveryContent = z.string().regex(/^[a-z0-9._-]{0,120}$/);
 export const PRICEPILOT_CAMPAIGN = 'aig_pp_search';
 export const PRICEPILOT_CONTENT = 'pricepilot';
+export const TWO_SALONS_CAMPAIGN = 'mova_two_salons_5day';
 
 /** Google Ads campaigns the website records, each with the ad groups (utm_content) it may name. */
 export const AD_CAMPAIGNS: Readonly<Record<string, readonly string[]>> = {
@@ -12,11 +13,17 @@ export const AD_CAMPAIGNS: Readonly<Record<string, readonly string[]>> = {
   stylist_signup_search: ['independent', 'booking_app', 'alternatives'],
 };
 
-/** The campaign and ad group to record for a visit; anything not listed above is left blank. */
-export function adCampaign(campaign: string | null | undefined, content: string | null | undefined): { campaign: string; content: string } {
+/** Keep known paid campaigns and the explicitly tagged two-salons Reddit campaign. */
+export function campaignAttribution(campaign: string | null | undefined, content: string | null | undefined,
+  source?: string | null, medium?: string | null): { campaign: string; content: string; source: string; medium: string } {
   const groups = campaign ? AD_CAMPAIGNS[campaign] : undefined;
-  if (!campaign || !groups || !Object.hasOwn(AD_CAMPAIGNS, campaign)) return { campaign: '', content: '' };
-  return { campaign, content: content && groups.includes(content) ? content : '' };
+  if (campaign && groups && Object.hasOwn(AD_CAMPAIGNS, campaign)) {
+    return { campaign, content: content && groups.includes(content) ? content : '', source: 'google', medium: '' };
+  }
+  if (campaign === TWO_SALONS_CAMPAIGN && source === 'reddit' && medium === 'organic_social') {
+    return { campaign, content: content && /^[a-z0-9-]{1,120}$/.test(content) ? content : '', source: 'reddit', medium };
+  }
+  return { campaign: '', content: '', source: '', medium: '' };
 }
 
 export const discoveryEvent = z.object({
@@ -32,5 +39,7 @@ export const discoveryEvent = z.object({
   visitor: z.string().uuid().optional(),
   referrer: discoveryLabel.optional(),
   signupClick: z.boolean(),
+  eventName: z.enum(['page_view', 'signup_cta_click', 'demo_play']),
+  placement: z.enum(['hero', 'footer']).optional(),
 }).strict();
 export type DiscoveryEvent = z.infer<typeof discoveryEvent>;

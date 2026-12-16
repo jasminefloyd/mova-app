@@ -1,8 +1,9 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 export function WebsiteFooter() {
   const { t } = useTranslation();
+  const twoSalons = useLocation().pathname === '/two-salons';
   return <footer className="mova-site__footer" role="contentinfo">
     <div className="mova-site__container mova-site__footer-inner">
       <div className="mova-site__footer-top">
@@ -17,11 +18,11 @@ export function WebsiteFooter() {
             <Link to="/pricing">{t('website.footer.pricing')}</Link>
             <Link to="/signup">{t('website.footer.createAccount')}</Link>
           </nav>
-          <nav aria-label={t('website.footer.learn')} className="mova-site__footer-col">
+          {!twoSalons && <nav aria-label={t('website.footer.learn')} className="mova-site__footer-col">
             <h2>{t('website.footer.learn')}</h2>
             <Link to="/calculator">{t('website.footer.calculatorLink')}</Link>
             <Link to="/guides">{t('website.footer.guides')}</Link>
-          </nav>
+          </nav>}
           <nav aria-label={t('website.footer.account')} className="mova-site__footer-col">
             <h2>{t('website.footer.account')}</h2>
             <Link to="/login">{t('website.footer.signIn')}</Link>

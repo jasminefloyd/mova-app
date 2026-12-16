@@ -1,0 +1,156 @@
+.two-salons { color: var(--site-ink); background: var(--site-bg); }
+.two-salons__container { width: min(100% - 48px, 1200px); margin-inline: auto; }
+.two-salons h1, .two-salons h2, .two-salons h3, .two-salons p { margin-top: 0; }
+.two-salons h1, .two-salons h2, .two-salons h3 { color: var(--site-ink); font-family: Manrope, system-ui, sans-serif; letter-spacing: -.035em; }
+.two-salons__hero { padding: 72px 0 64px; background: var(--site-bg); border-bottom: 1px solid var(--site-line); }
+.two-salons__hero-copy { margin-bottom: 32px; }
+.two-salons__hero h1 { max-width: 1120px; margin: 22px 0 20px; font-size: clamp(42px, 5.1vw, 70px); line-height: 1.04; }
+.two-salons__hero-copy > p, .two-salons__page-grid > div > p { max-width: 700px; margin-bottom: 0; color: var(--site-text); font-size: 19px; line-height: 1.6; }
+.two-salons__hero-cta { display: none; }
+.two-salons__hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: stretch; }
+.two-salons__demo { position: relative; display: grid; min-height: 390px; place-items: center; overflow: hidden; border: 1px solid var(--site-line-strong); border-radius: var(--radius-2xl); background: linear-gradient(135deg, var(--site-bg), color-mix(in srgb, var(--site-mint) 48%, var(--site-bg))); box-shadow: var(--shadow-raised); }
+.two-salons__demo-link, .two-salons__walk-tag { position: absolute; z-index: 2; top: 16%; left: 10%; padding: 9px 16px; border-radius: 999px; color: var(--site-bg); background: var(--site-ink); box-shadow: var(--shadow-raised); font-size: var(--fs-micro); font-weight: 700; }
+.two-salons__phone { width: min(100%, 320px); padding: 9px; border: 8px solid var(--site-ink); border-radius: 42px; background: var(--site-ink); box-shadow: var(--shadow-raised); }
+.two-salons__phone-screen { position: relative; display: flex; flex-direction: column; min-height: 530px; overflow: hidden; border-radius: 26px; background: var(--site-bg); }
+.two-salons__phone-cover { position: relative; display: flex; height: 150px; justify-content: space-between; padding: 14px; background: linear-gradient(145deg, var(--site-sage), color-mix(in srgb, var(--site-sage) 62%, var(--site-ink))); color: var(--site-bg); }
+.two-salons__phone-cover > span { font: 800 20px/1 Manrope, sans-serif; opacity: .75; }
+.two-salons__phone-cover i { position: absolute; right: -36px; bottom: -54px; width: 150px; height: 150px; border-radius: 50%; background: color-mix(in srgb, var(--site-ink) 30%, transparent); }
+.two-salons__phone-content { position: relative; flex: 1; padding: 0 18px 22px; color: var(--site-ink); }
+.two-salons__avatar { display: grid; width: 66px; height: 66px; margin-top: -32px; place-items: center; border: 4px solid var(--site-bg); border-radius: 50%; background: var(--site-peach); color: var(--site-ink); font-weight: 800; }
+.two-salons__phone-content h3 { margin: 8px 0 2px; font-size: 21px; letter-spacing: -.02em; }
+.two-salons__phone-content > small { color: var(--site-text); font-size: var(--fs-micro); }
+.two-salons__phone-content p { margin: 12px 0; color: var(--site-text); font-size: var(--fs-micro); line-height: 1.45; }
+.two-salons__salon-name { display: block; margin-top: 15px; font-size: var(--fs-caption); }
+.two-salons__day-row, .two-salons__time-row { display: flex; gap: 5px; margin-top: 9px; }
+.two-salons__day-row span, .two-salons__time-row span { flex: 1; padding: 7px 3px; border: 1px solid var(--site-line); border-radius: var(--radius-m); background: var(--site-white); text-align: center; font-size: 9px; }
+.two-salons__time-row span:first-child { border-color: var(--site-ink); background: var(--site-ink); color: var(--site-bg); }
+.two-salons__service { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 12px; padding: 11px; border: 1px solid var(--site-line); border-radius: var(--radius-l); background: var(--site-white); font-size: var(--fs-micro); }
+.two-salons__service small { grid-column: 1 / -1; color: var(--site-text); }
+.two-salons__confirmed { display: inline-flex; width: fit-content; margin-top: 20px; padding: 5px 9px; border-radius: 999px; background: var(--site-mint); font-weight: 700; }
+.two-salons__phone-book { position: sticky; bottom: 0; padding: 11px 8px; border-radius: 999px; background: var(--site-ink); color: var(--site-bg); text-align: center; font-size: var(--fs-micro); font-weight: 700; }
+.two-salons__phone--compact { position: absolute; right: 14%; bottom: 18px; width: 190px; padding: 5px; border-width: 5px; border-radius: 28px; transform: rotate(-2deg); }
+.two-salons__phone--compact .two-salons__phone-screen { min-height: 320px; border-radius: 18px; }
+.two-salons__phone--compact .two-salons__phone-cover { height: 72px; padding: 8px; }
+.two-salons__phone--compact .two-salons__phone-content { padding: 0 10px 12px; }
+.two-salons__phone--compact .two-salons__avatar { width: 38px; height: 38px; margin-top: -18px; font-size: 10px; }
+.two-salons__phone--compact .two-salons__phone-content h3 { font-size: 12px; }
+.two-salons__phone--compact .two-salons__phone-content p { font-size: 8px; }
+.two-salons__phone--compact .two-salons__service { margin-top: 6px; padding: 6px; font-size: 8px; }
+.two-salons__phone--compact .two-salons__phone-book { padding: 7px; font-size: 8px; }
+.two-salons__play { z-index: 3; display: grid; width: 88px; height: 88px; place-items: center; border: 0; border-radius: 50%; background: var(--site-bg); color: var(--site-ink); box-shadow: var(--shadow-raised); cursor: pointer; font-size: 24px; }
+.two-salons__demo-label { position: absolute; z-index: 3; top: 64%; left: 50%; padding: 10px 17px; transform: translateX(-50%); border: 0; border-radius: 999px; background: color-mix(in srgb, var(--site-ink) 84%, transparent); color: var(--site-bg); cursor: pointer; white-space: nowrap; font-size: var(--fs-caption); font-weight: 700; }
+.two-salons__demo-video { width: 100%; height: 100%; min-height: 390px; object-fit: cover; }
+.two-salons__caption { margin: 10px 0 0; color: var(--site-text); font-size: var(--fs-caption); }
+.two-salons__benefits { display: flex; flex-direction: column; padding: 28px; border: 1px solid var(--site-line); border-radius: var(--radius-2xl); background: var(--site-white); }
+.two-salons__benefits h2 { margin-bottom: 16px; font-size: 24px; line-height: 1.2; }
+.two-salons__benefits ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--site-text); font-size: var(--fs-body); line-height: 1.45; }
+.two-salons__benefits li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.two-salons__benefits li > span { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--site-mint); color: var(--site-ink); font-weight: 800; }
+.two-salons__benefit-cta { width: 100%; margin-top: auto; font-size: var(--fs-caption); }
+.two-salons__benefits > small { margin-top: 14px; color: var(--site-text); text-align: center; }
+.two-salons__section { padding: 90px 0; background: var(--site-white); }
+.two-salons__section h2, .two-salons__closing h2 { margin: 16px 0 38px; font-size: clamp(32px, 4vw, 46px); line-height: 1.12; }
+.two-salons__walkthrough { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; align-items: center; min-height: 620px; }
+.two-salons__steps { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.two-salons__steps li { position: relative; overflow: hidden; border: 1px solid transparent; border-radius: var(--radius-xl); transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.two-salons__steps li[data-active="true"] { border-color: var(--site-line); background: var(--site-white); box-shadow: var(--shadow-raised); }
+.two-salons__steps button { display: grid; width: 100%; min-height: 86px; grid-template-columns: 42px 1fr; gap: 12px; align-items: start; padding: 16px; border: 0; background: transparent; color: var(--site-text); text-align: left; cursor: pointer; }
+.two-salons__steps button > span:first-child { color: var(--site-peach); font: 800 24px/1 Manrope, sans-serif; }
+.two-salons__steps strong, .two-salons__steps small { display: block; }
+.two-salons__steps strong { color: var(--site-ink); font-size: 17px; }
+.two-salons__steps small { margin-top: 4px; line-height: 1.45; }
+.two-salons__progress { height: 3px; margin-inline: 16px; background: var(--site-line); }
+.two-salons__progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--site-peach); }
+.two-salons__progress span[data-running="true"] { animation-name: two-salons-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes two-salons-progress { to { transform: scaleX(1); } }
+.two-salons__walk-phone { position: relative; display: grid; justify-items: center; padding-top: 42px; }
+.two-salons__walk-tag { top: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.two-salons__walk-controls { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: -30px; padding-right: 8px; color: var(--site-text); font-size: var(--fs-caption); }
+.two-salons__walk-controls button { width: 42px; height: 42px; border: 1px solid var(--site-line); border-radius: 50%; background: var(--site-white); color: var(--site-ink); cursor: pointer; font-size: 20px; }
+.two-salons__walk-caption, .two-salons__salon-tabs { display: none; }
+.two-salons__rules { background: var(--site-bg); }
+.two-salons__rules-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; }
+.two-salons__salon-card { padding: 24px; border: 1px solid var(--site-line); border-radius: var(--radius-xl); background: var(--site-white); }
+.two-salons__salon-card h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 22px; }
+.two-salons__salon-card h3 i, .two-salons__salon-tabs i, .two-salons__walk-caption i { display: inline-block; width: 12px; height: 12px; flex: none; border-radius: 50%; background: var(--site-sage); }
+.two-salons__salon-card h3 i[data-color="forest"] { background: var(--site-ink); }
+.two-salons__salon-card dl { display: grid; gap: 10px; margin: 0; }
+.two-salons__salon-card dl div { display: grid; grid-template-columns: 58px 1fr; gap: 10px; }
+.two-salons__salon-card dt { color: var(--site-text); }
+.two-salons__salon-card dd { margin: 0; font-weight: 700; }
+.two-salons__shared-link { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.two-salons__shared-link span { padding: 12px 18px; border-radius: 999px; background: var(--site-ink); color: var(--site-bg); font-size: var(--fs-caption); font-weight: 700; white-space: nowrap; }
+.two-salons__shared-link small { max-width: 180px; color: var(--site-text); line-height: 1.4; }
+.two-salons__chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+.two-salons__chips span { padding: 9px 15px; border-radius: 999px; background: color-mix(in srgb, var(--site-mint) 42%, var(--site-bg)); color: var(--site-ink); font-size: var(--fs-caption); font-weight: 600; }
+.two-salons__page-grid { display: grid; grid-template-columns: 1fr 300px; gap: 80px; align-items: center; }
+.two-salons__page-grid > div > .two-salons__chips { max-width: 650px; }
+.two-salons__closing { padding: 72px 0; background: var(--site-ink); color: var(--site-bg); }
+.two-salons__closing > .two-salons__container { display: flex; justify-content: space-between; gap: 32px; align-items: center; }
+.two-salons__closing h2 { max-width: 600px; margin: 0 0 10px; color: var(--site-bg); }
+.two-salons__closing p { margin: 0; color: var(--site-mint); }
+.two-salons__closing .mova-site__button { flex: none; }
+
+@media (max-width: 700px) {
+  .two-salons__container { width: min(100% - 40px, 480px); }
+  .two-salons__hero { padding: 38px 0 36px; }
+  .two-salons__hero-copy { margin-bottom: 0; }
+  .two-salons__hero h1 { margin: 17px 0; font-size: clamp(34px, 9vw, 42px); line-height: 1.06; }
+  .two-salons__hero-copy > p { font-size: 16px; line-height: 1.55; }
+  .two-salons__hero-cta { display: inline-flex; width: 100%; margin-top: 22px; }
+  .two-salons__hero-grid { grid-template-columns: 1fr; gap: 20px; margin-top: 32px; }
+  .two-salons__demo, .two-salons__demo-video { min-height: 196px; }
+  .two-salons__demo-link { top: 23%; left: 9%; padding: 6px 9px; font-size: 7px; }
+  .two-salons__phone--compact { right: 13%; bottom: 9px; width: 76px; padding: 3px; border-width: 3px; border-radius: 14px; }
+  .two-salons__phone--compact .two-salons__phone-screen { min-height: 138px; border-radius: 9px; }
+  .two-salons__phone--compact .two-salons__phone-cover { height: 31px; padding: 4px; }
+  .two-salons__phone--compact .two-salons__phone-cover > span { font-size: 7px; }
+  .two-salons__phone--compact .two-salons__phone-content { padding: 0 4px 5px; }
+  .two-salons__phone--compact .two-salons__avatar { width: 16px; height: 16px; margin-top: -8px; border-width: 1px; font-size: 5px; }
+  .two-salons__phone--compact .two-salons__phone-content h3 { margin-top: 3px; font-size: 6px; }
+  .two-salons__phone--compact .two-salons__phone-content > small, .two-salons__phone--compact .two-salons__phone-content p { font-size: 4px; }
+  .two-salons__phone--compact .two-salons__phone-content p { margin: 4px 0; }
+  .two-salons__phone--compact .two-salons__service { gap: 2px; margin-top: 3px; padding: 3px; font-size: 4px; }
+  .two-salons__phone--compact .two-salons__service small { font-size: 3px; }
+  .two-salons__phone--compact .two-salons__phone-book { padding: 3px; font-size: 4px; }
+  .two-salons__play { width: 58px; height: 58px; font-size: 17px; }
+  .two-salons__demo-label { top: 69%; padding: 8px 13px; font-size: 12px; }
+  .two-salons__caption { margin-top: 8px; font-size: 12px; }
+  .two-salons__benefits { padding: 22px; }
+  .two-salons__benefits h2 { margin-bottom: 14px; font-size: 22px; }
+  .two-salons__benefits ul { gap: 9px; font-size: 15px; }
+  .two-salons__benefit-cta { display: none; }
+  .two-salons__benefits > small { display: none; }
+  .two-salons__section { padding: 54px 0; }
+  .two-salons__section h2 { margin: 12px 0 26px; font-size: 30px; }
+  .two-salons__walkthrough { display: block; min-height: 0; }
+  .two-salons__steps, .two-salons__walk-controls { display: none; }
+  .two-salons__salon-tabs { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 0 auto 22px; padding: 5px; border: 1px solid var(--site-line); border-radius: 999px; background: color-mix(in srgb, var(--site-mint) 40%, var(--site-bg)); }
+  .two-salons__salon-tabs button { display: flex; min-height: 42px; gap: 7px; align-items: center; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--site-text); white-space: nowrap; cursor: pointer; font-size: 12px; font-weight: 700; }
+  .two-salons__salon-tabs button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-bg); }
+  .two-salons__salon-tabs button[aria-pressed="true"] i { background: var(--site-bg); }
+  .two-salons__walk-phone { padding-top: 40px; }
+  .two-salons__walk-phone > .two-salons__phone { width: min(100%, 240px); }
+  .two-salons__walk-phone > .two-salons__phone .two-salons__phone-screen { min-height: 420px; }
+  .two-salons__walk-caption { display: block; margin: 20px auto 0; color: var(--site-text); text-align: center; line-height: 1.5; }
+  .two-salons__walk-caption i { margin-right: 5px; vertical-align: middle; }
+  .two-salons__walk-caption strong { color: var(--site-ink); }
+  .two-salons__rules-row { grid-template-columns: 1fr; gap: 14px; }
+  .two-salons__salon-card { padding: 22px; }
+  .two-salons__shared-link { order: 2; }
+  .two-salons__shared-link span { width: fit-content; }
+  .two-salons__rules-row .two-salons__salon-card:last-child { order: 3; }
+  .two-salons__chips { gap: 8px; margin-top: 20px; }
+  .two-salons__chips span { padding: 9px 13px; font-size: 12px; }
+  .two-salons__page-grid { grid-template-columns: 1fr; gap: 30px; }
+  .two-salons__page-grid > .two-salons__phone { width: min(100%, 250px); justify-self: center; }
+  .two-salons__page-grid > .two-salons__phone .two-salons__phone-screen { min-height: 440px; }
+  .two-salons__closing { padding: 42px 0; }
+  .two-salons__closing > .two-salons__container { display: grid; gap: 24px; }
+  .two-salons__closing h2 { margin-bottom: 10px; font-size: 30px; }
+  .two-salons__closing .mova-site__button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .two-salons *, .two-salons *::before, .two-salons *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

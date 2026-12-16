@@ -1,4 +1,4 @@
-import { adCampaign, discoveryLabel, discoveryPath, type DiscoveryEvent } from './discovery-contract';
+import { campaignAttribution, discoveryLabel, discoveryPath, type DiscoveryEvent } from './discovery-contract';
 
 const key = 'mova_discovery_visit';
 const visitorKey = 'mova_discovery_browser';
@@ -18,8 +18,9 @@ function browserVisitor(): string | undefined {
   } catch { return undefined; }
 }
 
-function channelFor(host: string, paidSearch: boolean): Visit['channel'] {
-  if (paidSearch) return 'paid search';
+function channelFor(host: string, campaign: boolean, paidClick: boolean, medium: string): Visit['channel'] {
+  if (medium === 'organic_social') return 'social';
+  if (campaign || paidClick) return 'paid search';
   if (/(^|\.)(instagram\.com|facebook\.com|tiktok\.com|linkedin\.com|youtube\.com|reddit\.com|pinterest\.com|x\.com|t\.co)$/.test(host)) return 'social';
   if (/(^|\.)(google\.(?:com|[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})|bing\.com|search\.yahoo\.com|duckduckgo\.com)$/.test(host)) return 'organic search';
   return host ? 'referral' : 'direct / unknown';
@@ -36,20 +37,21 @@ function activeVisit(path: string): Visit | undefined {
   }
   const now = Date.now();
   const params = new URLSearchParams(window.location.search);
-  const { campaign, content } = adCampaign(params.get('utm_campaign'), params.get('utm_content'));
-  const newCampaign = campaign && (campaign !== visit?.campaign || content !== (visit?.content ?? ''));
-  if (!visit || !(now - visit.seenAt < visitTimeout) || newCampaign) {
+  const tagged = campaignAttribution(params.get('utm_campaign'), params.get('utm_content'), params.get('utm_source'), params.get('utm_medium'));
+  const incomingCampaign = tagged.campaign && (tagged.campaign !== visit?.campaign || tagged.content !== (visit?.content ?? ''));
+  if (!visit || !(now - visit.seenAt < visitTimeout) || incomingCampaign) {
     let host = '';
     try {
       const referrer = new URL(document.referrer);
       if (referrer.hostname.replace(/^www\./, '') !== window.location.hostname.replace(/^www\./, '')) host = discoveryLabel.safeParse(referrer.hostname).data ?? '';
     } catch { /* No usable external referrer. */ }
     const hasPaidClick = ['gclid', 'gbraid', 'wbraid', 'msclkid'].some(name => params.has(name));
+    const source = tagged.source || (hasPaidClick ? (params.has('msclkid') ? 'bing' : 'google') : host);
+    const medium = tagged.medium || (hasPaidClick ? 'cpc' : '');
     visit = {
       visit: crypto.randomUUID(), landing: path, seenAt: now,
-      channel: channelFor(host, Boolean(campaign) || hasPaidClick),
-      source: campaign ? 'google' : hasPaidClick ? (params.has('msclkid') ? 'bing' : 'google') : host,
-      medium: '', campaign, content, referrer: host,
+      channel: channelFor(host, Boolean(tagged.campaign), hasPaidClick, tagged.medium),
+      source, medium, campaign: tagged.campaign, content: tagged.content, referrer: host,
     };
   }
   visit.seenAt = now;
@@ -57,12 +59,16 @@ function activeVisit(path: string): Visit | undefined {
   return visit;
 }
 
-function send(path: string, signupClick: boolean) {
+function send(path: string, eventName: DiscoveryEvent['eventName'], placement?: DiscoveryEvent['placement']) {
   const active = activeVisit(path);
   if (!active) return;
-  const { visit, landing, channel, source, campaign, content = '', referrer = '' } = active;
+  const { visit, landing, channel, source, medium, campaign, content = '', referrer = '' } = active;
   const visitor = browserVisitor();
-  const event: DiscoveryEvent = { visit, landing, channel, source, medium: '', campaign, content, referrer, ...(visitor ? { visitor } : {}), path, signupClick, event: crypto.randomUUID() };
+  const event: DiscoveryEvent = {
+    visit, landing, channel, source, medium, campaign, content, referrer,
+    ...(visitor ? { visitor } : {}), path, signupClick: eventName === 'signup_cta_click',
+    event: crypto.randomUUID(), eventName, ...(placement ? { placement } : {}),
+  };
   pending = {
     visit,
     request: fetch('/api/discovery-event', { method: 'POST', body: JSON.stringify(event), credentials: 'omit', keepalive: true, referrerPolicy: 'origin' })
@@ -74,18 +80,22 @@ export function trackDiscoveryPage(path: string, locationKey: string) {
   const page = `${path}:${locationKey}`;
   if (lastPage === page) return;
   lastPage = page;
-  send(path, false);
+  send(path, 'page_view');
 }
 
-export function trackDiscoverySignupClick(path: string) {
-  send(path, true);
+export function trackDiscoverySignupClick(path: string, placement?: 'hero' | 'footer') {
+  send(path, 'signup_cta_click', placement);
+}
+
+export function trackDiscoveryDemoPlay(path: string) {
+  send(path, 'demo_play');
 }
 
 /** Pass the landing visit only when asking Auth to create a new stylist account. */
 export async function discoverySignupVisit(): Promise<string | undefined> {
   const signupVisit = activeVisit('/signup');
   if (!signupVisit) return;
-  if (pending?.visit !== signupVisit.visit) send('/signup', false);
+  if (pending?.visit !== signupVisit.visit) send('/signup', 'page_view');
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([pending?.request, new Promise<void>(resolve => { timeout = setTimeout(resolve, 1200); })]);

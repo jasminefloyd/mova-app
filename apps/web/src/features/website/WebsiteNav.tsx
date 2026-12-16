@@ -11,6 +11,7 @@ export function sectionForPath(pathname: string): Section | null {
 export function WebsiteNav() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const twoSalons = pathname === '/two-salons';
   const current = sectionForPath(pathname);
   const link = (section: Section, to: string) => (
     <Link className="mova-site__link" to={to} aria-current={current === section ? 'page' : undefined}>{t(`website.nav.${section}`)}</Link>
@@ -19,15 +20,15 @@ export function WebsiteNav() {
     <div className="mova-site__container mova-site__nav-inner">
       <Link className="mova-site__brand" to="/" aria-label={t('website.nav.home')}>mova</Link>
       <div className="mova-site__nav-end">
-        <nav aria-label={t('website.nav.label')} className="mova-site__links">
+        {!twoSalons && <nav aria-label={t('website.nav.label')} className="mova-site__links">
           {link('features', '/features')}
           {link('pricing', '/pricing')}
           {link('calculator', '/calculator')}
           {link('guides', '/guides')}
-        </nav>
+        </nav>}
         <div className="mova-site__account">
           <Link className="mova-site__signin" to="/login">{t('website.nav.signIn')}</Link>
-          <Link className="mova-site__start" to="/signup">{t('website.nav.startFree')}</Link>
+          {!twoSalons && <Link className="mova-site__start" to="/signup">{t('website.nav.startFree')}</Link>}
         </div>
       </div>
     </div>
