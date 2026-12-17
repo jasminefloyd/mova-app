@@ -19,7 +19,7 @@ describe('public website', () => {
     expect(html).not.toContain('/auth');
     expect(html).not.toContain('type="email"');
     expect(html.toLowerCase()).not.toContain('waitlist');
-    expect(html).toContain('href="/features#seat-filler"');
+    expect(html).not.toContain('/features#');
     expect(html).toContain('Start free');
   });
 

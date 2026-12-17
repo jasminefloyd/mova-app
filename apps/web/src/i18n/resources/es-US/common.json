@@ -3107,6 +3107,92 @@
         "title": "Guías para estilistas independientes | Mova",
         "description": "Lecturas prácticas sobre precios, clientas, reservas y el lado de negocio del trabajo independiente en belleza."
       }
+    },
+    "featuresPage": {
+      "h1": "Todo lo que tu silla necesita, esté donde esté.",
+      "lead": "Tu página, reservas, clientes y pagos en una sola app.",
+      "tourLabel": "La app, pantalla por pantalla",
+      "tabsLabel": "Elige una función",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pause": "Pausar el recorrido",
+      "play": "Reproducir el recorrido",
+      "slideOf": "{{index}} de {{count}}",
+      "steps": {
+        "page": {
+          "tab": "Tu página",
+          "title": "Tu página",
+          "line": "Servicios, precios y reservas en un enlace que es tuyo.",
+          "alt": "La página de una estilista con sus servicios, precios y sus dos salones"
+        },
+        "booking": {
+          "tab": "Reservas",
+          "title": "Reservas por salón",
+          "line": "Cada salón mantiene sus propios horarios y reglas.",
+          "alt": "Pantalla de reserva con horarios del viernes en Halcyon Suites"
+        },
+        "book": {
+          "tab": "Tu agenda",
+          "title": "Tu agenda",
+          "line": "Hoy, solicitudes y lo que viene.",
+          "alt": "Pantalla de inicio con las citas de hoy y una solicitud de reserva"
+        },
+        "calendar": {
+          "tab": "Calendario",
+          "title": "Un solo calendario",
+          "line": "Cada salón con su propio color.",
+          "alt": "Vista del día en el calendario con citas en Marigold Salon"
+        },
+        "paid": {
+          "tab": "Cobrar",
+          "title": "Cobrar",
+          "line": "Depósitos, un QR de pago o efectivo. Sin comisión en efectivo.",
+          "alt": "Pantalla de cobro con un código QR de pago por $95"
+        }
+      },
+      "alsoLabel": "También incluye",
+      "also": {
+        "notes": {
+          "title": "Notas privadas de clientes",
+          "detail": "Fórmulas y fotos, solo para ti"
+        },
+        "emails": {
+          "title": "Confirmaciones por correo",
+          "detail": "Y recordatorios de cada reserva"
+        },
+        "reviews": {
+          "title": "Reseñas de visitas reales",
+          "detail": "Solo de clientes que vinieron"
+        },
+        "reports": {
+          "title": "Reportes",
+          "detail": "Ingresos y reservas"
+        },
+        "googleCalendar": {
+          "title": "Sincronización con Google Calendar",
+          "detail": "En Pro"
+        },
+        "languages": {
+          "title": "Inglés y español",
+          "detail": "La app, en tu idioma"
+        }
+      },
+      "aiEyebrowTrial": "AI + Growth · gratis tus primeros 30 días",
+      "aiEyebrowPrice": "AI + Growth · ${{price}} al mes",
+      "aiTitle": "Precios justos. Atiende a tus clientes mientras trabajas.",
+      "aiTitleNoConcierge": "Precios justos. Mira cómo viene tu mes.",
+      "pricePilotBody": "Compara tus precios con los de salones cercanos.",
+      "pricePilotAlt": "PricePilot sugiere $110 por un alisado sedoso, con el rango de la zona",
+      "conciergeTitle": "Concierge",
+      "conciergeBody": "Responde preguntas y agenda clientes, directo en tu página.",
+      "conciergeAlt": "El Concierge en una página de reservas ofreciendo horarios del sábado para un retoque de color",
+      "revenueTitle": "AI Revenue Center",
+      "revenueBody": "El pronóstico de este mes, de un vistazo.",
+      "forecastLabel": "Pronóstico de ejemplo: $4,860 probables este mes, $3,920 ya reservados",
+      "forecastEyebrow": "Ejemplo · este mes",
+      "forecastLine": "Reservado $3,920 · Probable $940 más",
+      "trialCta": "Pruébalo gratis 30 días",
+      "endTitle": "Un enlace para cada lugar donde trabajas."
     }
   },
   "privacy": {

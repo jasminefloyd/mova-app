@@ -92,9 +92,9 @@ export default function LandingPage() {
             <p className="mova-site__lead">{t('website.landing.campaignBody')}</p>
             <ul className="mova-site__bullets">{campaignBullets.map((key) => key && <li key={key}><Check />{t(`website.landing.${key}`)}</li>)}</ul>
             {(!publicAutomation.seatFiller || !publicAutomation.rebooking) && <p className="mova-site__fine">
-              {!publicAutomation.seatFiller && <><Link to="/features#seat-filler">{t('website.features.tools.seatFiller.title')}</Link> · {t('website.pricing.comingSoon')}</>}
+              {!publicAutomation.seatFiller && <><Link to="/pricing">{t('website.features.tools.seatFiller.title')}</Link> · {t('website.pricing.comingSoon')}</>}
               {!publicAutomation.seatFiller && !publicAutomation.rebooking && <br />}
-              {!publicAutomation.rebooking && <><Link to="/features#rebooking">{t('website.features.tools.rebooking.title')}</Link> · {t('website.pricing.comingSoon')}</>}
+              {!publicAutomation.rebooking && <><Link to="/pricing">{t('website.features.tools.rebooking.title')}</Link> · {t('website.pricing.comingSoon')}</>}
             </p>}
           </div>
           <div className="mova-site__split-art"><LandingPhone screen="revenue" alt={t('website.landing.revenueScreenAlt')} /></div>

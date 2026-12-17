@@ -119,7 +119,6 @@ function DemoPlayer() {
         </div>
       </div>}
     </div>
-    <figcaption className="two-salons__caption"><span>0:30</span><span>Captions on screen, sound optional</span></figcaption>
   </figure>;
 }
 

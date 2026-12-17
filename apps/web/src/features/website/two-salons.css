@@ -33,9 +33,6 @@
 .two-salons__ghost-button { min-height: 48px; padding: 0 22px; border: 1.5px solid color-mix(in srgb, var(--site-bg) 55%, transparent); border-radius: 999px; background: transparent; color: var(--site-bg); font: 700 15px/1 inherit; cursor: pointer; }
 .two-salons__ghost-button:hover { background: color-mix(in srgb, var(--site-bg) 10%, transparent); }
 .two-salons__ivory-button.mova-site__button { gap: 8px; border-color: var(--site-bg); background: var(--site-bg); color: var(--site-ink); }
-.two-salons__caption { display: flex; gap: 10px; margin-top: 12px; color: var(--site-muted); font-size: var(--fs-caption); }
-.two-salons__caption span:first-child { color: var(--site-ink); font-weight: 700; }
-.two-salons__caption span + span::before { content: "·"; margin-right: 10px; }
 
 /* CTA card beside the demo */
 .two-salons__benefits { display: flex; flex-direction: column; padding: 30px; border: 1px solid var(--site-line); border-radius: 24px; background: var(--site-white); }

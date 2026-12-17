@@ -3107,6 +3107,92 @@
         "title": "Guides for independent stylists | Mova",
         "description": "Practical reading on pricing, clients, booking and the business side of independent beauty work."
       }
+    },
+    "featuresPage": {
+      "h1": "Everything your chair needs, wherever your chair is.",
+      "lead": "Your page, bookings, clients and payments in one app.",
+      "tourLabel": "The app, screen by screen",
+      "tabsLabel": "Choose a feature",
+      "previous": "Previous",
+      "next": "Next",
+      "pause": "Pause the tour",
+      "play": "Play the tour",
+      "slideOf": "{{index}} of {{count}}",
+      "steps": {
+        "page": {
+          "tab": "Your page",
+          "title": "Your page",
+          "line": "Services, prices and booking in one link you own.",
+          "alt": "A stylist’s page with her services, prices and both salons"
+        },
+        "booking": {
+          "tab": "Booking",
+          "title": "Booking by location",
+          "line": "Each salon keeps its own hours and rules.",
+          "alt": "Booking screen showing Friday times at Halcyon Suites"
+        },
+        "book": {
+          "tab": "Your book",
+          "title": "Your book",
+          "line": "Today, requests and what’s coming up.",
+          "alt": "Home screen with today’s appointments and a booking request"
+        },
+        "calendar": {
+          "tab": "Calendar",
+          "title": "One calendar",
+          "line": "Every salon in its own color.",
+          "alt": "Calendar day view with appointments at Marigold Salon"
+        },
+        "paid": {
+          "tab": "Get paid",
+          "title": "Get paid",
+          "line": "Deposits, a pay QR or cash. No fee on cash.",
+          "alt": "Get paid screen showing a pay QR code for $95"
+        }
+      },
+      "alsoLabel": "Also included",
+      "also": {
+        "notes": {
+          "title": "Private client notes",
+          "detail": "Formulas and photos, just for you"
+        },
+        "emails": {
+          "title": "Email confirmations",
+          "detail": "And reminders for every booking"
+        },
+        "reviews": {
+          "title": "Reviews from real visits",
+          "detail": "Only clients who came in"
+        },
+        "reports": {
+          "title": "Reports",
+          "detail": "Revenue and bookings"
+        },
+        "googleCalendar": {
+          "title": "Google Calendar sync",
+          "detail": "On Pro"
+        },
+        "languages": {
+          "title": "English and Spanish",
+          "detail": "The app, in your language"
+        }
+      },
+      "aiEyebrowTrial": "AI + Growth · free for your first 30 days",
+      "aiEyebrowPrice": "AI + Growth · ${{price}} a month",
+      "aiTitle": "Price right. Answer clients while you work.",
+      "aiTitleNoConcierge": "Price right. See your month ahead.",
+      "pricePilotBody": "Compares your prices with salons nearby.",
+      "pricePilotAlt": "PricePilot suggesting $110 for a silk press, with the nearby range",
+      "conciergeTitle": "Concierge",
+      "conciergeBody": "Answers questions and books clients, right on your page.",
+      "conciergeAlt": "The Concierge on a booking page offering Saturday times to book a color refresh",
+      "revenueTitle": "AI Revenue Center",
+      "revenueBody": "This month’s forecast, at a glance.",
+      "forecastLabel": "Example forecast: $4,860 likely this month, $3,920 already booked",
+      "forecastEyebrow": "Example · this month",
+      "forecastLine": "Booked $3,920 · Likely $940 more",
+      "trialCta": "Try it free for 30 days",
+      "endTitle": "One link for every place you work."
     }
   },
   "privacy": {
