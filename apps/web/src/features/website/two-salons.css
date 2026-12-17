@@ -120,6 +120,12 @@
 .two-salons__chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 32px 0 0; padding: 0; list-style: none; }
 .two-salons__chips li { padding: 10px 16px; border: 1px solid var(--site-line); border-radius: 999px; background: var(--site-white); color: var(--site-ink); font-size: 14px; font-weight: 600; }
 
+.two-salons__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--site-line); }
+.two-salons__facts p { margin: 0; color: var(--site-body); line-height: 1.6; }
+.two-salons__facts strong { color: var(--site-ink); }
+.two-salons__facts a { color: var(--site-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) { .two-salons__facts { grid-template-columns: 1fr; gap: 16px; margin-top: 26px; padding-top: 22px; } }
+
 /* Your page */
 .two-salons__page { background: var(--site-white); border-top: 1px solid var(--site-line); border-bottom: 1px solid var(--site-line); }
 .two-salons__page-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 72px; align-items: center; }

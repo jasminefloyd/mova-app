@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { MetaFunction } from 'react-router';
-import { Eyebrow } from './parts';
-import { shellFromMatches, socialMeta } from './seo';
+import { Eyebrow, JsonLd, useSiteShell } from './parts';
+import { breadcrumbLd, shellFromMatches, socialMeta } from './seo';
 import { trackDiscoveryDemoPlay } from './discovery-analytics';
 import './two-salons.css';
 
@@ -27,6 +27,26 @@ const steps = [
   { title: 'Booked at the right place', detail: 'The confirmation names the salon, the day and the time.', tag: 'Booked · Fri 11:00 AM · Halcyon Suites', dot: 'peach', image: `${MEDIA}/booked.webp`, alt: 'Confirmation: booked with Jade Rivera on Friday at 11 AM at Halcyon Suites' },
 ] as const;
 const slides = [steps[1], steps[2]] as const;
+
+const VIDEO = { name: 'How to book clients at two salons with one link', path: '/media/mova-two-salons-16x9.mp4', poster: `${MEDIA}/poster-16x9.jpg`, uploaded: '2026-12-16T18:33:35-05:00' } as const;
+
+/** The 30-second demo as it plays on this page. The transcript is the same text the page shows. */
+function videoLd(base: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: VIDEO.name,
+    description: 'A stylist who works at two salons shares one Mova link. Tuesday shows Marigold Salon’s hours, Friday shows Halcyon Suites, and the confirmation names the right salon.',
+    thumbnailUrl: `${base}${VIDEO.poster}`,
+    contentUrl: `${base}${VIDEO.path}`,
+    embedUrl: `${base}/two-salons#two-salons-demo`,
+    uploadDate: VIDEO.uploaded,
+    duration: 'PT30S',
+    inLanguage: 'en-US',
+    transcript: steps.map(item => `${item.title}. ${item.detail}`).join(' '),
+    publisher: { '@id': `${base}/#organization` },
+  };
+}
 const slideLabels = ['Tuesday · Marigold', 'Friday · Halcyon'] as const;
 
 function useMedia(query: string, initial = false) {
@@ -84,7 +104,7 @@ function DemoPlayer() {
           <span className="two-salons__play-label">Watch the 30-second demo</span>
         </button>
       </>}
-      {state !== 'ready' && <video ref={video} className="two-salons__demo-video" src="/media/mova-two-salons-16x9.mp4" poster={`${MEDIA}/poster-16x9.jpg`}
+      {state !== 'ready' && <video ref={video} className="two-salons__demo-video" src={VIDEO.path} poster={VIDEO.poster}
         controls playsInline preload="none"
         onPlay={() => { if (!tracked.current) { tracked.current = true; trackDiscoveryDemoPlay('/two-salons'); } }}
         onEnded={() => { tracked.current = false; setState('ended'); }}>
@@ -195,7 +215,10 @@ function SalonCard({ salon }: { salon: typeof salonRules[number] }) {
 }
 
 export default function TwoSalonsPage() {
+  const shell = useSiteShell();
   return <main className="two-salons">
+    <JsonLd data={breadcrumbLd(shell, [['Work at two salons', '/two-salons']])} />
+    <JsonLd data={videoLd(shell.publicBaseUrl)} />
     <section className="two-salons__hero" aria-labelledby="two-salons-h1">
       <div className="two-salons__container">
         <div className="two-salons__hero-copy">
@@ -243,6 +266,10 @@ export default function TwoSalonsPage() {
           <SalonCard salon={salonRules[1]} />
         </div>
         <ul className="two-salons__chips" aria-label="Set for each salon">{['Days and hours', 'Instant booking or requests', 'Who collects payment', 'Deposits', 'Time between clients', 'How far ahead clients can book'].map(item => <li key={item}>{item}</li>)}</ul>
+        <div className="two-salons__facts">
+          <p><strong>Two locations on every plan.</strong> Free, Pro and AI + Growth all include unlimited locations, so adding your second salon costs nothing extra. <Link to="/pricing">See pricing</Link></p>
+          <p><strong>Instant booking or requests.</strong> Where you run your own calendar, clients book instantly. Where the salon’s front desk keeps the book, clients send a request, and it isn’t confirmed until you confirm it.</p>
+        </div>
       </div>
     </section>
 
