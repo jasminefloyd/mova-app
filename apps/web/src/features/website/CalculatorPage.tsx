@@ -42,6 +42,69 @@ function CalculatorSignupLink() {
 }
 
 const money = (value: number) => formatDollars(value);
+
+// The worked example uses the calculator's own starting numbers and math, so the page text always matches the tool.
+const EXAMPLE = (() => {
+  const read = readInput(DEFAULT_INPUT);
+  if (!read.ok) return null;
+  const n = read.numbers;
+  const weeks = SETUPS.map((setup) => week(setup, n));
+  const byName = Object.fromEntries(weeks.map((w) => [w.setup, w])) as Record<Setup, Week>;
+  return { n, weeks, byName, even: breakEven('commission', 'booth', n), working: workingWeeks(n) };
+})();
+
+const EXAMPLE_SUMMARY = (() => {
+  if (!EXAMPLE || EXAMPLE.even.kind !== 'revenue') return '';
+  const { n, even } = EXAMPLE;
+  return `With ${money(n.boothRent)} a week in booth rent and a ${Math.round(n.split * 100)}% salon split, commission and booth rent pay about the same at ${money(Math.round(even.amount / 10) * 10)} a week in services. Above that, ${SHORT[even.above].toLowerCase()} keeps more.`;
+})();
+
+function WorkedExample() {
+  if (!EXAMPLE) return null;
+  const { n, weeks, byName, even, working } = EXAMPLE;
+  const costs = (w: Week) => w.products + w.tools + w.backbar + w.fixedCosts + w.cardFees;
+  const taxes = (w: Week) => w.payrollTax + w.selfEmploymentTax + w.incomeTax;
+  const rows: Array<[string, (w: Week) => number, boolean?]> = [
+    ['Services', (w) => w.revenue],
+    ['Tips', (w) => w.tips],
+    ['Salon’s cut', (w) => -w.salonCut],
+    ['Rent', (w) => -w.rent],
+    ['Products and costs', (w) => -costs(w)],
+    ['Taxes (estimated)', (w) => -taxes(w)],
+    ['Take-home pay', (w) => w.takeHome, true],
+  ];
+  const booth = byName.booth; const commission = byName.commission;
+  const cashGap = (booth.takeHome - commission.takeHome) * working;
+  const perkGap = (commission.takeHome + commission.perks - booth.takeHome) * working;
+  const signed = (value: number) => (Math.abs(value) < 0.5 ? money(0) : value < 0 ? `−${money(-value)}` : money(value));
+  return <section className="mova-site__container mova-calc__worked" id="worked-example" aria-labelledby="calc-worked-h">
+    <Eyebrow>Worked example</Eyebrow>
+    <h2 id="calc-worked-h">Take-home pay on {money(n.revenue)} a week in services</h2>
+    <p>One stylist, three setups. She books {money(n.revenue)} a week in services plus {money(n.tips)} in tips, works {n.hours} hours a week and takes {n.weeksOff} weeks off a year. These are the calculator’s starting numbers; change any of them above to see your own.</p>
+    <div className="mova-calc__worked-scroll">
+      <table className="mova-calc__worked-table">
+        <caption className="mova-visually-hidden">Weekly take-home pay on commission, booth rental and suite rental in the worked example</caption>
+        <thead><tr><th scope="col">Each week</th>{weeks.map((w) => <th scope="col" key={w.setup}>{SHORT[w.setup]}</th>)}</tr></thead>
+        <tbody>
+          {rows.map(([label, value, total]) => <tr key={label} className={total ? 'is-total' : undefined}>
+            <th scope="row">{label}</th>{weeks.map((w) => <td key={w.setup}>{signed(value(w))}</td>)}
+          </tr>)}
+          <tr className="is-total"><th scope="row">A year ({working} weeks)</th>{weeks.map((w) => <td key={w.setup}>{money(w.takeHome * working)}</td>)}</tr>
+        </tbody>
+      </table>
+    </div>
+    <ul className="mova-calc__worked-notes">
+      <li><b>Commission:</b> the salon keeps {Math.round(n.split * 100)}% of services and pays her as a W-2 employee, so it covers half of Social Security and Medicare. She pays {money(n.tools)} a week for tools.</li>
+      <li><b>Booth and suite:</b> {money(n.boothRent)} or {money(n.suiteRent)} a week in rent, {money(n.products)} in products, {Math.round(n.cardFees * 100)}% card fees and {money(costs(booth) - n.products - booth.cardFees)} for insurance, license, software and education. She pays self-employment tax on the profit.</li>
+      <li><b>Income tax</b> is estimated at a flat {Math.round(n.incomeTax * 100)}%. Real tax depends on your whole year, so treat it as a rough guide.</li>
+    </ul>
+    <p className="mova-calc__worked-result">{cashGap > 0
+      ? <>Booth rental keeps about <b>{money(cashGap)}</b> a year more than commission in cash. </>
+      : <>Commission keeps about <b>{money(-cashGap)}</b> a year more than booth rental in cash. </>}
+    {commission.perks > 0 && perkGap > 0 && <>Count the salon’s perks at {money(commission.perks)} a week, like paid product and a steady flow of walk-ins, and commission comes out about <b>{money(perkGap)}</b> ahead. </>}
+    {even.kind === 'revenue' && <>The two break even at about <b>{money(Math.round(even.amount / 10) * 10)}</b> a week in services.</>}</p>
+  </section>;
+}
 const amount = (raw: string) => { const value = Number(raw); return raw.trim() && Number.isFinite(value) ? formatDollars(value) : '$0'; };
 
 export default function CalculatorPage() {
@@ -98,7 +161,7 @@ export default function CalculatorPage() {
     <section className="mova-site__container mova-calc__search-context" aria-label="Calculator example and related guide">
       <article className="mova-calc__example">
         <h2>A quick break-even example</h2>
-        <p>If booth rent is <strong>$300 a week</strong> and a salon keeps <strong>40%</strong> of service revenue, they break even at <strong>$750 in weekly service revenue</strong> when other expenses are equal.</p>
+        <p>{EXAMPLE_SUMMARY} <a href="#worked-example">See the worked example</a>.</p>
       </article>
       <p className="mova-calc__related">Work at more than one salon? <Link to="/two-salons">Give clients one booking link for both locations.</Link></p>
     </section>
@@ -135,6 +198,8 @@ export default function CalculatorPage() {
     </Sheet>
 
     {breakdownVisible && numbers && weeks.length > 0 && <Breakdown weeks={weeks} numbers={numbers} selected={selected} />}
+
+    <WorkedExample />
 
     <section className="mova-site__container mova-calc__bottom" aria-labelledby="calc-next-h">
       <div className="mova-calc__trial">

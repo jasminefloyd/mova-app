@@ -153,7 +153,7 @@ export function softwareLd({ publicBaseUrl: base }: ShellData, options: { withOf
 export function faqLd(trialEnabled = false) {
   const t = translate();
   const strip = (value: string) => value.replace(/<[^>]+>/g, '').trim();
-  const entries = (trialEnabled ? [1, 2, 3, 5, 4] : [1, 2, 3, 4])
+  const entries = (trialEnabled ? [1, 6, 2, 3, 5, 4] : [1, 6, 2, 3, 4])
     .map((index) => ({ question: strip(t(`website.pricing.faq${index}Q`)), answer: strip(t(`website.pricing.faq${index}A`)) }))
     .filter(({ answer }) => answer.length > 0 && !answer.startsWith('['));
   return {

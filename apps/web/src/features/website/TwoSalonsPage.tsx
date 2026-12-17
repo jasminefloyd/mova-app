@@ -17,6 +17,7 @@ export const meta: MetaFunction = ({ matches }) => {
 };
 
 const MEDIA = '/media/two-salons';
+const screenSet = (image: string) => `${image.replace('.webp', '-480.webp')} 480w, ${image} 780w`;
 const STEP_MS = 5000;
 const SLIDE_MS = 4000;
 
@@ -98,7 +99,7 @@ function DemoPlayer() {
   return <figure className="two-salons__demo-figure" id="two-salons-demo">
     <div className="two-salons__demo">
       {state === 'ready' && <>
-        <picture><source srcSet={`${MEDIA}/poster-16x9.webp`} type="image/webp" /><img className="two-salons__demo-poster" src={`${MEDIA}/poster-16x9.jpg`} alt="" width={1920} height={1080} /></picture>
+        <picture><source srcSet={`${MEDIA}/poster-16x9-960.webp 960w, ${MEDIA}/poster-16x9.webp 1920w`} sizes="(max-width: 760px) 100vw, 860px" type="image/webp" /><img className="two-salons__demo-poster" src={`${MEDIA}/poster-16x9.jpg`} alt="" width={1920} height={1080} fetchPriority="high" /></picture>
         <button className="two-salons__play" type="button" aria-label="Play the 30-second demo" onClick={play}>
           <span className="two-salons__play-dot"><PlayIcon /></span>
           <span className="two-salons__play-label">Watch the 30-second demo</span>
@@ -176,7 +177,7 @@ function Walkthrough() {
       <div className="two-salons__stage">
         <span className="two-salons__where"><i data-dot={active.dot} aria-hidden="true" />{active.tag}</span>
         <Phone className="two-salons__phone--large">
-          {steps.map((item, index) => <img key={item.title} className={index === step ? 'is-on' : ''} src={item.image} alt={index === step ? item.alt : ''} aria-hidden={index !== step} width={780} height={1688} loading={index === 0 ? 'eager' : 'lazy'} />)}
+          {steps.map((item, index) => <img key={item.title} className={index === step ? 'is-on' : ''} src={item.image} srcSet={screenSet(item.image)} sizes="320px" alt={index === step ? item.alt : ''} aria-hidden={index !== step} width={780} height={1688} loading="lazy" decoding="async" />)}
         </Phone>
         <div className="two-salons__controls">
           <button type="button" aria-label="Previous step" onClick={() => select(step - 1)}><Chevron direction="left" /></button>
@@ -197,7 +198,7 @@ function Walkthrough() {
         onScroll={event => { const element = event.currentTarget; if (!element.clientWidth) return; const index = Math.round(element.scrollLeft / element.clientWidth); if (index !== slide) setSlide(index); }}
         onTouchStart={() => setTouched(true)} onPointerDown={() => setTouched(true)}>
         {slides.map((item, index) => <div className="two-salons__slide" key={item.title} aria-label={`${index + 1} of ${slides.length}`}>
-          <Phone className="two-salons__phone--slide"><img className="is-on" src={item.image} alt={item.alt} width={780} height={1688} loading="lazy" /></Phone>
+          <Phone className="two-salons__phone--slide"><img className="is-on" src={item.image} srcSet={screenSet(item.image)} sizes="236px" alt={item.alt} width={780} height={1688} loading="lazy" decoding="async" /></Phone>
           <p className="two-salons__slide-caption"><strong><i data-dot={item.dot} aria-hidden="true" />{item.title}</strong><span>{item.detail}</span></p>
         </div>)}
       </div>
@@ -281,7 +282,7 @@ export default function TwoSalonsPage() {
           <p>Clients see your services, prices and looks in one place, whichever salon they book. Change a price or add a salon, and the link you’ve already shared shows it right away.</p>
           <ul className="two-salons__chips" aria-label="On your page"><li>Services and prices</li><li>Your looks</li><li>Both salons</li><li>Your link and QR code</li></ul>
         </div>
-        <Phone className="two-salons__phone--page"><img className="is-on" src={`${MEDIA}/profile.webp`} alt="Jade Rivera’s page with her specialties, both salons and her services" width={780} height={1688} loading="lazy" /></Phone>
+        <Phone className="two-salons__phone--page"><img className="is-on" src={`${MEDIA}/profile.webp`} srcSet={screenSet(`${MEDIA}/profile.webp`)} sizes="(max-width: 760px) 236px, 320px" decoding="async" alt="Jade Rivera’s page with her specialties, both salons and her services" width={780} height={1688} loading="lazy" /></Phone>
       </div>
     </section>
 

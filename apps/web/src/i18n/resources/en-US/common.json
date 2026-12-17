@@ -2993,6 +2993,8 @@
       "startTrial": "Start your free trial",
       "faq5Q": "Do I need a card for the trial?",
       "faq5A": "Yes. A card is required to start the optional trial. It renews at $39/month unless you switch plans before it ends.",
+      "faq6Q": "Can I use Mova at two salons?",
+      "faq6A": "Yes, on every plan, Free included. Add each salon with its own days, hours and booking rules, and clients use one link to book you at either. <two>See how one link works for two salons</two>.",
       "choosePro": "Choose Pro",
       "chooseGrowth": "Choose AI + Growth",
       "offerNotes": {
@@ -3094,7 +3096,7 @@
       },
       "pricing": {
         "title": "Pricing: Free, Pro $19 and AI + Growth $39 | Mova",
-        "description": "Start free. Pro is $19 a month and AI + Growth is $39 a month. Mova never charges a fee on cash or on payments the salon collects."
+        "description": "Start free. Pro is $19 a month and AI + Growth is $39. Every plan covers more than one salon, with no Mova fee on cash or salon-collected payments."
       },
       "calculator": {
         "title": "Booth Rent vs. Commission Calculator for Hairstylists | Mova",

@@ -8,9 +8,13 @@ import { pageMeta, shellFromMatches, softwareLd } from './seo';
 
 export const meta: MetaFunction = ({ matches }) => pageMeta('home', shellFromMatches(matches));
 
-function LandingPhone({ screen, alt, className = '' }: { screen: string; alt: string; className?: string }) {
+/** A real app screen in a phone frame. WebP at two sizes with the PNG as a fallback; hero phones load first. */
+function LandingPhone({ screen, alt, className = '', priority = false }: { screen: string; alt: string; className?: string; priority?: boolean }) {
   return <div className={`mova-site__landing-phone ${className}`}>
-    <img src={`/media/landing/${screen}.png`} alt={alt} loading="lazy" />
+    <picture>
+      <source type="image/webp" srcSet={`/media/landing/${screen}-580.webp 580w, /media/landing/${screen}.webp 780w`} sizes="285px" />
+      <img src={`/media/landing/${screen}.png`} alt={alt} width={780} height={1688} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" />
+    </picture>
   </div>;
 }
 
@@ -42,8 +46,8 @@ export default function LandingPage() {
         <p className="mova-site__muted mova-site__landing-fine">{t('website.landing.fine')}</p>
       </div>
       <div className="mova-site__landing-phones" aria-label={t('website.landing.productScreens')}>
-        <LandingPhone screen="showcase" alt={t('website.landing.showcaseScreenAlt')} className="mova-site__landing-phone--back" />
-        <LandingPhone screen="home" alt={t('website.landing.homeScreenAlt')} className="mova-site__landing-phone--front" />
+        <LandingPhone screen="showcase" alt={t('website.landing.showcaseScreenAlt')} className="mova-site__landing-phone--back" priority />
+        <LandingPhone screen="home" alt={t('website.landing.homeScreenAlt')} className="mova-site__landing-phone--front" priority />
       </div>
     </section>
 

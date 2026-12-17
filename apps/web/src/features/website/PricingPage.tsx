@@ -41,7 +41,7 @@ export default function PricingPage() {
     ['always2Label', 'always2Value'],
     ['always3Label', 'always3Value'],
   ] as const;
-  const faqs = trialMarketingEnabled ? [1, 2, 3, 5, 4] as const : [1, 2, 3, 4] as const;
+  const faqs = trialMarketingEnabled ? [1, 6, 2, 3, 5, 4] as const : [1, 6, 2, 3, 4] as const;
 
   return <div>
     <JsonLd data={softwareLd(shell, { withOffers: true })} />
@@ -93,7 +93,9 @@ export default function PricingPage() {
           <summary>{t(`website.pricing.faq${index}Q`)}</summary>
           {index === 4
             ? <p><Trans i18nKey="website.pricing.faq4A" components={{ calc: <Link to="/calculator" /> }} /></p>
-            : <p>{t(`website.pricing.faq${index}A`)}</p>}
+            : index === 6
+              ? <p><Trans i18nKey="website.pricing.faq6A" components={{ two: <Link to="/two-salons" /> }} /></p>
+              : <p>{t(`website.pricing.faq${index}A`)}</p>}
         </details>)}
       </div>
     </section>

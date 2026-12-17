@@ -2993,6 +2993,8 @@
       "startTrial": "Empieza tu prueba gratis",
       "faq5Q": "¿Necesito una tarjeta para la prueba?",
       "faq5A": "Sí. Se requiere una tarjeta para iniciar la prueba opcional. Se renueva a $39 al mes si no cambias de plan antes de que termine.",
+      "faq6Q": "¿Puedo usar Mova en dos salones?",
+      "faq6A": "Sí, en todos los planes, incluido el gratis. Agrega cada salón con sus propios días, horarios y reglas de reserva, y tus clientes usan un solo enlace para reservar en cualquiera. <two>Mira cómo funciona un enlace para dos salones</two>.",
       "choosePro": "Elegir Pro",
       "chooseGrowth": "Elegir IA + Crecimiento",
       "offerNotes": {
@@ -3094,7 +3096,7 @@
       },
       "pricing": {
         "title": "Precios: Gratis, Pro $19 y AI + Growth $39 | Mova",
-        "description": "Empieza gratis. Pro cuesta $19 al mes y AI + Growth $39 al mes. Mova nunca cobra comisión por el efectivo ni por los pagos que cobra el salón."
+        "description": "Empieza gratis. Pro cuesta $19 al mes y AI + Growth $39. Todos los planes cubren más de un salón, sin comisión de Mova por efectivo ni pagos que cobra el salón."
       },
       "calculator": {
         "title": "Calculadora: renta de silla o comisión | Mova",
