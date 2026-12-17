@@ -27,7 +27,7 @@ export function WebsiteNav() {
           {link('guides', '/guides')}
         </nav>}
         <div className="mova-site__account">
-          <Link className="mova-site__signin" to="/login">{t('website.nav.signIn')}</Link>
+          <Link className="mova-site__signin" to={twoSalons ? '/signup' : '/login'}>{t('website.nav.signIn')}</Link>
           {!twoSalons && <Link className="mova-site__start" to="/signup">{t('website.nav.startFree')}</Link>}
         </div>
       </div>
